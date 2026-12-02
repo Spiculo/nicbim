@@ -112,10 +112,10 @@ def casa_patio(out: pathlib.Path) -> pathlib.Path:
     d.run("versions", "milestone-create", "--name", "concept-v1", "--message", "Concept design")
 
     def sheet():
-        made = d.run("sheets", "create", "--title", "Ground floor")
+        made = d.run("sheets", "create", "--title", "Ground floor", "--paper", "A3")
         number = made.get("result", {}).get("number", "A01")
-        for drawing in ("Level 1 Floor Plan", "South Elevation"):
-            d.run("sheets", "place-drawing", "--sheet", number, "--drawing", drawing, "--scale", "100", check=False)
+        for drawing, scale in (("Level 1 Floor Plan", "50"), ("South Elevation", "100")):
+            d.run("sheets", "place-drawing", "--sheet", number, "--drawing", drawing, "--scale", scale, check=False)
 
     d.stage("Sheet A01", "Ground floor sheet with the plan and the south elevation", sheet)
     return folder
