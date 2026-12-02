@@ -1177,6 +1177,8 @@ def _utf8_streams():
 
 
 def main(argv: list[str] | None = None) -> int:
+    from ..nicgit import NicGitError
+
     _utf8_streams()
     try:
         parser = build_parser()
@@ -1189,6 +1191,9 @@ def main(argv: list[str] | None = None) -> int:
         print(_t("cli_error", message=e), file=sys.stderr)
         return 2
     except AgentError as e:
+        print(_t("cli_error", message=e), file=sys.stderr)
+        return 1
+    except NicGitError as e:
         print(_t("cli_error", message=e), file=sys.stderr)
         return 1
     except KimbimError as e:
