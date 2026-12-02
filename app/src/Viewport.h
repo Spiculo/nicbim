@@ -349,6 +349,11 @@ public:
     // D147: a ray-traced render (materials, lights, shadows, reflections, AA); falls back to the
     // shaded render when the GPU cannot run it.
     QImage renderPhoto(int width, int height, int depth = 3, bool globalIllumination = false);
+    // D257: the GPU raster profile used where OCCT's ray tracer cannot run (macOS: no bindless textures).
+    QImage renderStudio(int width, int height);
+    bool rayTracingAvailable() const;
+    /// The OpenGL renderer string ("Apple M5"), for a render's metadata; empty when there is no context.
+    QString glRenderer() const;
     bool projectCenterOf(const QString& guid, int* x, int* y) const;
 
     const Handle(AIS_InteractiveContext)& context() const { return m_context; }

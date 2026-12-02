@@ -3353,10 +3353,35 @@ QImage Viewport::renderImage(int width, int height)
     return image;
 }
 
+QString Viewport::glRenderer() const
+{
+    if (m_view.IsNull())
+        return {};
+    const Handle(OpenGl_GraphicDriver) driver = Handle(OpenGl_GraphicDriver)::DownCast(m_view->Viewer()->Driver());
+    if (driver.IsNull() || driver->GetSharedContext().IsNull())
+        return {};
+    return QString::fromUtf8(driver->GetSharedContext()->Vendor().ToCString());
+}
+
+/// Whether the driver can run OCCT's ray tracer: it needs bindless textures for the model's materials.
+/// Apple's OpenGL (4.1) has no GL_ARB_bindless_texture, so ray tracing there loses every texture and the
+/// path tracer comes out black; the studio profile below is the honest fallback on a Mac.
+bool Viewport::rayTracingAvailable() const
+{
+    if (m_view.IsNull())
+        return false;
+    const Handle(OpenGl_GraphicDriver) driver = Handle(OpenGl_GraphicDriver)::DownCast(m_view->Viewer()->Driver());
+    if (driver.IsNull() || driver->GetSharedContext().IsNull())
+        return false;
+    return driver->GetSharedContext()->CheckExtension("GL_ARB_bindless_texture");
+}
+
 QImage Viewport::renderPhoto(int width, int height, int depth, bool globalIllumination)
 {
     if (width <= 0 || height <= 0 || !ensureWindow())
         return {};
+    if (!rayTracingAvailable())
+        return renderStudio(width, height);
     // OCCT's ray tracer: the app's materials, surfaces and lights, with ray-traced shadows,
     // reflections and adaptive anti-aliasing. With globalIllumination it becomes path tracing
     // (slower; filmic tone mapping). If the GPU/driver cannot run it, fall back to the ordinary
@@ -3377,6 +3402,56 @@ QImage Viewport::renderPhoto(int width, int height, int depth, bool globalIllumi
     const QImage image = renderImage(width, height);
     m_view->ChangeRenderingParams() = previous;
     return image.isNull() ? renderImage(width, height) : image;
+}
+
+/// The GPU raster profile for a picture: the app's shaded materials with the sun's shadows, a soft sky
+/// gradient, no editing aids (annotations, room labels, grid, cube) and 2x supersampling. It is what
+/// "render" and "pathtrace" mean where the ray tracer cannot run, and it is fast (one frame).
+QImage Viewport::renderStudio(int width, int height)
+{
+    const Graphic3d_RenderingParams previous = m_view->RenderingParams();
+    const Quantity_Color background = m_view->BackgroundColor();
+    const bool shadows = m_scene->shadows();
+    const int viewId = m_view->View()->Identification();
+    // Everything that is not an element (annotations, room labels, markers, the grid, the cube) is an
+    // editing aid: set aside for this view while the picture is taken, as renderIds does.
+    NCollection_List<Handle(AIS_InteractiveObject)> shown;
+    m_context->DisplayedObjects(shown);
+    std::vector<Handle(AIS_InteractiveObject)> setAside;
+    for (const Handle(AIS_InteractiveObject)& o : shown) {
+        if (!Handle(ElementBatch)::DownCast(o).IsNull())
+            continue;
+        if (!o->ViewAffinity().IsNull() && !o->ViewAffinity()->IsVisible(viewId))
+            continue;
+        m_context->SetViewAffinity(o, m_view, false);
+        setAside.push_back(o);
+    }
+    m_context->ClearDetected(false);
+    m_scene->setShadows(true);
+    Graphic3d_RenderingParams params = previous;
+    params.Method = Graphic3d_RM_RASTERIZATION;
+    params.IsShadowEnabled = true;
+    params.ShadowMapResolution = 4096;
+    params.ShadowMapBias = 0.0025f;
+    params.NbMsaaSamples = 4;
+    params.IsAntialiasingEnabled = true;
+    m_view->ChangeRenderingParams() = params;
+    m_view->SetBgGradientColors(Quantity_Color(0.62, 0.71, 0.82, Quantity_TOC_RGB),
+                                Quantity_Color(0.93, 0.94, 0.95, Quantity_TOC_RGB),
+                                Aspect_GradientFillMethod_Vertical, false);
+    const int w = std::min(width * 2, 8192);
+    const int h = std::min(height * 2, 8192);
+    QImage image = renderImage(w, h);
+    m_view->ChangeRenderingParams() = previous;
+    m_view->SetBackgroundColor(background);
+    m_scene->setShadows(shadows);
+    for (const auto& o : setAside)
+        m_context->SetViewAffinity(o, m_view, true);
+    m_context->HilightSelected(false);
+    update();
+    if (image.isNull())
+        return renderImage(width, height);
+    return image.scaled(width, height, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
 }
 
 QString Viewport::pickAt(int x, int y)

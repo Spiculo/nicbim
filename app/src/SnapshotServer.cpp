@@ -387,7 +387,8 @@ private:
         if (!image.save(out, "PNG"))
             return error("write_failed", QStringLiteral("cannot write %1").arg(out));
         return {{"ok", true}, {"out", out}, {"camera", used}, {"framed", framed},
-            {"size", QJsonArray{size.width(), size.height()}}, {"highlight_colour", kHighlight.name()}};
+            {"size", QJsonArray{size.width(), size.height()}}, {"highlight_colour", kHighlight.name()},
+            {"gl_renderer", v->glRenderer()}};
     }
 
     QJsonObject svg2png(const QJsonObject& req)
