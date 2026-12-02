@@ -31,6 +31,7 @@ GROUP_HELP = {
     "create": "create walls, slabs, openings, rooms...", "objects": "library objects", "drawings": "drawings",
     "sheets": "sheets", "schedules": "schedules", "checks": "model checks", "levels": "levels",
     "selection": "the app's selection", "script": "run Python scripts", "snapshot": "pictures of the model",
+    "nicgit": "the project on NicGit: create, push, pull requests, checks, releases, renders",
     "serve": "keep a project open for agent commands", "mcp": "MCP server for AI agents",
     "setup": "configure an AI client or the file associations", "sessions": "stored conversations, branches and worktrees (D111)",
     "help": "this help, or the agent tools as a Markdown table",
@@ -181,6 +182,9 @@ def build_parser() -> argparse.ArgumentParser:
         _add_globals(lp, False, frozenset({"task"} if "task" in props else ()))
         lp.set_defaults(handler=_tool_command, tool=name, dests=dests)
     _people(group, top)
+    from .. import nicgit as _nicgit
+
+    _nicgit.add_commands(top, _add_globals)
     return p
 
 
@@ -429,6 +433,16 @@ def _people(group, top) -> None:
 
     s = leaf("project", "init", _init, help="make a folder a NicBim project", description="Make a folder a NicBim project.")
     s.add_argument("dir", nargs="?")
+    s = leaf("project", "new", _new, help="start a new project from scratch, with its first version",
+             description="Start a new project from scratch: a template with one level, plans and elevations, saved "
+                         "as the first version so agent tools can work in it. --schema IFC4 (default) or IFC4X3.")
+    s.add_argument("dir", nargs="?")
+    s.add_argument("--name", default="", help="the project name (default: the folder name)")
+    s.add_argument("--schema", default="IFC4", help="IFC4 (default) or IFC4X3")
+    s.add_argument("--agent-changes", default="option", choices=("option", "direct", "agent_decides"),
+                   help="where an AI agent's changes go: a design option to review (default), straight into the "
+                        "model, or the agent decides")
+    s.add_argument("-m", "--message", default="New project")
     s = leaf("versions", "save", _save, help="save a new version (of an IFC file, or of the open project)",
              description="Save a new version. With FILE, that IFC file becomes the version; without, the project's "
                          "working model (the project must not be open in a worker or the app).")
@@ -586,6 +600,44 @@ def _init(ns) -> int:
     target = pathlib.Path(ns.dir or ns.g_project or ".")
     Project.init(target)
     print(f"Initialized NicBim project in {target.resolve()}")
+    return 0
+
+
+def _new(ns) -> int:
+    """A new project from the engine's template, saved as its first version."""
+    import tempfile
+
+    from .. import app_bridge as B
+    from .. import authoring
+
+    target = pathlib.Path(ns.dir or ns.g_project or ".")
+    proj = Project.init(target)
+    out = json.loads(authoring.new_project(ns.name or target.name, ns.schema))
+    if not out.get("ok"):
+        raise KimbimError(out.get("error", "could not start the project"))
+    model = B._model
+    if model is None:
+        raise KimbimError("the engine made no model")
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            ifc = pathlib.Path(tmp) / "new.ifc"
+            model.write(str(ifc))
+            settings = None
+            if ns.agent_changes != "option":
+                # A user's choice for this project, stored with its first version (the tool refuses
+                # reserved keys, and rightly so).
+                from .. import settings as S
+
+                settings = S.to_bytes({**S.current(), "agent_changes": ns.agent_changes})
+            cid, changes = proj.commit(str(ifc), ns.message, settings=settings)
+    finally:
+        B._model = None
+    if getattr(ns, "g_json", False):
+        print(json.dumps({"ok": True, "id": cid, "branch": proj.current_branch(), "message": ns.message,
+                          "changes": {k: len(changes.of(k)) for k in ("added", "modified", "removed")}}))
+    else:
+        print(f"[{proj.current_branch()} {cid[:10]}] {ns.message}")
+        _print_changes(changes)
     return 0
 
 

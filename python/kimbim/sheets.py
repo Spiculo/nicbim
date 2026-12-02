@@ -1874,7 +1874,10 @@ def sheet_svg(number: str) -> str:
     background = _sheet_data(sheet).get("background") or "#ffffff"
     frame = [f'<rect x="{MARGIN}" y="{MARGIN}" width="{width - 2 * MARGIN}" height="{height - 2 * MARGIN}" '
              f'fill="none" stroke="#000" stroke-width="0.7"/>']
+    # The drawing groups carry `ifc:guid`/`ifc:name` for round-tripping; an SVG loaded as an image
+    # is strict XML, so the prefix must be declared or browsers refuse the whole sheet.
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+           f'xmlns:ifc="https://standards.buildingsmart.org/IFC/DEV/IFC4/ADD2_TC1" '
            f'width="{width}mm" height="{height}mm" viewBox="0 0 {width} {height}">\n'
            + "\n".join(styles) + f'\n<rect x="0" y="0" width="100%" height="100%" fill="{_esc(background)}"/>\n'
            + "\n".join(frame + parts) + '\n<g class="kimbim-title-block" font-family="sans-serif" fill="#000">\n'

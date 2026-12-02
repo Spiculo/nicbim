@@ -60,7 +60,8 @@ Requires [pixi](https://pixi.sh). Works on Windows, Linux and macOS 15+ on Apple
 pixi install                      # environment from conda-forge (IfcOpenShell, Rust, Git, ...)
 pixi run build                    # build the Rust engine (kimbim._core)
 
-pixi run kimbim project init my-house                                 # create a project
+pixi run kimbim project new my-house                                  # a new project with its first version
+pixi run kimbim project init my-house                                 # or make an existing folder a project
 pixi run kimbim --project my-house versions save model.ifc -m "Import from Revit"
 pixi run kimbim --project my-house versions status edited.ifc         # what would change
 pixi run kimbim --project my-house versions save edited.ifc -m "Fire ratings"
@@ -68,6 +69,13 @@ pixi run kimbim --project my-house versions log
 pixi run kimbim --project my-house versions diff --from HEAD~1 --to HEAD
 pixi run kimbim --project my-house versions export --out v1.ifc --version HEAD~1
 pixi run kimbim --project my-house versions branch option-b           # a design option
+
+pixi run kimbim nicgit login --url https://nicgit.example              # once, with a personal access token
+pixi run kimbim --project my-house nicgit create studio/my-house       # create it on NicGit and push every option
+pixi run kimbim --project my-house nicgit pr-create --source option-b --title "Glazed south wall"
+pixi run kimbim --project my-house nicgit checks --rev option-b --wait  # the project's checks
+pixi run kimbim --project my-house nicgit release-create concept-v1 --title "Concept design"
+pixi run kimbim --project my-house nicgit render --style render         # on this machine's GPU, uploaded to NicGit
 ```
 
 The same `kimbim` command gives AI agents (Claude, opencode...) tools to read, picture and change a project, with
