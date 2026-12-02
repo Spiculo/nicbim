@@ -43,10 +43,15 @@ def base_url(explicit: str = "", project: Project | None = None) -> str:
         return env.rstrip("/")
     if project is not None:
         for name in (DEFAULT_REMOTE, "origin"):
-            url = project.remote_url(name)
+            url = remote_of(project, name)
             if url:
                 return server_of(url)
     raise NicGitError("no NicGit server: pass --url, set NICGIT_URL, or add a remote with `kimbim versions remotes --add nicgit=URL`")
+
+
+def remote_of(project: Project, name: str) -> str:
+    """A remote's URL, or "" when the project has no such remote (git raises for a missing one)."""
+    return next((r["url"] for r in project.remotes() if r["name"] == name), "")
 
 
 def server_of(url: str) -> str:
@@ -133,7 +138,7 @@ def owner_name(proj: Project) -> str:
 
 def push_everything(proj: Project, remote: str = DEFAULT_REMOTE, force: bool = False) -> dict:
     """Every design option and every milestone tag, with the token from the credential store."""
-    url = proj.remote_url(remote)
+    url = remote_of(proj, remote)
     if not url:
         raise NicGitError(f"the project has no `{remote}` remote: add one with `kimbim versions remotes --add {remote}=URL`")
     token = gitremote.token_for(url)
@@ -209,7 +214,10 @@ def cmd_create(ns) -> int:
 
 def cmd_push(ns) -> int:
     proj = open_project(ns)
-    remote = ns.remote or (DEFAULT_REMOTE if proj.remote_url(DEFAULT_REMOTE) else "origin")
+    remote = ns.remote or (DEFAULT_REMOTE if remote_of(proj, DEFAULT_REMOTE) else "origin")
+    if not remote_of(proj, remote):
+        raise NicGitError(f"this project has no NicGit remote: run `kimbim nicgit create OWNER/NAME`, or add one with "
+                          f"`kimbim versions remotes --add nicgit=URL`")
     result = push_everything(proj, remote, force=ns.force)
     if ns.g_json:
         print(json.dumps(result, indent=1))
@@ -265,7 +273,7 @@ def _split_project(given: str, proj: Project) -> tuple[str, str]:
         owner, _, name = given.partition("/")
         if name:
             return owner, name
-    url = proj.remote_url(DEFAULT_REMOTE) or proj.remote_url("origin")
+    url = remote_of(proj, DEFAULT_REMOTE) or remote_of(proj, "origin")
     if url:
         path = urllib.parse.urlsplit(url).path.strip("/")
         if path.endswith(".git"):
@@ -528,7 +536,7 @@ def cmd_renders_list(ns) -> int:
 
 def cmd_open(ns) -> int:
     proj = open_project(ns)
-    url = proj.remote_url(DEFAULT_REMOTE) or proj.remote_url("origin")
+    url = remote_of(proj, DEFAULT_REMOTE) or remote_of(proj, "origin")
     if not url:
         raise NicGitError("this project has no NicGit remote")
     base = server_of(url)
