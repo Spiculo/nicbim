@@ -331,7 +331,9 @@ def cmd_pr_combine(ns) -> int:
     proj = open_project(ns)
     base = base_url(ns.url, proj)
     owner, name = _split_project(ns.repo, proj)
-    body = {"message": ns.message or ""} if ns.message else {}
+    body = {"mode": ns.mode}
+    if ns.message:
+        body["message"] = ns.message
     out = call(base, "POST", _project_path(proj, owner, name) + f"/proposals/{ns.number}/combine", token_for(base), body)
     if ns.g_json:
         print(json.dumps(out, indent=1))
@@ -458,7 +460,10 @@ def cmd_render(ns) -> int:
     owner, name = _split_project(ns.repo, proj)
     for m in made:
         content = m["path"].read_bytes()
-        meta = {"rev": option_ref(rev), "option": ns.option or proj.current_branch(), "title": ns.title or m["path"].stem,
+        title = ns.title or m["path"].stem
+        if len(made) > 1 and ns.title:
+            title = f"{title} ({m['camera']})"
+        meta = {"rev": option_ref(rev), "option": ns.option or proj.current_branch(), "title": title,
                 "style": ns.style, "width": int(size.split(",")[0]), "height": int(size.split(",")[1]),
                 "seconds": m["seconds"], "device": gpu_name(), "renderer": "nicbim-occt", "machine": os.uname().nodename,
                 "recipe": {"camera": m["camera"], "style": ns.style, "size": size}, "source": "nicbim-cli"}
@@ -590,6 +595,8 @@ def add_commands(top, add_globals) -> None:
     p.add_argument("--repo", default="")
     p = leaf("pr-combine", cmd_pr_combine, help="combine a pull request's option into its target")
     p.add_argument("number", type=int)
+    p.add_argument("--mode", default="auto", choices=("auto", "whole:ours", "whole:theirs", "granular"),
+                   help="how conflicts are settled (default auto: refuse a conflicted combine)")
     p.add_argument("-m", "--message", default="")
     p.add_argument("--repo", default="")
     p = leaf("checks", cmd_checks, help="run the project's checks on a version and print the issues")
