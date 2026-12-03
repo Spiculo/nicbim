@@ -198,10 +198,20 @@ void Viewport::setPlanView(double elevation)
     applyNavigationPreset();
     if (!wasPlan && (!m_markerData.isEmpty() || !m_annotationData.isEmpty()))
         displayAnnotations(); // section/elevation markers and drafting (D84) belong to the plan
-    if (!wasPlan)
+    if (!wasPlan && ensureWindow())
         displayConstructionGrid(); // D98: plans only
-    if (ensureWindow())
+    m_needFit = true;
+    if (ensureWindow() && width() > 32 && height() > 32) {
         fitAll();
+        m_needFit = false;
+    }
+    {
+        const Handle(Graphic3d_Camera) c = m_view->Camera();
+        int ww = 0, hh = 0;
+        if (!m_view->Window().IsNull()) m_view->Window()->Size(ww, hh);
+        qWarning("NicBim plan camera: eye %.2f %.2f %.2f center %.2f %.2f %.2f scale %.4f window %dx%d widget %dx%d",
+                 c->Eye().X(), c->Eye().Y(), c->Eye().Z(), c->Center().X(), c->Center().Y(), c->Center().Z(), c->Scale(), ww, hh, width(), height());
+    }
     update();
 }
 
@@ -998,8 +1008,7 @@ Viewport::~Viewport()
     if (m_scene)
         m_scene->removeView(m_view);
 #ifdef __APPLE__
-    delete m_glSurface;
-    delete m_gl;
+    // m_gl and m_glSurface belong to the scene (one offscreen context for every view on macOS).
 #endif
 }
 
@@ -1046,35 +1055,16 @@ bool Viewport::ensureOffscreen()
     if (!m_view->Window().IsNull())
         return true;
     if (!m_gl) {
-        QSurfaceFormat format;
-        format.setDepthBufferSize(24);
-        format.setStencilBufferSize(8);
-        format.setVersion(4, 1); // macOS exposes 4.1 at most, and OCCT needs 3.3+
-        format.setProfile(QSurfaceFormat::CoreProfile);
-        m_gl = new QOpenGLContext(this);
-        m_gl->setFormat(format);
-        if (!m_gl->create()) {
-            qWarning("NicBim: macOS could not create the offscreen OpenGL context");
+        if (!m_scene->ensureOffscreenGl())
             return false;
-        }
-        m_glSurface = new QOffscreenSurface(nullptr, this);
-        m_glSurface->setFormat(m_gl->format());
-        m_glSurface->create();
-        if (!m_glSurface->isValid()) {
-            qWarning("NicBim: macOS could not create the offscreen OpenGL surface");
-            return false;
-        }
+        m_gl = m_scene->offGl;
+        m_glSurface = m_scene->offSurface;
     }
     if (!m_gl->makeCurrent(m_glSurface)) {
         qWarning("NicBim: macOS could not make the offscreen context current");
         return false;
     }
-    Handle(OpenGl_Context) context = new OpenGl_Context();
-    if (!context->Init(true)) {
-        qWarning("NicBim: macOS could not wrap the OpenGL context");
-        m_gl->doneCurrent();
-        return false;
-    }
+    const Handle(OpenGl_Context)& context = m_scene->offContext;
     Handle(Aspect_NeutralWindow) window = new Aspect_NeutralWindow();
     const double dpr = devicePixelRatioF();
     window->SetSize(std::max(1, int(width() * dpr)), std::max(1, int(height() * dpr)));
@@ -1190,6 +1180,12 @@ void Viewport::ensureWindowSize()
 void Viewport::resizeEvent(QResizeEvent*)
 {
 #ifdef __APPLE__
+    // A plan tab is built before the dock gives it a size: its first fit framed the model for a tiny
+    // widget, which showed an empty plan. Fit once the tab has a real size.
+    if (m_needFit && width() > 32 && height() > 32) {
+        m_needFit = false;
+        fitAll();
+    }
     QTimer::singleShot(0, this, [this] { update(); });
 #else
     if (!m_view->Window().IsNull())

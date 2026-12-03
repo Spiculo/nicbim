@@ -3,6 +3,9 @@
 
 #include <Aspect_DisplayConnection.hxx>
 #include <OpenGl_GraphicDriver.hxx>
+#include <QOffscreenSurface>
+#include <QOpenGLContext>
+#include <QSurfaceFormat>
 #include <Prs3d_Drawer.hxx>
 #include <Standard_Failure.hxx>
 #include <V3d_AmbientLight.hxx>
@@ -63,6 +66,44 @@ Scene::Scene(QObject* parent)
     m_context->HighlightStyle(Prs3d_TypeOfHighlight_Dynamic)->SetColor(Quantity_Color(0.98, 0.75, 0.20, Quantity_TOC_RGB));
     m_context->HighlightStyle(Prs3d_TypeOfHighlight_Selected)->SetColor(Quantity_Color(0.15, 0.50, 0.95, Quantity_TOC_RGB));
 }
+
+#ifdef __APPLE__
+bool Scene::ensureOffscreenGl()
+{
+    if (offGl != nullptr)
+        return true;
+    QSurfaceFormat format;
+    format.setDepthBufferSize(24);
+    format.setStencilBufferSize(8);
+    format.setVersion(4, 1); // macOS exposes 4.1 at most, and OCCT needs 3.3+
+    format.setProfile(QSurfaceFormat::CoreProfile);
+    offGl = new QOpenGLContext(this);
+    offGl->setFormat(format);
+    if (!offGl->create()) {
+        qWarning("NicBim: macOS could not create the offscreen OpenGL context");
+        return false;
+    }
+    offSurface = new QOffscreenSurface(nullptr, this);
+    offSurface->setFormat(offGl->format());
+    offSurface->create();
+    if (!offSurface->isValid()) {
+        qWarning("NicBim: macOS could not create the offscreen OpenGL surface");
+        return false;
+    }
+    if (!offGl->makeCurrent(offSurface)) {
+        qWarning("NicBim: macOS could not make the offscreen context current");
+        return false;
+    }
+    offContext = new OpenGl_Context();
+    if (!offContext->Init(true)) {
+        qWarning("NicBim: macOS could not wrap the OpenGL context");
+        offGl->doneCurrent();
+        return false;
+    }
+    offGl->doneCurrent();
+    return true;
+}
+#endif
 
 Handle(V3d_View) Scene::createView()
 {

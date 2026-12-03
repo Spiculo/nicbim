@@ -896,14 +896,10 @@ def _snapshot() -> str:
     folder = tempfile.mkdtemp(prefix="kimbim-draw-")
     path = os.path.join(folder, "model.ifc")
     try:
-        if B._current_id() == B._saved_id and B._path and os.path.exists(B._path):
-            # A saved model is already on disk: copy its bytes (fast) instead of re-serializing it
-            # (the snapshot is what the worker opens; the original stays free for the next save).
-            shutil.copyfile(B._path, path)
-        else:
-            # to_string + one write is ~30 % faster than write() on a large model (the C++ serializer
-            # is the same; write() pays per-entity Python/IO overhead).
-            Path(path).write_text(B._model.to_string(), encoding="utf-8")
+        # Always serialize the model in memory. Copying the file on disk looked faster, but a drawing
+        # created (or an element changed) in the open model is not in that file yet: the worker then
+        # drew an empty drawing. The snapshot must show what the app is showing.
+        Path(path).write_text(B._model.to_string(), encoding="utf-8")
     except Exception:
         shutil.rmtree(folder, ignore_errors=True)
         raise
@@ -945,6 +941,17 @@ def _read_line(proc, timeout: float):
     return box.get("line") if not thread.is_alive() else None
 
 
+def _child_env() -> dict:
+    """The environment for the drawing child: `kimbim` must be importable from it. The app does not set
+    PYTHONPATH the way `pixi run kimbim` does, so the child failed to start and the drawing came out empty."""
+    env = dict(os.environ)
+    root = str(Path(__file__).resolve().parent.parent)
+    parts = [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
+    if root not in parts:
+        env["PYTHONPATH"] = os.pathsep.join([root, *parts])
+    return env
+
+
 def _worker_generate(snapshot: str, state: tuple, job: dict) -> dict:
     """Generate through the long-lived worker, (re)starting it when the model state changed. The child
     opens the snapshot once, so opening a second drawing on the same state costs nothing. A generation
@@ -953,7 +960,7 @@ def _worker_generate(snapshot: str, state: tuple, job: dict) -> dict:
     if _worker is None or _worker[1] != state:
         _stop_worker()
         proc = subprocess.Popen([_python(), G.__file__, "--worker", snapshot], stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", env=_child_env(),
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         ready = _read_line(proc, _timeout or 60)
         ack = json.loads(ready) if ready and ready.strip() else {}
@@ -981,7 +988,7 @@ def _generate_once(snapshot: str, job: dict) -> dict:
     Path(path).write_text(json.dumps(job), encoding="utf-8")
     try:
         done = subprocess.run([_python(), G.__file__, snapshot, job["drawing"], path],
-            capture_output=True, text=True, encoding="utf-8", timeout=(_timeout or None),
+            capture_output=True, text=True, encoding="utf-8", timeout=(_timeout or None), env=_child_env(),
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except subprocess.TimeoutExpired:
         return {"ok": False, "error": f"the drawing timed out after {_timeout:.0f} s"}

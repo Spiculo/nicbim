@@ -574,6 +574,7 @@ private:
     double m_planElevation = 0.0;
     double m_planRotation = 0.0; // radians: the rotated-horizontal work plane
     double m_fitScale = 0.0; // the view's scale when fitted (100%)
+    bool m_needFit = false;  // a plan tab was fitted before it had a size; fit once it has one
     double m_lastZoom = -1.0;
     std::vector<Handle(Graphic3d_ClipPlane)> m_clipPlanes;
     // D76: view cube, preset views, perspective.

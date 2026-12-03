@@ -2,6 +2,10 @@
 #pragma once
 
 #include <AIS_InteractiveContext.hxx>
+
+class QOpenGLContext;
+class QOffscreenSurface;
+#include <OpenGl_Context.hxx>
 #include <V3d_DirectionalLight.hxx>
 #include <V3d_View.hxx>
 #include <V3d_Viewer.hxx>
@@ -30,6 +34,14 @@ public:
     const Handle(V3d_Viewer)& viewer() const { return m_viewer; }
     const Handle(AIS_InteractiveContext)& context() const { return m_context; }
     Handle(V3d_View) createView();                 // emits viewsChanged()
+#ifdef __APPLE__
+    // macOS renders each view offscreen: one GL context (and its OCCT wrapper) for the whole scene, so
+    // every view sees the same GPU resources. A context per view showed the first view and blank others.
+    bool ensureOffscreenGl();
+    QOpenGLContext* offGl = nullptr;
+    QOffscreenSurface* offSurface = nullptr;
+    Handle(OpenGl_Context) offContext;
+#endif
     void removeView(const Handle(V3d_View)& view); // emits viewsChanged()
     void changed();                                // emits redrawRequested(): every view repaints
     void elementsChanged();                        // elementsAltered() (views rebuild their poché), then changed()

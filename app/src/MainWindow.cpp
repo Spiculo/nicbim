@@ -7278,6 +7278,7 @@ Viewport* MainWindow::openPlanTab(const QString& storey)
     }
     m_dock->addView(key, tr("%1 plan").arg(name), host, true, newViewPlacement());
     m_dock->raise(key); // activateView(): the level, the cut, the chrome, the annotations
+    view->fitAll(); // the tab has its size now; the fit in setPlanView ran before it had one
     return view;
 }
 
