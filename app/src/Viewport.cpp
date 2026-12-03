@@ -1104,7 +1104,9 @@ void Viewport::renderOffscreen()
     if (m_view->ToPixMap(image, w, h)) {
         QImage frame(image.Data(), int(image.SizeX()), int(image.SizeY()), int(image.SizeRowBytes()), QImage::Format_RGB888);
         if (!frame.isNull()) {
-            m_frame = frame.copy();
+            // OCCT's buffer holds the bottom row first (the same reason renderImage reads RawValue from
+            // the top). Drawing it as it lies showed every macOS view upside down.
+            m_frame = frame.mirrored(false, true);
             m_frame.setDevicePixelRatio(dpr);
         }
     }
