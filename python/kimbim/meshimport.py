@@ -607,8 +607,8 @@ def _fbx_assimp(path: str) -> tuple[list, list]:
     try:
         import pyassimp
         import pyassimp.postprocess as pp
-    except ImportError:
-        raise ValueError("binary FBX needs pyassimp (not installed)") from None
+    except BaseException:  # noqa: BLE001 (ImportError, or AssimpError when the native library is missing)
+        raise ValueError("binary FBX needs pyassimp and its native assimp library") from None
     processing = pp.aiProcess_Triangulate | pp.aiProcess_PreTransformVertices
     try:
         with pyassimp.load(str(path), processing=processing) as scene:

@@ -23,7 +23,7 @@ def _assimp_available() -> bool:
 
         pyassimp.helper.search_library()
         return True
-    except Exception:  # noqa: BLE001 (missing library, unsupported platform)
+    except BaseException:  # noqa: BLE001 (pyassimp's AssimpError derives from BaseException)
         return False
 
 
