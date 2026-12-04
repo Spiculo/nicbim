@@ -443,7 +443,9 @@ def cmd_render(ns) -> int:
     for camera in cameras:
         name = f"render-{rev.replace('/', '-')}-{camera}-{ns.style}.png".replace(" ", "-")
         target = out_dir / name
-        args = [sys.executable, "-m", "kimbim", "--project", str(proj.path), "--no-worker", "--json",
+        # Not --no-worker: the render goes through the project's worker, which is the live app when it
+        # is open (a direct open would hit the app's lock).
+        args = [sys.executable, "-m", "kimbim", "--project", str(proj.path), "--json",
                 "snapshot", "take", "--style", ns.style, "--size", f"[{size}]", "--out", str(target)]
         if camera.startswith("{"):
             args += ["--camera", camera]
