@@ -8,6 +8,7 @@
 #include <AIS_InteractiveContext.hxx>
 #include <AIS_ViewCube.hxx>
 #include <AIS_ViewController.hxx>
+#include <OpenGl_Context.hxx>
 #include <gp_Dir.hxx>
 #include <gp_Pnt.hxx>
 #include <QColor>
@@ -285,6 +286,7 @@ public:
     int gridLineCount() const { return m_gridLineCount; }
     void clear();
     void fitAll();
+    void fitModel(); // fit the model's elements, not the overlays (a plan's grid is unbounded)
     void fitTo(const QStringList& guids); // D81: zoom to these elements (keeps the direction)
     double zoomPercent() const; // 100 = the fitted view (D71: the bottom bar)
 
@@ -346,6 +348,11 @@ public:
     // D102: the current camera rendered offscreen at exactly width x height pixels (the camera's
     // aspect follows the image), without the view cube. A null image without a window or on failure.
     QImage renderImage(int width, int height);
+#ifdef __APPLE__
+    /// macOS: a second V3d_View never renders (OCCT's neutral window keeps the first one's buffer),
+    /// so a plan is rendered through the first view's window with its camera, clips and background.
+    void renderThrough(const Handle(V3d_View)& target, int width, int height, Image_PixMap& out);
+#endif
     // D147: a ray-traced render (materials, lights, shadows, reflections, AA); falls back to the
     // shaded render when the GPU cannot run it.
     QImage renderPhoto(int width, int height, int depth = 3, bool globalIllumination = false);
@@ -481,8 +488,9 @@ private:
     NCollection_Vec2<int> toPixels(const QPointF& p) const;
 
 #ifdef __APPLE__
-    QOpenGLContext* m_gl = nullptr;
-    QOffscreenSurface* m_glSurface = nullptr;
+    QOpenGLContext* m_gl = nullptr;              // the scene's GL context (shared)
+    QOffscreenSurface* m_glSurface = nullptr;     // and its surface
+    Handle(OpenGl_Context) m_offContext;          // this view's OCCT state over that context
     QImage m_frame;
 #endif
     QPointer<Scene> m_scene;                  // shared with the other views of the model (a closed tab's view

@@ -131,6 +131,17 @@ ads::CDockWidget* DockLayout::addView(const QString& key, const QString& title, 
 {
     ads::CDockWidget* dock = makeDock(key, title, widget);
     dock->setFeature(ads::CDockWidget::DockWidgetClosable, closable);
+    // The center area can be recreated (the model tab closes and reopens on load), which left this
+    // pointer null; recover it from an existing view so a new plan is a tab, not a new split.
+    if (!m_center) {
+        for (const QString& k : std::as_const(m_views)) {
+            ads::CDockWidget* d = m_manager->findDockWidget(k);
+            if (d && d->dockAreaWidget() && d->dockContainer() && !d->dockContainer()->isFloating()) {
+                m_center = d->dockAreaWidget();
+                break;
+            }
+        }
+    }
     if (!m_center) {
         m_center = m_manager->addDockWidget(ads::CenterDockWidgetArea, dock);
     } else if (placement == Placement::Floating) {
@@ -234,6 +245,8 @@ QString DockLayout::current() const
 
 ads::CDockWidget* DockLayout::addPanel(const QString& key, const QString& title, QWidget* widget)
 {
+    if (!m_panelKeys.contains(key))
+        m_panelKeys.append(key);
     ads::CDockWidget* dock = makeDock(key, title, widget);
     dock->setFeature(ads::CDockWidget::CustomCloseHandling, false); // panels just hide
     // D90: an icon tab (its title shows only while it is the current one, and on hover).
@@ -453,6 +466,20 @@ bool DockLayout::layoutIsSane() const
             return false;
     }
     return true;
+}
+
+void DockLayout::dropStaleViews()
+{
+    const QMap<QString, ads::CDockWidget*> docks = m_manager->dockWidgetsMap();
+    for (ads::CDockWidget* dock : docks) {
+        if (!dock)
+            continue;
+        const QString key = dock->objectName();
+        if (key == QLatin1String("3d") || m_panelKeys.contains(key) || m_views.contains(key))
+            continue;
+        m_manager->removeDockWidget(dock);
+        dock->deleteLater();
+    }
 }
 
 bool DockLayout::restoreLayout(const QByteArray& state)

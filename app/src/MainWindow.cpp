@@ -453,6 +453,7 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
         if (state.isEmpty()) // once: the layout saved by the first D71 build
             state = QSettings().value(QStringLiteral("layout/state")).toByteArray();
         m_dock->restoreLayout(state);
+        m_dock->dropStaleViews(); // plans, drawings and sheets have no viewport to restore
         restoreGeometry(m_prefs.windowGeometry()); // D75: size, position and maximized
     }
     // A corrupt layout or saved geometry (tens of thousands of pixels wide) would make Qt allocate a
@@ -1263,6 +1264,7 @@ void MainWindow::buildMenus()
                 const QByteArray state = QByteArray::fromBase64(all.value(name).toString().toLatin1());
                 connect(apply, &QAction::triggered, this, [this, name, state] {
                     m_dock->restoreLayout(state);
+                    m_dock->dropStaleViews();
                     m_status->showMessage(tr("Workspace \"%1\"").arg(name));
                 });
             }
@@ -7278,7 +7280,7 @@ Viewport* MainWindow::openPlanTab(const QString& storey)
     }
     m_dock->addView(key, tr("%1 plan").arg(name), host, true, newViewPlacement());
     m_dock->raise(key); // activateView(): the level, the cut, the chrome, the annotations
-    view->fitAll(); // the tab has its size now; the fit in setPlanView ran before it had one
+    view->fitModel(); // the tab has its size now: frame the model, not the plan's unbounded grid
     return view;
 }
 

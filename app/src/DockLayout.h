@@ -66,6 +66,9 @@ public:
     QByteArray saveLayout() const;
     void captureDefault();                       // the layout to fall back to
     bool restoreLayout(const QByteArray& state); // false (and the default applied) if unusable
+    /// Remove view docks a restored layout recreated without a widget (plans, drawings, sheets): ADS
+    /// saves their layout but not the viewport, so they would open as empty areas.
+    void dropStaleViews();
     // True when the current layout fits real screens (a corrupt state can ask for a multi-gigabyte
     // window: the Qt backing store then fails to allocate and the app crashes).
     bool layoutIsSane() const;

@@ -13,6 +13,7 @@ class QOffscreenSurface;
 #include <QColor>
 #include <QHash>
 #include <QObject>
+#include <QPointer>
 #include <QSet>
 #include <QString>
 
@@ -34,13 +35,15 @@ public:
     const Handle(V3d_Viewer)& viewer() const { return m_viewer; }
     const Handle(AIS_InteractiveContext)& context() const { return m_context; }
     Handle(V3d_View) createView();                 // emits viewsChanged()
+    /// The first view created. macOS renders every other view through its window (see Viewport).
+    const Handle(V3d_View)& mainView() const { return m_mainView; }
 #ifdef __APPLE__
     // macOS renders each view offscreen: one GL context (and its OCCT wrapper) for the whole scene, so
     // every view sees the same GPU resources. A context per view showed the first view and blank others.
-    bool ensureOffscreenGl();
-    QOpenGLContext* offGl = nullptr;
-    QOffscreenSurface* offSurface = nullptr;
-    Handle(OpenGl_Context) offContext;
+    QPointer<QOpenGLContext> offGl;      // the offscreen GL context every view renders with
+    QPointer<QOffscreenSurface> offSurface;
+    Handle(OpenGl_Context) offContext;   // the driver's one OCCT state over it
+    Handle(V3d_View) m_mainView;
 #endif
     void removeView(const Handle(V3d_View)& view); // emits viewsChanged()
     void changed();                                // emits redrawRequested(): every view repaints

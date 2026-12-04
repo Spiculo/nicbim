@@ -202,15 +202,8 @@ void Viewport::setPlanView(double elevation)
         displayConstructionGrid(); // D98: plans only
     m_needFit = true;
     if (ensureWindow() && width() > 32 && height() > 32) {
-        fitAll();
+        fitModel();
         m_needFit = false;
-    }
-    {
-        const Handle(Graphic3d_Camera) c = m_view->Camera();
-        int ww = 0, hh = 0;
-        if (!m_view->Window().IsNull()) m_view->Window()->Size(ww, hh);
-        qWarning("NicBim plan camera: eye %.2f %.2f %.2f center %.2f %.2f %.2f scale %.4f window %dx%d widget %dx%d",
-                 c->Eye().X(), c->Eye().Y(), c->Eye().Z(), c->Center().X(), c->Center().Y(), c->Center().Z(), c->Scale(), ww, hh, width(), height());
     }
     update();
 }
@@ -1055,8 +1048,40 @@ bool Viewport::ensureOffscreen()
     if (!m_view->Window().IsNull())
         return true;
     if (!m_gl) {
-        if (!m_scene->ensureOffscreenGl())
-            return false;
+        if (!m_scene->offGl) {
+            QSurfaceFormat format;
+            format.setDepthBufferSize(24);
+            format.setStencilBufferSize(8);
+            format.setVersion(4, 1); // macOS exposes 4.1 at most, and OCCT needs 3.3+
+            format.setProfile(QSurfaceFormat::CoreProfile);
+            auto* gl = new QOpenGLContext(m_scene);
+            gl->setFormat(format);
+            if (!gl->create()) {
+                qWarning("NicBim: macOS could not create the offscreen OpenGL context");
+                return false;
+            }
+            auto* surface = new QOffscreenSurface(nullptr, m_scene);
+            surface->setFormat(gl->format());
+            surface->create();
+            if (!surface->isValid()) {
+                qWarning("NicBim: macOS could not create the offscreen OpenGL surface");
+                return false;
+            }
+            if (!gl->makeCurrent(surface)) {
+                qWarning("NicBim: macOS could not make the offscreen context current");
+                return false;
+            }
+            m_scene->offContext = new OpenGl_Context();
+            if (!m_scene->offContext->Init(true)) {
+                qWarning("NicBim: macOS could not wrap the OpenGL context");
+                m_scene->offContext.Nullify();
+                gl->doneCurrent();
+                return false;
+            }
+            gl->doneCurrent();
+            m_scene->offGl = gl;
+            m_scene->offSurface = surface;
+        }
         m_gl = m_scene->offGl;
         m_glSurface = m_scene->offSurface;
     }
@@ -1071,9 +1096,55 @@ bool Viewport::ensureOffscreen()
     m_view->SetWindow(window, context->RenderingContext());
     m_view->SetImmediateUpdate(false);
     m_view->View()->Activate();
+    m_view->MustBeResized();
+    // The first redraw initializes this view's OpenGl_View after the window is attached; without it
+    // ToPixMap on a second view produced white.
+    m_view->Redraw();
     m_gl->doneCurrent();
     return !m_view->Window().IsNull();
 }
+
+#ifdef __APPLE__
+void Viewport::renderThrough(const Handle(V3d_View)& target, int width, int height, Image_PixMap& out)
+{
+    const Handle(Graphic3d_Camera) savedCam = new Graphic3d_Camera(*target->Camera());
+    const Handle(Graphic3d_SequenceOfHClipPlane) savedPlanes = target->ClipPlanes();
+    const Graphic3d_RenderingParams savedParams = target->RenderingParams();
+    const Quantity_Color savedBg = target->BackgroundColor();
+    const int targetId = target->View()->Identification();
+    const int sourceId = m_view->View()->Identification();
+    NCollection_List<Handle(AIS_InteractiveObject)> shown;
+    m_context->DisplayedObjects(shown);
+    // Show in the target exactly what this view shows: the main view's cube, home button and plan-cut
+    // handle must not leak into a plan, and the plan's grid, north arrow and markers must appear.
+    std::vector<std::pair<Handle(AIS_InteractiveObject), bool>> changed;
+    for (const Handle(AIS_InteractiveObject)& o : shown) {
+        const bool sourceVisible = o->ViewAffinity().IsNull() || o->ViewAffinity()->IsVisible(sourceId);
+        const bool targetVisible = o->ViewAffinity().IsNull() || o->ViewAffinity()->IsVisible(targetId);
+        if (sourceVisible != targetVisible) {
+            changed.emplace_back(o, targetVisible);
+            m_context->SetViewAffinity(o, target, sourceVisible);
+        }
+    }
+    target->SetCamera(new Graphic3d_Camera(*m_view->Camera()));
+    target->SetClipPlanes(m_view->ClipPlanes());
+    target->ChangeRenderingParams() = m_view->RenderingParams();
+    target->SetBackgroundColor(m_view->BackgroundColor());
+    V3d_ImageDumpOptions options;
+    options.Width = width;
+    options.Height = height;
+    options.BufferType = Graphic3d_BT_RGB;
+    options.ToAdjustAspect = true;
+    target->ToPixMap(out, options);
+    target->SetCamera(savedCam);
+    target->SetClipPlanes(savedPlanes);
+    target->ChangeRenderingParams() = savedParams;
+    target->SetBackgroundColor(savedBg);
+    for (const auto& [o, visible] : changed)
+        m_context->SetViewAffinity(o, target, visible);
+    target->Invalidate();
+}
+#endif
 
 void Viewport::renderOffscreen()
 {
@@ -1091,7 +1162,11 @@ void Viewport::renderOffscreen()
     if (!window.IsNull() && (ww != w || hh != h))
         window->SetSize(w, h);
     Image_AlienPixMap image;
-    if (m_view->ToPixMap(image, w, h)) {
+    const Handle(V3d_View)& main = m_scene->mainView();
+    const bool throughMain = !main.IsNull() && main != m_view;
+    const bool rendered = throughMain ? (renderThrough(main, w, h, image), !image.IsEmpty())
+                                      : m_view->ToPixMap(image, w, h);
+    if (rendered) {
         QImage frame(image.Data(), int(image.SizeX()), int(image.SizeY()), int(image.SizeRowBytes()), QImage::Format_RGB888);
         if (!frame.isNull()) {
             // OCCT's buffer holds the bottom row first (the same reason renderImage reads RawValue from
@@ -1182,9 +1257,9 @@ void Viewport::resizeEvent(QResizeEvent*)
 #ifdef __APPLE__
     // A plan tab is built before the dock gives it a size: its first fit framed the model for a tiny
     // widget, which showed an empty plan. Fit once the tab has a real size.
-    if (m_needFit && width() > 32 && height() > 32) {
-        m_needFit = false;
-        fitAll();
+    if (width() > 32 && height() > 32 && m_fitScale > 0.0 && !m_view->Window().IsNull()
+        && std::abs(m_view->Scale() - m_fitScale) < 1e-6) {
+        fitModel(); // still at the fit zoom (not moved by the user): frame it for the new size
     }
     QTimer::singleShot(0, this, [this] { update(); });
 #else
@@ -2689,6 +2764,26 @@ void Viewport::fitAll()
     if (!ensureWindow())
         return;
     m_view->FitAll(0.05, false);
+    m_view->ZFitAll();
+    m_fitScale = m_view->Scale();
+    update();
+}
+
+void Viewport::fitModel()
+{
+    if (!ensureWindow())
+        return;
+    Bnd_Box box;
+    for (const auto& b : m_scene->batches) {
+        if (b->visibleBounds().IsVoid())
+            continue;
+        box.Add(b->visibleBounds());
+    }
+    if (box.IsVoid()) {
+        fitAll();
+        return;
+    }
+    m_view->FitAll(box, 0.04, false);
     m_view->ZFitAll();
     m_fitScale = m_view->Scale();
     update();
