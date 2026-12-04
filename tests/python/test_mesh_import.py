@@ -15,6 +15,20 @@ from kimbim import app_bridge as B
 from kimbim import meshimport as M
 from kimbim.testing import _reset_owner, build_model
 
+def _assimp_available() -> bool:
+    """The FBX converter needs the native assimp library. conda-forge's pyassimp does not always find it
+    (it searches its own folder, not the environment's lib), so those two tests skip there."""
+    try:
+        import pyassimp.helper
+
+        pyassimp.helper.search_library()
+        return True
+    except Exception:  # noqa: BLE001 (missing library, unsupported platform)
+        return False
+
+
+needs_assimp = pytest.mark.skipif(not _assimp_available(), reason="the assimp library is not available here")
+
 CUBE_VERTICES = [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0), (1.0, 1.0, 0.0), (0.0, 1.0, 0.0),
                  (0.0, 0.0, 1.0), (1.0, 0.0, 1.0), (1.0, 1.0, 1.0), (0.0, 1.0, 1.0)]
 CUBE_QUADS = [(0, 1, 2, 3), (4, 5, 6, 7), (0, 4, 7, 3),
@@ -259,6 +273,7 @@ def test_ascii_fbx_triangle(tmp_path):
     assert issues() == []
 
 
+@needs_assimp
 def test_binary_fbx_is_read_with_assimp(tmp_path):
     import pyassimp
     import pyassimp.postprocess as pp
@@ -276,6 +291,7 @@ def test_binary_fbx_is_read_with_assimp(tmp_path):
     assert issues() == []
 
 
+@needs_assimp
 def test_a_broken_binary_fbx_is_reported(tmp_path):
     _f, level = open_model()
     r = call(M.import_mesh, write(tmp_path, "binary.fbx",
