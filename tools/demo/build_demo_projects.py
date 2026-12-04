@@ -151,6 +151,14 @@ def oficina_rambla(out: pathlib.Path) -> pathlib.Path:
 
     d.stage("Rooms", "Rooms on the ground floor", rooms)
     d.run("versions", "milestone-create", "--name", "concept-v1", "--message", "Concept design")
+
+    def sheet():
+        made = d.run("sheets", "create", "--title", "Ground floor", "--paper", "A3")
+        number = made.get("result", {}).get("number", "A01")
+        for drawing, scale in (("Level 1 Floor Plan", "50"), ("South Elevation", "100")):
+            d.run("sheets", "place-drawing", "--sheet", number, "--drawing", drawing, "--scale", scale, check=False)
+
+    d.stage("Sheet A01", "Ground floor sheet with the plan and the south elevation", sheet)
     return folder
 
 
