@@ -89,7 +89,7 @@ def casa_patio(out: pathlib.Path) -> pathlib.Path:
     def shell():
         d.run("create", "slab", "--level", "Level 1", "--points", "[[0,0],[12,0],[12,9],[0,9]]")
         d.run("create", "roof", "--level", "Level 1", "--points", "[[-0.4,-0.4],[12.4,-0.4],[12.4,9.4],[-0.4,9.4]]",
-              "--kind", "gable", "--pitch", "28")
+              "--kind", "gable", "--pitch", "28", "--offset", "2.9")
 
     d.stage("Slab and roof", "Slab and a gable roof", shell)
 
@@ -141,7 +141,7 @@ def oficina_rambla(out: pathlib.Path) -> pathlib.Path:
     def roof():
         d.run("create", "slab", "--level", "Level 2", "--points", "[[0,0],[16,0],[16,10],[0,10]]")
         d.run("create", "roof", "--level", "Level 2", "--points", "[[-0.3,-0.3],[16.3,-0.3],[16.3,10.3],[-0.3,10.3]]",
-              "--kind", "flat", "--thickness", "0.4")
+              "--kind", "flat", "--thickness", "0.4", "--offset", "2.9")
 
     d.stage("Slab and roof", "Floor slab and flat roof", roof)
 
