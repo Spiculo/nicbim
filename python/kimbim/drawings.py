@@ -1037,7 +1037,10 @@ def raw_drawing(guid: str, include_json: str = "", hidden=()) -> dict:
         if _worker is not None and _worker[1] != state:  # free the old snapshot before it is replaced
             _stop_worker()
         snapshot = _snapshot()  # written once per state, shared by every drawing at that state
-        job = {"drawing": guid, "include": json.loads(include_json) if include_json else None,
+        include = json.loads(include_json) if include_json else None
+        if include == []:  # an empty include list means no restriction, not "draw nothing"
+            include = None
+        job = {"drawing": guid, "include": include,
                "bounds": _bounds_json(), "plan_symbols": plan_symbols, "view_depth": view_depth}
         try:
             result = _worker_generate(snapshot, state, job)
