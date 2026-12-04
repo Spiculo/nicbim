@@ -455,7 +455,13 @@ def cmd_render(ns) -> int:
         done = subprocess.run(args, capture_output=True, text=True, timeout=ns.timeout)
         seconds = time.perf_counter() - started
         if done.returncode != 0 or not target.is_file():
-            raise NicGitError(f"the render failed: {(done.stderr or done.stdout).strip().splitlines()[-1:]}")
+            detail = (done.stderr or done.stdout).strip()
+            try:
+                error = json.loads(done.stdout or "{}").get("error") or {}
+                detail = error.get("hint") or error.get("message") or detail
+            except ValueError:
+                pass
+            raise NicGitError(f"the render failed: {detail[-500:]}")
         made.append({"path": target, "seconds": round(seconds, 2), "camera": camera})
         print(f"rendered {target} in {seconds:.1f} s", file=sys.stderr)
     result = {"renders": [], "uploaded": 0}
