@@ -1,6 +1,6 @@
 # 08 — Future: Collaboration and Beyond
 
-**Status: Future.** Nothing here is built now (owner answer 6). Each section exists so that today's design doesn't block it, and states the **constraint it puts on current work**.
+**Status: Future.** Nothing here is built now (owner answer 6). The first live slice has its own implementation plan in [23](23-live-collab.md); this document keeps the long-range design. Each section exists so that today's design doesn't block it, and states the **constraint it puts on current work**.
 
 ## Sync between repositories
 

@@ -874,6 +874,7 @@ private:
     bool ensureAgentLive(); // start it on demand (Review/Reject/Accept), with the reason on failure
     void stopAgentLive();
     void pollAgentLive();
+    void pollLiveCollab();
     void applyAgentResult(const QJsonObject& result);
     void applyViewCommands(const QJsonArray& commands); // D240
     void reviewProposal(const QString& task);
@@ -885,6 +886,7 @@ private:
     QFileSystemWatcher* m_linkWatcher = nullptr; // D140: changed linked IFCs refresh themselves
     QTimer* m_linkRefreshTimer = nullptr;
     QTimer* m_agentPoll = nullptr;
+    QTimer* m_livePoll = nullptr;
     bool m_agentLive = false;
     int m_agentPollTicks = 0;
 

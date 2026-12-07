@@ -1,0 +1,282 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""App-side live session: the open model, the records mirror, the WebSocket and checkpoints.
+
+The window calls `pending()` on its timer. It sends settled local undo steps, applies remote
+operations to the session worktree, writes the composed IFC to the app's working copy and returns a
+`reload` action. The window reloads the model and calls `reloaded()`; incremental apply is later.
+"""
+from __future__ import annotations
+
+import json
+import time
+import uuid
+from dataclasses import dataclass, field
+
+from . import app_bridge as B
+from . import documents as D
+from . import live_client
+from . import versioning as V
+from .live_client import LiveClientError, LiveConnection
+from .live_project import LiveProject
+
+DEBOUNCE = 0.35
+
+
+class LiveRuntimeError(Exception):
+    pass
+
+
+@dataclass
+class Runtime:
+    connection: LiveConnection
+    project: LiveProject
+    records: dict[str, bytes]
+    peer: str
+    session: str
+    join_token: str
+    info: dict
+    option: str
+    base: str
+    last_seen_state: int
+    last_sent_state: int
+    stable_since: float
+    pending_remote: list[dict] = field(default_factory=list)
+    presence: dict[str, dict] = field(default_factory=dict)
+    checkpoint: dict | None = None
+    conflicts: list[dict] = field(default_factory=list)
+    active: bool = True
+
+
+_runtime: Runtime | None = None
+
+
+def _fail(message: str) -> dict:
+    return {"ok": False, "error": message}
+
+
+def _require_project() -> None:
+    if B._model is None:
+        raise LiveRuntimeError("no model is open")
+    if V._project is None:
+        raise LiveRuntimeError("the project is not versioned; enable versioning first")
+
+
+def _server(value: str) -> str:
+    value = (value or "").strip().rstrip("/")
+    if not value:
+        raise LiveRuntimeError("the live server address is empty")
+    if "://" not in value:
+        value = "https://" + value
+    return value
+
+
+def _project_id() -> str:
+    project = V._project
+    try:
+        for remote in project.remotes():
+            if remote.get("name") == "origin" and remote.get("url"):
+                return str(remote["url"])
+    except Exception:  # noqa: BLE001  (a project may have no remotes or a broken config)
+        pass
+    return project.path.name
+
+
+def _save_before_live() -> None:
+    if V._unversioned():
+        result = json.loads(V.save_version("Before live session"))
+        if not result.get("ok"):
+            raise LiveRuntimeError(str(result.get("error") or "the current work could not be saved"))
+
+
+def _base() -> tuple[str, str, str]:
+    """Return `(option, base_commit, project_id)` for a new session."""
+    _require_project()
+    _save_before_live()
+    project = V._project
+    base = project.repo.head() or ""
+    if not base:
+        raise LiveRuntimeError("the project has no version to start from")
+    option = V._decode(project.current_branch())
+    return option, base, _project_id()
+
+
+def start(server: str, token: str, option: str = "", peer: str = "") -> dict:
+    global _runtime
+    if _runtime is not None and _runtime.active:
+        return _fail("a live session is already active")
+    try:
+        current_option, base, project_id = _base()
+        if option and option != current_option:
+            raise LiveRuntimeError(f"switch to {option} before starting the live session")
+        option = current_option
+        work = D.data_dir() / "live" / f"work-{uuid.uuid4().hex}"
+        project = LiveProject(V._project.path, option, base, work)
+        created = live_client.create_session(_server(server), token, project_id, option, base)
+        peer = (peer or "").strip() or f"p_{uuid.uuid4().hex[:10]}"
+        info = {"project": project_id, "option": option, "base_commit": base}
+        connection = LiveConnection(created["ws"], created["join_token"], created["session"], peer,
+                                    info, project.records).start()
+        now = time.monotonic()
+        state = B._current_id()
+        _runtime = Runtime(connection, project, project.records, peer, created["session"],
+                           created["join_token"], info, option, base, state, state, now)
+        return _status()
+    except (LiveRuntimeError, LiveClientError, OSError) as exc:
+        return _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001  (a failed start must not leave a half session)
+        if _runtime is not None:
+            _runtime.connection.close()
+            _runtime = None
+        return _fail(f"{type(exc).__name__}: {exc}")
+
+
+def join(server: str, session: str, token: str, option: str = "", peer: str = "") -> dict:
+    global _runtime
+    if _runtime is not None and _runtime.active:
+        return _fail("a live session is already active")
+    if not session.strip() or not token.strip():
+        return _fail("a session id and join token are required")
+    try:
+        current_option, base, project_id = _base()
+        if option and option != current_option:
+            raise LiveRuntimeError(f"switch to {option} before joining the live session")
+        option = current_option
+        work = D.data_dir() / "live" / f"work-{uuid.uuid4().hex}"
+        project = LiveProject(V._project.path, option, base, work)
+        peer = (peer or "").strip() or f"p_{uuid.uuid4().hex[:10]}"
+        info = {"project": project_id, "option": option, "base_commit": base}
+        connection = LiveConnection(live_client.ws_url(_server(server)), token, session, peer,
+                                    info, project.records).start()
+        now = time.monotonic()
+        state = B._current_id()
+        _runtime = Runtime(connection, project, project.records, peer, session, token, info,
+                           option, base, state, state, now)
+        return _status()
+    except (LiveRuntimeError, LiveClientError, OSError) as exc:
+        return _fail(str(exc))
+    except Exception as exc:  # noqa: BLE001
+        if _runtime is not None:
+            _runtime.connection.close()
+            _runtime = None
+        return _fail(f"{type(exc).__name__}: {exc}")
+
+
+def stop() -> dict:
+    global _runtime
+    if _runtime is None:
+        return {"ok": True, "active": False}
+    _runtime.connection.close()
+    _runtime.active = False
+    _runtime = None
+    return {"ok": True, "active": False}
+
+
+def status() -> dict:
+    return _status()
+
+
+def _status() -> dict:
+    if _runtime is None:
+        return {"ok": True, "active": False}
+    r = _runtime
+    return {
+        "ok": True,
+        "active": bool(r.active),
+        "session": r.session,
+        "join_token": r.join_token,
+        "project": r.info.get("project", ""),
+        "peer": r.peer,
+        "peers": list(r.connection.session.peers),
+        "option": r.option,
+        "base_commit": r.base,
+        "last_seq": r.connection.session.last_seq,
+        "checkpoint": r.checkpoint,
+        "conflicts": list(r.conflicts),
+        "presence": {peer: data for peer, data in r.presence.items() if peer != r.peer},
+        "error": str(r.connection.error) if r.connection.error else "",
+    }
+
+
+def pending() -> dict:
+    """Called on the app thread. Returns a status and, when a remote change landed, `ui.reload`."""
+    if _runtime is None or not _runtime.active:
+        return {"ok": True, "active": False}
+    r = _runtime
+    if not r.connection.connected and r.connection.error is not None:
+        return {"ok": False, "active": True, "error": str(r.connection.error)}
+
+    for event in r.connection.poll_events():
+        if event.kind == "op" and event.author != r.peer:
+            r.pending_remote.append(event.op)
+        elif event.kind == "presence":
+            r.presence[event.author] = event.data
+        elif event.kind == "checkpoint":
+            r.checkpoint = event.data
+        elif event.kind == "duplicate":
+            continue
+
+    now = time.monotonic()
+    state = B._current_id() if B._model is not None else r.last_seen_state
+    if state != r.last_seen_state:
+        r.last_seen_state = state
+        r.stable_since = now
+
+    if B._model is not None and V._project is not None and state != r.last_sent_state \
+            and now - r.stable_since >= DEBOUNCE:
+        try:
+            current = V._working_records()
+        except Exception as exc:  # noqa: BLE001  (the app keeps its model; retry next tick)
+            return {**_status(), "error": f"cannot read the local changes: {exc}"}
+        if current != r.records:
+            try:
+                r.connection.send_op(r.records, current)
+            except Exception as exc:  # noqa: BLE001
+                return {**_status(), "error": f"cannot send the local changes: {exc}"}
+            r.records = current
+            r.project.records = current
+        r.last_sent_state = state
+
+    if r.pending_remote and state == r.last_sent_state:
+        remote = r.pending_remote
+        r.pending_remote = []
+        try:
+            for op in remote:
+                r.conflicts.extend(r.project.apply(op))
+            r.records = r.project.records
+            path = V._working()
+            r.project.write_ifc(path)
+            V._forget_working()
+        except Exception as exc:  # noqa: BLE001
+            return {**_status(), "error": f"cannot apply the remote changes: {exc}"}
+        return {**_status(), "ui": {"reload": str(path), "live": True}}
+
+    return _status()
+
+
+def reloaded() -> dict:
+    """The window finished loading the IFC written from a remote operation."""
+    if _runtime is None:
+        return {"ok": True, "active": False}
+    V._forget_working()
+    V.mark_versioned(unversioned=True)
+    B._saved_id = -1
+    _runtime.last_seen_state = B._current_id()
+    _runtime.last_sent_state = _runtime.last_seen_state
+    _runtime.stable_since = time.monotonic()
+    _runtime.records = _runtime.project.records
+    return _status()
+
+
+def checkpoint(branch: str, message: str) -> dict:
+    if _runtime is None:
+        return _fail("no live session is active")
+    if not branch.strip() or not message.strip():
+        return _fail("a checkpoint needs a branch and a message")
+    try:
+        commit = _runtime.project.checkpoint(branch.strip(), message.strip(),
+                                             author=("NicBim live", "live@localhost"))
+    except Exception as exc:  # noqa: BLE001
+        return _fail(f"{type(exc).__name__}: {exc}")
+    _runtime.connection.send_checkpoint(commit)
+    _runtime.checkpoint = {"commit": commit, "seq": _runtime.connection.session.last_seq}
+    return {"ok": True, **(_runtime.checkpoint or {})}

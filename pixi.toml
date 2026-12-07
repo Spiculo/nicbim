@@ -61,6 +61,7 @@ libe57format = ">=3.4.1,<4"
 
 [pypi-dependencies]
 ifctester = "==0.9.0"
+websockets = ">=14,<16"
 
 [tasks]
 # M3 exit test: build the two-storey sample house through the modeling commands, then check that
@@ -128,6 +129,10 @@ check-package = "python tools/check_package.py"
 bench-model = "python tools/make_bench_100k.py"
 bench-100k = { cmd = "python tools/bench_100k.py", env = { KIMBIM_PYTHON_PATH = "$PIXI_PROJECT_ROOT/python", QT_OPENGL = "software" } }
 kimbim = { cmd = "python -m kimbim", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/python" } }
+# Live protocol v0 development relay. Set LIVE_DEV_TOKEN first; defaults to 127.0.0.1:8095.
+live = "cargo run -p kimbim-live --bin kimbim-live"
+live-build = "cargo build -p kimbim-live --bin kimbim-live"
+live-test = { cmd = "pytest tests/python/test_live_client.py tests/python/test_live_e2e.py tests/python/test_live_runtime.py -q", depends-on = ["live-build"] }
 
 # Spike S2 (viewer): OCCT AIS viewer through pythonocc-core, same OCCT (8.0.1) as ifcopenshell 0.9
 [feature.s2.dependencies]

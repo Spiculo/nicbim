@@ -1,0 +1,181 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+"""WebSocket transport for live protocol v0 (docs/23-live-collab.md).
+
+This module owns the socket. `LiveSession` owns ordering and records. The desktop app should keep
+this off the UI thread and apply returned operations on the model thread.
+"""
+from __future__ import annotations
+
+import json
+import queue
+import threading
+import urllib.error
+import urllib.request
+import uuid
+from urllib.parse import urlsplit
+
+from websockets.sync.client import connect
+
+from .live_session import Event, LiveSession
+
+
+class LiveClientError(Exception):
+    """Connection, authentication or protocol failure."""
+
+
+def ws_url(base_url: str) -> str:
+    """`https://host` -> `wss://host/ws`; `http://host/` -> `ws://host/ws`."""
+    parts = urlsplit((base_url or "").strip())
+    if parts.scheme not in ("http", "https") or not parts.netloc:
+        raise LiveClientError(f"not an http(s) NicBim live address: {base_url!r}")
+    scheme = "wss" if parts.scheme == "https" else "ws"
+    return f"{scheme}://{parts.netloc}/ws"
+
+
+def create_session(base_url: str, token: str, project: str, option: str, base_commit: str,
+                   timeout: float = 10.0) -> dict:
+    """Create a session on the relay and return session id, join token and WebSocket URL."""
+    base = (base_url or "").strip().rstrip("/")
+    if not base:
+        raise LiveClientError("the live server address is empty")
+    body = json.dumps({"project": project, "option": option, "base_commit": base_commit}).encode("utf-8")
+    request = urllib.request.Request(
+        f"{base}/sessions",
+        data=body,
+        method="POST",
+        headers={"Content-Type": "application/json", "Authorization": f"Bearer {token}"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            payload = response.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", "replace").strip()
+        raise LiveClientError(f"the live server refused the session ({exc.code}): {detail}") from None
+    except urllib.error.URLError as exc:
+        raise LiveClientError(f"cannot reach the live server: {exc.reason}") from None
+    try:
+        data = json.loads(payload)
+    except ValueError as exc:
+        raise LiveClientError(f"the live server returned invalid JSON: {exc}") from None
+    if not isinstance(data, dict) or not data.get("session") or not data.get("join_token"):
+        raise LiveClientError("the live server did not return a session and join token")
+    return {"session": data["session"], "join_token": data["join_token"], "ws": ws_url(base)}
+
+
+class LiveConnection:
+    """One WebSocket peer. The socket thread owns send and receive; callers use queues."""
+
+    def __init__(self, url: str, token: str, session: str, peer: str, info: dict,
+                 records: dict[str, bytes], on_event=None):
+        self.url = url
+        self.token = token
+        self.session = LiveSession(session, peer, info, records)
+        self._on_event = on_event
+        self._out: queue.Queue = queue.Queue()
+        self._events: queue.Queue = queue.Queue()
+        self._started = threading.Event()
+        self._stop = threading.Event()
+        self._error: Exception | None = None
+        self._thread = threading.Thread(target=self._run, name="kimbim-live-client", daemon=True)
+
+    # ------------------------------------------------------------ lifecycle
+
+    def start(self, timeout: float = 10.0) -> "LiveConnection":
+        self._thread.start()
+        if not self._started.wait(timeout):
+            self.close()
+            raise LiveClientError("the live server did not answer the hello in time")
+        if self._error is not None:
+            raise LiveClientError(str(self._error)) from None
+        return self
+
+    def close(self, timeout: float = 3.0) -> None:
+        self._stop.set()
+        if self._thread.is_alive():
+            self._thread.join(timeout)
+            if self._thread.is_alive():
+                return
+
+    @property
+    def connected(self) -> bool:
+        return self._started.is_set() and self._error is None and not self._stop.is_set()
+
+    @property
+    def error(self) -> Exception | None:
+        return self._error
+
+    # ------------------------------------------------------------ socket thread
+
+    def _run(self) -> None:
+        try:
+            with connect(self.url, open_timeout=10, close_timeout=2, max_size=1 << 20) as ws:
+                ws.send(json.dumps(self.session.hello(self.token)))
+                welcome = self._recv(ws, 10)
+                self._emit(self.session.join(welcome))
+                self._started.set()
+                while not self._stop.is_set():
+                    while True:
+                        try:
+                            message = self._out.get_nowait()
+                        except queue.Empty:
+                            break
+                        ws.send(json.dumps(message))
+                    try:
+                        message = self._recv(ws, 0.1)
+                    except TimeoutError:
+                        continue
+                    self._emit(self.session.apply(message))
+        except Exception as exc:  # noqa: BLE001  (the thread reports every failure to start/error)
+            self._error = exc
+        finally:
+            self._started.set()
+
+    @staticmethod
+    def _recv(ws, timeout: float) -> dict:
+        text = ws.recv(timeout=timeout)
+        try:
+            message = json.loads(text)
+        except ValueError as exc:
+            raise LiveClientError(f"the live server sent invalid JSON: {exc}") from None
+        if not isinstance(message, dict):
+            raise LiveClientError("the live server sent a non-object message")
+        return message
+
+    def _emit(self, events: list[Event]) -> None:
+        for event in events:
+            self._events.put(event)
+            if self._on_event is not None:
+                try:
+                    self._on_event(event)
+                except Exception:  # noqa: BLE001  (a UI callback must not kill the socket)
+                    pass
+
+    # ------------------------------------------------------------ actions
+
+    def send_op(self, before: dict[str, bytes], after: dict[str, bytes], op_id: str = "") -> dict:
+        op = self.session.local_operation(op_id or uuid.uuid4().hex, before, after)
+        self._out.put({"v": 0, "type": "op", "op": op})
+        return op
+
+    def send_presence(self, selection=(), cursor=None, camera=None) -> None:
+        self._out.put(self.session.presence(selection, cursor, camera))
+
+    def send_checkpoint(self, commit: str, seq: int | None = None) -> None:
+        self._out.put(self.session.checkpoint_message(commit, seq))
+
+    def ack(self, seq: int | None = None) -> None:
+        self._out.put(self.session.ack(seq))
+
+    def poll_events(self, timeout: float = 0.0, limit: int = 100) -> list[Event]:
+        events = []
+        if timeout > 0:
+            try:
+                events.append(self._events.get(timeout=timeout))
+            except queue.Empty:
+                return []
+        while len(events) < limit:
+            try:
+                events.append(self._events.get_nowait())
+            except queue.Empty:
+                break
+        return events

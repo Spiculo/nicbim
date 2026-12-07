@@ -1820,6 +1820,74 @@ def agent_live_status() -> str:
     from .agent import live; return live.status()
 
 
+# Live collaboration v0 (docs/23): the runtime owns the socket; the window calls pending/reloaded.
+_live_collab_active = False
+
+
+def _live_inactive() -> str:
+    return _dump({"ok": True, "active": False})
+
+
+def live_collab_start(server: str, token: str, option: str = "", peer: str = "") -> str:
+    global _live_collab_active
+    from . import live_runtime
+
+    result = live_runtime.start(server, token, option, peer)
+    _live_collab_active = bool(result.get("active"))
+    return _dump(result)
+
+
+def live_collab_join(server: str, session: str, token: str, option: str = "", peer: str = "") -> str:
+    global _live_collab_active
+    from . import live_runtime
+
+    result = live_runtime.join(server, session, token, option, peer)
+    _live_collab_active = bool(result.get("active"))
+    return _dump(result)
+
+
+def live_collab_stop() -> str:
+    global _live_collab_active
+    if not _live_collab_active:
+        return _live_inactive()  # do not import websockets or the runtime when no session exists
+    _live_collab_active = False
+    from . import live_runtime
+
+    return _dump(live_runtime.stop())
+
+
+def live_collab_status() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.status())
+
+
+def live_collab_pending() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.pending())
+
+
+def live_collab_reloaded() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.reloaded())
+
+
+def live_collab_checkpoint(branch: str, message: str) -> str:
+    if not _live_collab_active:
+        return _dump({"ok": False, "error": "no live session is active"})
+    from . import live_runtime
+
+    return _dump(live_runtime.checkpoint(branch, message))
+
+
 def agent_live_pending() -> str:
     from .agent import live; return live.pending()
 

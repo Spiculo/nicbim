@@ -293,6 +293,11 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
     m_agentPoll->setInterval(150);
     connect(m_agentPoll, &QTimer::timeout, this, &MainWindow::pollAgentLive);
     m_agentPoll->start();
+
+    m_livePoll = new QTimer(this);
+    m_livePoll->setInterval(150);
+    connect(m_livePoll, &QTimer::timeout, this, &MainWindow::pollLiveCollab);
+    m_livePoll->start();
     setWindowTitle(QStringLiteral("NicBim"));
     resize(1280, 800);
     // The plan-cut height slider at the right edge of the active model view (owner feedback).
@@ -11479,12 +11484,11 @@ bool MainWindow::ensureAgentLive()
 
 void MainWindow::stopAgentLive()
 {
-    if (m_agentLive) {
-        bridge("agent_live_stop");
-        m_agentLive = false;
-        m_status->setAgentStatus(QString(), false);
-        m_proposalBar->setProposals(QJsonArray());
-    }
+    bridge("live_collab_stop"); // a live session belongs to the document being closed or replaced
+    bridge("agent_live_stop"); // unconditionally: a stale host must not outlive the window
+    m_agentLive = false;
+    m_status->setAgentStatus(QString(), false);
+    m_proposalBar->setProposals(QJsonArray());
 }
 
 void MainWindow::pollAgentLive()
@@ -11529,6 +11533,51 @@ void MainWindow::pollAgentLive()
         const QJsonObject listed = bridge("agent_proposals");
         m_proposalBar->setProposals(listed.value("proposals").toArray());
     }
+}
+
+void MainWindow::pollLiveCollab()
+{
+    if (m_loading || m_snapPending)
+        return;
+    static bool running = false; // a reload below can re-enter the event loop
+    if (running)
+        return;
+    running = true;
+    const QJsonObject result = bridge("live_collab_pending");
+    running = false;
+    if (!result.value("ok").toBool()) {
+        const QString error = result.value("error").toString();
+        if (!error.isEmpty())
+            m_status->showMessage(tr("Live session: %1").arg(error));
+        return;
+    }
+    const QJsonObject ui = result.value("ui").toObject();
+    const QString reload = ui.value("reload").toString();
+    if (reload.isEmpty())
+        return;
+
+    // A remote operation wrote the session records to the working IFC. Keep the selection across
+    // the reload and tell the runtime when the model is ready.
+    const QStringList selection = m_selection;
+    auto finished = std::make_shared<QMetaObject::Connection>();
+    auto failed = std::make_shared<QMetaObject::Connection>();
+    *finished = connect(this, &MainWindow::loadFinished, this,
+        [this, selection, finished, failed](int, bool stopped) {
+            disconnect(*finished);
+            disconnect(*failed);
+            if (stopped)
+                return;
+            if (!selection.isEmpty())
+                applySelection(selection, QStringLiteral("replace"));
+            bridge("live_collab_reloaded");
+            refreshProject();
+        });
+    *failed = connect(this, &MainWindow::loadFailed, this, [this, finished, failed](const QString& error) {
+        disconnect(*finished);
+        disconnect(*failed);
+        m_status->showMessage(tr("Live session: %1").arg(error));
+    });
+    openFile(reload);
 }
 
 void MainWindow::applyAgentResult(const QJsonObject& result)

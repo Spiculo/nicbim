@@ -7,7 +7,7 @@ add for full *user -> agent* parity, and how sessions should be stored. The day-
 
 ## 1. What the agent has today
 
-257 tools, all from one catalogue (`kimbim.agent.catalogue`), available first in the in-app **Assistant**, and also
+262 tools, all from one catalogue (`kimbim.agent.catalogue`), available first in the in-app **Assistant**, and also
 over the `kimbim` CLI and MCP. Every write is one undo step; every change goes through a task and (by default) a
 reviewable design option. `dry_run` reports without changing. The count is the exposed set (`_owner_save` is
 internal): 159 registered, 158 listed by `kimbim help --markdown` and `list_tools`.
@@ -16,6 +16,7 @@ internal): 159 registered, 158 listed by `kimbim help --markdown` and `list_tool
 |---|---|---|
 | `project` | `info`, `settings`, `set_settings` | Read the project; settings are read, and the two agent settings are reserved to the owner |
 | `versions` | `log`, `diff`, `options`, `milestones`, `element_history`, `export` | Read history and options, compare versions, export IFC |
+| `live` | `start`, `join`, `status`, `stop`, `checkpoint` | Ordered live session, peers, checkpoints (docs/23) |
 | `task` | `start`, `finish`, `abandon`, `status` | The task/review protocol |
 | `elements` | `find`, `get`, `set_dimensions`, `set_properties`, `remove_properties`, `rename`, `move`, `rotate`, `copy`, `copy_to_level`, `mirror`, `delete`, `split`, `trim`, `trim_corner`, `join`, `unjoin`, `array`, `offset`, `fillet`, `resize`, `stretch`, `get_slab_outline`, `set_slab_outline`, `set_layer`, `set_status`, `set_slab_slope`, `get_slab_slope` | Select and edit existing elements |
 | `create` | `wall`, `slab`, `slab_edge`, `column`, `beam`, `curtain_wall`, `update_curtain_wall`, `opening`, `room`, `types` | Basic construction and doors/windows |
@@ -249,7 +250,7 @@ around them.
 
 ### Wired today
 
-- One catalogue (`kimbim.agent.catalogue`, **257 exposed tools**) shared by the in-app Assistant, the CLI and MCP.
+- One catalogue (`kimbim.agent.catalogue`, **262 exposed tools**) shared by the in-app Assistant, the CLI and MCP.
 - The **Assistant is the primary consumer**: *View › Panels › Assistant* gets the whole catalogue with no setup.
 - Two execution modes: **live** (the app hosts the session; each write is an undo step) and **offline** (a background
   worker keeps the project open), plus the `kimbim group verb` CLI for scripts and batch work.
@@ -267,7 +268,7 @@ The Assistant needs none of this. These are the external-agent paths and what is
 | MCP clients | `kimbim setup` writes Claude Desktop, Claude Code and opencode | Verified configs for other MCP clients (Cursor, VS Code, Windsurf, Zed, Continue…); they can start `kimbim mcp` by hand, but setup does not write their files |
 | Transport | stdio only (`kimbim mcp`) | HTTP/SSE or streamable HTTP for a remote agent, and authentication for it (local stdio needs none) |
 | Config writer | Merges JSON, keeps other servers and settings; refuses a commented `opencode.jsonc` and prints a paste-ready snippet | In-place JSONC editing |
-| MCP surface | 257 tools and the `kimbim://project/info` resource | More resources or prompts (current selection, current view, task state) to save round trips |
+| MCP surface | 262 tools and the `kimbim://project/info` resource | More resources or prompts (current selection, current view, task state) to save round trips |
 
 ### Tool surface still to integrate
 

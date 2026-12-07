@@ -57,6 +57,10 @@ QJsonObject runKimbim(const QString& project, const QStringList& args)
     QProcess process;
     QProcessEnvironment env = QProcessEnvironment::systemEnvironment();
     env.insert(QStringLiteral("PYTHONPATH"), qEnvironmentVariable("KIMBIM_PYTHON_PATH"));
+    // qputenv in initTestCase must reach the child: systemEnvironment() is not guaranteed to see it.
+    const QByteArray dataDir = qgetenv("KIMBIM_DATA_DIR");
+    if (!dataDir.isEmpty())
+        env.insert(QStringLiteral("KIMBIM_DATA_DIR"), QString::fromUtf8(dataDir));
     process.setProcessEnvironment(env);
     process.setProgram(pythonExe());
     QStringList all{QStringLiteral("-m"), QStringLiteral("kimbim"), QStringLiteral("--project"), project};

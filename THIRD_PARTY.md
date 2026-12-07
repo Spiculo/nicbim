@@ -31,6 +31,12 @@ NicBim is GPL-3.0-or-later. These are the components it uses, how each is linked
 | serde_json | MIT OR Apache-2.0 | Parsing the IfcParse dump in the Rust decomposer | Static (Rust) |
 | blake3 (Rust) | Apache-2.0 / CC0-1.0 | Content hashes in the Rust decomposer | Static (Rust) |
 | thiserror | MIT OR Apache-2.0 | Error types | Static (Rust) |
+| axum (with hyper, tower, http) | MIT | Live protocol v0 HTTP and WebSocket relay | Static (Rust) |
+| tokio | MIT | Live relay runtime | Static (Rust) |
+| uuid | Apache-2.0 OR MIT | Session and join-token ids | Static (Rust) |
+| websockets | BSD-3-Clause | Python live client transport | Dynamic (Python module) |
+| tokio-tungstenite (with tungstenite) | MIT | Live relay end-to-end test | Development only |
+| futures-util | MIT OR Apache-2.0 | Live relay test WebSocket helpers | Development only |
 | PyO3 | MIT OR Apache-2.0 | Python ↔ Rust bindings | Static (Rust) |
 | maturin | MIT OR Apache-2.0 | Build tool | Build only |
 | conda-pack | BSD-3-Clause | Relocatable runtime for the portable build (`tools/package_app.py`) | Build only |

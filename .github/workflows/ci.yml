@@ -37,6 +37,8 @@ jobs:
           cache: true
       - name: SPDX, Rust and Python tests
         run: pixi run test
+      - name: Live protocol v0 (relay and Python client)
+        run: pixi run live-test
       - uses: actions/cache@v6
         with:
           path: tests/corpus/files

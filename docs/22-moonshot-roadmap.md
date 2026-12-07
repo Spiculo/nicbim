@@ -143,7 +143,7 @@ Today: steady-state energy and daylight (D222), sun shadows (D96/D198), frame an
 
 ## Track F — The agent as a design partner
 
-Today: 257 tools, tasks and options, snapshots, sessions, MCP; the assistant's default model id is stale
+Today: 262 tools, tasks and options, snapshots, sessions, MCP; the assistant's default model id is stale
 (`claude-sonnet-4-5` in `agent/assistant.py`), which H1 updates to a current model.
 
 **Understanding**

@@ -26,6 +26,8 @@ pixi run ifcdump-check     # stage 1 of the Rust decomposer: C++ IfcParse bridge
 pixi run pytest tests/python/test_rust_canon.py -q   # stage 2: Rust canonical JSON vs records.canon
 pixi run bench-model       # generate the 100k-object benchmark model
 pixi run bench-100k        # release gate: first frame < 15 s, warm decomposition < 15 s
+LIVE_DEV_TOKEN=dev pixi run live   # live protocol v0 relay at localhost:8095
+pixi run live-test                 # build the relay and run the Python/WebSocket e2e test
 ```
 
 ## Rules

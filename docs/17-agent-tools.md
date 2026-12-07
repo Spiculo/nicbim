@@ -353,6 +353,11 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `links_set_transform` | `kimbim links set-transform` | Move, rotate or scale a linked model and rebuild it. | yes |
 | `links_stale` | `kimbim links stale` | List linked models whose source file changed, is missing or is unreadable since the last update. |  |
 | `links_update` | `kimbim links update` | Re-read a linked model's file and rebuild its geometry (same GlobalId). | yes |
+| `live_checkpoint` | `kimbim live checkpoint` | Commit the current live records on a session branch and announce the checkpoint to peers. |  |
+| `live_join` | `kimbim live join` | Join an existing live session at the same base version. |  |
+| `live_start` | `kimbim live start` | Create a live session from the current version and join it. |  |
+| `live_status` | `kimbim live status` | The active live session: peers, last sequence, checkpoint, conflicts and connection error. |  |
+| `live_stop` | `kimbim live stop` | Stop the active live session. |  |
 | `materials_add_standard` | `kimbim materials add-standard` | Add the standard building materials to the project. | yes |
 | `materials_assign` | `kimbim materials assign` | Give elements a building material, or a composite (walls and slabs take its thickness). | yes |
 | `materials_list` | `kimbim materials list` | List the building materials and composites in the project. |  |
@@ -418,7 +423,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `worksheets_rename` | `kimbim worksheets rename` | Rename a worksheet and its drawing. | yes |
 <!-- tools:end -->
 
-The list is generated from the catalogue (257 exposed tools today). What is still missing on the agent side — in the
+The list is generated from the catalogue (262 exposed tools today). What is still missing on the agent side — in the
 tool surface, the client/transport setup and remote sessions — is listed in
 [18 §6](18-agent-tools-and-sessions.md#6-pending-integrations).
 

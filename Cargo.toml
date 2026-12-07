@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/kimbim-repo", "crates/kimbim-py"]
+members = ["crates/kimbim-repo", "crates/kimbim-py", "crates/kimbim-live"]
 exclude = ["spikes"]
 
 [workspace.package]

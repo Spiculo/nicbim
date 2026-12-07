@@ -107,6 +107,7 @@ kimbim/
 │   ├── kimbim-diff/
 │   ├── kimbim-merge/
 │   ├── kimbim-reconcile/# import identity reconciliation
+│   ├── kimbim-live/     # live session relay and protocol v0
 │   ├── kimbim-ffi/      # C ABI
 │   └── kimbim-cli/      # `kimbim` binary
 ├── python/kimbim/       # ops, scripting API, plugins

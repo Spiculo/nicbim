@@ -15492,6 +15492,12 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <source>Walkthrough 1</source>
         <translation>Recorrido 1</translation>
     </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="11553"/>
+        <location filename="../src/MainWindow.cpp" line="11580"/>
+        <source>Live session: %1</source>
+        <translation>Sesión en directo: %1</translation>
+    </message>
 </context>
 <context>
     <name>kimbim::MaterialsDialog</name>
