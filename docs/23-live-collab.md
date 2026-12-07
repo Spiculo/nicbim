@@ -11,12 +11,18 @@
 - `python/kimbim/live_session.py`: transport-neutral client state, replay, gap detection and local operations.
 - `python/kimbim/live_client.py`: WebSocket client, session creation, presence and checkpoint messages.
 - `python/kimbim/live_project.py`: applies live operations to a real versioned project, writes the IFC and commits checkpoints on a session branch.
-- `python/kimbim/live_runtime.py`: the app-side runtime; sends settled local undo steps, applies remote operations, writes the app working copy and returns a reload action.
+- `python/kimbim/live_runtime.py`: the app-side runtime; sends settled local undo steps, materialises the ordered
+session on the model thread (D261), writes the app working copy and returns a reload action.
 - `app/src/MainWindow.cpp`: `pollLiveCollab` reloads the working IFC, restores the selection and calls `live_collab_reloaded`.
 - `live.*` agent tools: start, join, status, stop and checkpoint, available to the Assistant and the CLI/MCP.
-- Tests: session ordering, replay, duplicate operations, size limits, checkpoints, a real two-peer WebSocket relay test, a Python client e2e test, project apply/checkpoint tests, an end-to-end test where a real wall rename travels through the relay, and an app-runtime test with local send, remote apply, reload and checkpoint.
+- Tests: session ordering, replay, duplicate operations, size limits, checkpoints, a real two-peer WebSocket relay
+test, a Python client e2e test, project apply/checkpoint tests, an end-to-end test where a real wall rename travels
+through the relay, an app-runtime test with local send, remote apply, reload and checkpoint, and a concurrent
+same-record test that converges on the server order.
 
-Not built yet: a dedicated live-session dialog (v0 starts from the Assistant tools), NicGit auth, incremental model apply (remote ops currently materialise IFC for a reload), and direct iroh P2P. Two real desktop windows on two clones have not been tested end to end yet; the runtime test uses one app process and one headless peer.
+Not built yet: a dedicated live-session dialog (v0 starts from the Assistant tools), NicGit auth, incremental model
+apply (remote ops currently materialise IFC for a reload), and direct iroh P2P. Two real desktop windows on two
+machines have not been tested end to end yet; the runtime test uses one app process and one headless peer.
 
 **Demo plan:** [2026-12-07-live-collab-demo](superpowers/plans/2026-12-07-live-collab-demo.md).
 
@@ -115,11 +121,11 @@ v0 uses a **server-ordered operation log**. There is one order, so every client 
 
 Conflict policy:
 
-- Last writer wins per attribute or property.
+- Last writer wins per record in v0; the durable Combine path merges per attribute or property.
 - Deletes win over edits on the same object, with a notification.
 - Geometry edits use soft locks or reservations. Two people should not drag the same wall at the same time.
-- The client shows remote changes and who made them.
-- A conflict that the server order cannot resolve is reported to the client; it is never hidden.
+- v0 reloads the changed model and reports conflicts; showing who made a change is later.
+- A concurrent edit to the same record converges on the later server sequence; the overwrite is reported, never hidden.
 
 A host-ordered log (one peer assigns sequence numbers) can replace the server later. The wire format stays the same.
 
@@ -138,7 +144,7 @@ The replay buffer can be lost. The checkpoint commit is the recovery point.
 
 Live operations are ephemeral. Git gets checkpoint commits.
 
-- A session host writes a commit on the session branch every few seconds, or after a batch of operations.
+- In v0 the host writes a checkpoint when `live.checkpoint` is called; a periodic checkpoint timer is later.
 - The commit message names the session and lists participants as co-authors.
 - The service records the checkpoint commit id and sequence in memory.
 - Accept merges, rebases or squashes the session branch into the base option.
@@ -182,7 +188,9 @@ The relay can see operation metadata and, unless payloads are encrypted end-to-e
 
 ## v0 exit test
 
-Two desktop clients, one project, one option:
+The two-machine runbook is [2026-12-07-live-collab-demo](superpowers/plans/2026-12-07-live-collab-demo.md).
+It covers items 1, 2, 6 (without the push) and 7 and measures item 3. Items 4, 5 and 8 are L3: the app has no
+replay-from-zero or state-hash command, no checkpoint-resync path, and no reconnect after a relay restart.
 
 1. Both join the same session.
 2. Each moves a different wall and edits a different property.

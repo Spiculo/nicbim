@@ -40,7 +40,6 @@ class Runtime:
     last_seen_state: int
     last_sent_state: int
     stable_since: float
-    pending_remote: list[dict] = field(default_factory=list)
     presence: dict[str, dict] = field(default_factory=dict)
     checkpoint: dict | None = None
     conflicts: list[dict] = field(default_factory=list)
@@ -198,7 +197,7 @@ def _status() -> dict:
 
 
 def pending() -> dict:
-    """Called on the app thread. Returns a status and, when a remote change landed, `ui.reload`."""
+    """Called on the app thread. Returns a status and, when the ordered state changed, `ui.reload`."""
     if _runtime is None or not _runtime.active:
         return {"ok": True, "active": False}
     r = _runtime
@@ -206,8 +205,9 @@ def pending() -> dict:
         return {"ok": False, "active": True, "error": str(r.connection.error)}
 
     for event in r.connection.poll_events():
-        if event.kind == "op" and event.author != r.peer:
-            r.pending_remote.append(event.op)
+        if event.kind == "op":
+            if event.author != r.peer:
+                r.conflicts.extend(event.conflicts)
         elif event.kind == "presence":
             r.presence[event.author] = event.data
         elif event.kind == "checkpoint":
@@ -228,26 +228,30 @@ def pending() -> dict:
         except Exception as exc:  # noqa: BLE001  (the app keeps its model; retry next tick)
             return {**_status(), "error": f"cannot read the local changes: {exc}"}
         if current != r.records:
+            before = len(r.connection.session.conflicts)
             try:
                 r.connection.send_op(r.records, current)
             except Exception as exc:  # noqa: BLE001
                 return {**_status(), "error": f"cannot send the local changes: {exc}"}
+            # Applying the local operation to the ordered state can overwrite a remote one.
+            r.conflicts.extend(r.connection.session.conflicts[before:])
             r.records = current
             r.project.records = current
         r.last_sent_state = state
 
-    if r.pending_remote and state == r.last_sent_state:
-        remote = r.pending_remote
-        r.pending_remote = []
+    # The session mirror is the ordered truth. Materialise it when it differs from the app's records,
+    # including when our own operation echo corrected a concurrent edit to the same record.
+    if state == r.last_sent_state and r.connection.session.records != r.project.records:
+        previous = r.project.records
         try:
-            for op in remote:
-                r.conflicts.extend(r.project.apply(op))
-            r.records = r.project.records
+            r.project.records = dict(r.connection.session.records)
             path = V._working()
             r.project.write_ifc(path)
-            V._forget_working()
-        except Exception as exc:  # noqa: BLE001
+        except Exception as exc:  # noqa: BLE001  (keep the difference so the next tick retries)
+            r.project.records = previous
             return {**_status(), "error": f"cannot apply the remote changes: {exc}"}
+        r.records = r.project.records
+        V._forget_working()
         return {**_status(), "ui": {"reload": str(path), "live": True}}
 
     return _status()
