@@ -259,6 +259,7 @@ def storeys() -> str:
 
     out = [{"guid": s.GlobalId, "name": s.Name or "", "elevation": round(_elevation(s), 6), "model": _is_model(s),
             "worksheet": is_worksheet(s),  # D98
+            "sketch": bool(ifcopenshell.util.element.get_psets(s).get("KIMBIM_Sketch", {}).get("IsSketch")),  # W16
             "show": _shown(s)} for s in B._model.by_type("IfcBuildingStorey")]
     return B._dump({"storeys": sorted(out, key=lambda s: s["elevation"])})
 

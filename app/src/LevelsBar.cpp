@@ -14,7 +14,7 @@
 namespace kimbim {
 
 namespace {
-enum Role { GuidRole = Qt::UserRole, ElevationRole, ModelRole, WorksheetRole, NameRole };
+enum Role { GuidRole = Qt::UserRole, ElevationRole, ModelRole, WorksheetRole, NameRole, SketchRole };
 } // namespace
 
 LevelsBar::LevelsBar(QWidget* parent)
@@ -94,6 +94,7 @@ void LevelsBar::setStoreys(const QJsonArray& storeys)
     for (const auto& s : sorted) {
         const bool model = s.value("model").toBool();
         const bool worksheet = s.value("worksheet").toBool();
+        const bool sketch = s.value("sketch").toBool();
         if (!model && !worksheet)
             ++levelNumber;
         if (!s.value("show").toBool(true) && s.value("guid").toString() != m_active)
@@ -106,10 +107,12 @@ void LevelsBar::setStoreys(const QJsonArray& storeys)
             m_combo->insertSeparator(m_combo->count());
             section = group(s);
         }
-        m_combo->addItem(worksheet ? tr("Worksheet: %1").arg(name)
+        m_combo->addItem(sketch ? tr("Sketch: %1").arg(name)
+                : worksheet ? tr("Worksheet: %1").arg(name)
                 : model ? tr("Model: %1").arg(name)
                         : QStringLiteral("%1 (%2 m)").arg(name, QLocale().toString(elevation, 'f', 2)));
         m_combo->setItemData(m_combo->count() - 1, worksheet, WorksheetRole);
+        m_combo->setItemData(m_combo->count() - 1, sketch, SketchRole);
         m_combo->setItemData(m_combo->count() - 1, s.value("name").toString(), NameRole);
         m_combo->setItemData(m_combo->count() - 1, s.value("guid").toString(), GuidRole);
         m_combo->setItemData(m_combo->count() - 1, elevation, ElevationRole);

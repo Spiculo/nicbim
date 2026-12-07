@@ -209,6 +209,21 @@ BUILTIN = [
 _BUILTIN = {s["id"]: s for s in BUILTIN}
 
 
+# ---------------------------------------------------------------- scheme v2 keys (W5.1-W5.3)
+# Filters, sort keys, grouping options and formatting rules. They are optional: an old scheme keeps
+# exactly its old output. See docs/superpowers/plans/2026-12-07-revit-wave-1-schedules.md.
+
+TEXT_OPS = {"eq", "ne", "contains", "not_contains", "starts_with", "ends_with", "is_empty", "is_not_empty"}
+NUMBER_OPS = {"eq", "ne", "gt", "gte", "lt", "lte", "is_empty", "is_not_empty"}
+BOOL_OPS = {"eq", "ne", "is_true", "is_false", "is_empty", "is_not_empty"}
+FILTER_OPS = TEXT_OPS | {"gt", "gte", "lt", "lte", "is_true", "is_false"}
+MAX_FILTER_RULES = 50
+MAX_SORT_KEYS = 8
+MAX_FORMAT_FIELDS = 20
+MAX_FORMAT_RULES = 20
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
 # ---------------------------------------------------------------- schemes in the project settings
 
 def _stored() -> dict:
@@ -239,6 +254,147 @@ def schemes() -> list[dict]:
     return out + sorted(custom, key=lambda s: (s.get("name") or "").lower())
 
 
+def _field_error(field, where="field") -> str | None:
+    """Why a field object cannot be used, or None. Shared by columns and condition fields."""
+    if not isinstance(field, dict) or not isinstance(field.get("name"), str) or not field["name"].strip():
+        return f"{where}: bad field"
+    src = field.get("source")
+    if src == "attribute" and field["name"] not in ATTRIBUTES:
+        return f"{where}: unknown attribute {field['name']}"
+    if src == "info" and field["name"] not in INFO:
+        return f"{where}: unknown field {field['name']}"
+    if src == "quantity" and field["name"] not in QUANTITIES:
+        return f"{where}: unknown quantity {field['name']}"
+    if src == "property" and not (isinstance(field.get("pset"), str) and field["pset"] and field["name"]):
+        return f"{where}: a property field needs a property set and a name"
+    if src == "formula" and (err := _formula_error(field["name"])) is not None:
+        return f"{where}: {err}"
+    if src not in ("attribute", "info", "quantity", "property", "formula"):
+        return f"{where}: unknown field source {src}"
+    return None
+
+
+def _condition_error(rule, where: str, field_required: bool = True) -> str | None:
+    if not isinstance(rule, dict):
+        return f"{where}: a condition must be an object"
+    if field_required:
+        if (err := _field_error(rule.get("field"), f"{where}.field")) is not None:
+            return err
+    op = rule.get("op")
+    if op not in FILTER_OPS:
+        return f"{where}: unknown condition {op}"
+    if op in ("is_empty", "is_not_empty", "is_true", "is_false"):
+        if "value" in rule and rule["value"] not in (None, ""):
+            return f"{where}: {op} takes no value"
+        return None
+    if "value" not in rule:
+        return f"{where}: {op} needs a value"
+    value = rule["value"]
+    if op in ("gt", "gte", "lt", "lte"):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            return f"{where}: {op} needs a number"
+    elif op in ("contains", "not_contains", "starts_with", "ends_with"):
+        if not isinstance(value, str):
+            return f"{where}: {op} needs text"
+    elif not isinstance(value, (str, int, float, bool)) or value is None:
+        return f"{where}: {op} needs text, a number or true/false"
+    return None
+
+
+def _filters_error(filters) -> str | None:
+    if filters is None:
+        return None
+    if not isinstance(filters, dict):
+        return "filters must be an object"
+    op = filters.get("op", "and")
+    if op not in ("and", "or"):
+        return "filters.op must be and or or"
+    rules = filters.get("rules", [])
+    if not isinstance(rules, list):
+        return "filters.rules must be a list"
+    if len(rules) > MAX_FILTER_RULES:
+        return f"a schedule may have at most {MAX_FILTER_RULES} filter rules"
+    for i, rule in enumerate(rules):
+        if (err := _condition_error(rule, f"filters.rules[{i}]")) is not None:
+            return err
+    return None
+
+
+def _sort_error(sort) -> str | None:
+    if sort is None:
+        return None
+    if not isinstance(sort, list):
+        return "sort must be a list"
+    if len(sort) > MAX_SORT_KEYS:
+        return f"a schedule may have at most {MAX_SORT_KEYS} sort keys"
+    seen = set()
+    for i, item in enumerate(sort):
+        if not isinstance(item, dict):
+            return f"sort[{i}] must be an object"
+        if (err := _field_error(item.get("field"), f"sort[{i}].field")) is not None:
+            return err
+        if not isinstance(item.get("descending", False), bool):
+            return f"sort[{i}].descending must be true or false"
+        key = field_key(item["field"])
+        if key in seen:
+            return f"sort[{i}]: {key} is sorted twice"
+        seen.add(key)
+    return None
+
+
+def _grouping_error(grouping) -> str | None:
+    if grouping is None:
+        return None
+    if not isinstance(grouping, dict):
+        return "grouping must be an object"
+    for key in ("headers", "footers", "totals"):
+        if key in grouping and not isinstance(grouping[key], bool):
+            return f"grouping.{key} must be true or false"
+    return None
+
+
+def _formatting_error(formatting, scheme) -> str | None:
+    if formatting is None:
+        return None
+    if not isinstance(formatting, list):
+        return "formatting must be a list"
+    if len(formatting) > MAX_FORMAT_FIELDS:
+        return f"a schedule may format at most {MAX_FORMAT_FIELDS} fields"
+    columns = {field_key(f) for f in scheme.get("fields", [])}
+    seen = set()
+    for i, group in enumerate(formatting):
+        if not isinstance(group, dict):
+            return f"formatting[{i}] must be an object"
+        field = group.get("field")
+        if (err := _field_error(field, f"formatting[{i}].field")) is not None:
+            return err
+        key = field_key(field)
+        if key not in columns:
+            return f"formatting[{i}].field: {key} is not a schedule column"
+        if key in seen:
+            return f"formatting[{i}]: {key} is formatted twice"
+        seen.add(key)
+        rules = group.get("rules")
+        if not isinstance(rules, list) or not rules:
+            return f"formatting[{i}].rules must be a non-empty list"
+        if len(rules) > MAX_FORMAT_RULES:
+            return f"formatting[{i}] may have at most {MAX_FORMAT_RULES} rules"
+        for j, rule in enumerate(rules):
+            where = f"formatting[{i}].rules[{j}]"
+            if (err := _condition_error(rule, where, field_required=False)) is not None:
+                return err
+            style = rule.get("style")
+            if not isinstance(style, dict):
+                return f"{where}.style must be an object"
+            for name in ("fill", "text"):
+                value = style.get(name, "")
+                if value and (not isinstance(value, str) or not _HEX.fullmatch(value)):
+                    return f"{where}.style.{name} must be #rrggbb or empty"
+            if "bold" in style and not isinstance(style["bold"], bool):
+                return f"{where}.style.bold must be true or false"
+    return None
+
+
 def scheme_error(s) -> str | None:
     if not isinstance(s, dict):
         return "a schedule must be an object"
@@ -250,25 +406,9 @@ def scheme_error(s) -> str | None:
     fields = s.get("fields")
     if not (isinstance(fields, list) and fields):
         return "a schedule needs at least one field"
-    for f in fields:
-        if not isinstance(f, dict) or not isinstance(f.get("name"), str):
-            return "bad field"
-        src = f.get("source")
-        if src == "attribute" and f["name"] not in ATTRIBUTES:
-            return f"unknown attribute {f['name']}"
-        if src == "info" and f["name"] not in INFO:
-            return f"unknown field {f['name']}"
-        if src == "quantity" and f["name"] not in QUANTITIES:
-            return f"unknown quantity {f['name']}"
-        if src == "property" and not (isinstance(f.get("pset"), str) and f["pset"] and f["name"]):
-            return "a property field needs a property set and a name"
-        if src == "formula":
-            if not f["name"].strip():
-                return "a formula needs an expression"
-            if (err := _formula_error(f["name"])) is not None:
-                return err
-        if src not in ("attribute", "info", "quantity", "property", "formula"):
-            return f"unknown field source {src}"
+    for i, f in enumerate(fields):
+        if (err := _field_error(f, f"fields[{i}]")) is not None:
+            return err
     group = s.get("group_by", [])
     if not (isinstance(group, list) and all(isinstance(g, str) for g in group)):
         return "group_by must be a list of field keys"
@@ -277,6 +417,11 @@ def scheme_error(s) -> str | None:
         return "min_opening_area must be a number of square metres, 0 or more"
     if s.get("unit", "") not in ("", "m", "cm", "mm"):
         return f"unknown schedule unit {s.get('unit')}"
+    for key, check in (("filters", _filters_error), ("sort", _sort_error), ("grouping", _grouping_error)):
+        if (err := check(s.get(key))) is not None:
+            return err
+    if (err := _formatting_error(s.get("formatting"), s)) is not None:
+        return err
     return None
 
 
@@ -663,9 +808,76 @@ def _geometry(elements) -> dict:
 
 
 
-def _collect(scheme, ctx: _Ctx) -> list[dict]:
+def _field_from_key(key: str) -> dict | None:
+    """The field a formula or group_by key names: ``quantity:volume``, ``property:Pset:Name``..."""
+    text = str(key or "").strip()
+    if not text:
+        return None
+    if text.startswith("property:"):
+        pset, sep, name = text[len("property:"):].partition(":")
+        return _field("property", name, pset=pset) if sep and pset and name else None
+    source, sep, name = text.partition(":")
+    if not sep or not name or source not in ("attribute", "info", "quantity", "formula"):
+        return None
+    return _field(source, name)
+
+
+def _record_fields(scheme) -> list[dict]:
+    """Every field the records need: the columns, the filter/sort/formatting fields, and the formula
+    dependencies. A filter may use a field that is not displayed; it must still be collected."""
+    fields: list[dict] = []
+    seen: set[str] = set()
+
+    def add(field):
+        if not isinstance(field, dict):
+            return
+        source, name = field.get("source"), field.get("name")
+        if source not in ("attribute", "info", "quantity", "property", "formula") or \
+                not isinstance(name, str) or not name:
+            return
+        key = field_key(field)
+        if key in seen:
+            return
+        seen.add(key)
+        fields.append(dict(field))
+
+    for f in scheme.get("fields") or []:
+        add(f)
+    filters = scheme.get("filters")
+    if isinstance(filters, dict):
+        for rule in filters.get("rules") or []:
+            if isinstance(rule, dict):
+                add(rule.get("field"))
+    for item in scheme.get("sort") or []:
+        if isinstance(item, dict):
+            add(item.get("field"))
+    for key in scheme.get("group_by") or []:
+        add(_field_from_key(key))
+    for group in scheme.get("formatting") or []:
+        if isinstance(group, dict):
+            add(group.get("field"))
+    formulas = [f for f in fields if f.get("source") == "formula"]
+    visited: set[str] = set()
+    while formulas:
+        formula = formulas.pop()
+        key = field_key(formula)
+        if key in visited:
+            continue
+        visited.add(key)
+        for ref in _FIELD_REF.findall(str(formula.get("name", ""))):
+            dependency = _field_from_key(ref)
+            if dependency is None:
+                continue
+            add(dependency)
+            if dependency.get("source") == "formula":
+                formulas.append(dependency)
+    return fields
+
+
+def _collect(scheme, ctx: _Ctx, fields: list[dict] | None = None) -> list[dict]:
     """One record per element: {guid, values: {field key: value}, sort: {...}}."""
     _values_cache.clear()  # entity ids are reused after edits
+    fields = fields if fields is not None else _record_fields(scheme)
     try:
         ctx.min_opening_area = float(scheme.get("min_opening_area") or 0.0)  # D92
     except (TypeError, ValueError):
@@ -683,8 +895,8 @@ def _collect(scheme, ctx: _Ctx) -> list[dict]:
                     continue  # a stair's or ramp's landing is the stair's, not a floor slab (D88)
                 elements.append(e)
     if scheme.get("takeoff"):
-        return _takeoff(elements, scheme["fields"], ctx)
-    return collect_elements(elements, scheme["fields"], ctx)
+        return _takeoff(elements, fields, ctx)
+    return collect_elements(elements, fields, ctx)
 
 
 def _takeoff(elements, fields, ctx) -> list[dict]:
@@ -854,6 +1066,109 @@ def _columns(scheme) -> list[dict]:
 _records_cache: dict = {}
 
 
+def _kind_of(field) -> str:
+    source = field.get("source")
+    if source == "quantity":
+        return QUANTITIES.get(field.get("name"), ("text", False))[0]
+    if source == "formula":
+        return "number"
+    return "text"
+
+
+def _scale_records(records, fields, unit) -> list[dict]:
+    """Copy the records with length/area/volume values in the schedule's unit. Formulas are plain
+    numbers and stay as computed (D92: the table's numbers are what filters and formatting compare)."""
+    factors = {}
+    for field in fields:
+        kind = _kind_of(field)
+        if kind in ("length", "area", "volume"):
+            factor = _kind_factor(kind, unit)
+            if factor != 1.0:
+                factors[field_key(field)] = factor
+    if not factors:
+        return records
+    out = []
+    for record in records:
+        values = dict(record["values"])
+        for key, factor in factors.items():
+            value = values.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                values[key] = round(value * factor, 6)
+        out.append({**record, "values": values})
+    return out
+
+
+def _matches(value, op: str, target=None) -> bool:
+    if op == "is_empty":
+        return value is None or value == ""
+    if op == "is_not_empty":
+        return not (value is None or value == "")
+    if op == "is_true":
+        return value is True
+    if op == "is_false":
+        return value is False
+    if value is None:
+        return False
+    if op in ("gt", "gte", "lt", "lte"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or isinstance(target, bool) or \
+                not isinstance(target, (int, float)):
+            return False
+        return {"gt": value > target, "gte": value >= target, "lt": value < target, "lte": value <= target}[op]
+    if op in ("contains", "not_contains", "starts_with", "ends_with"):
+        text, needle = str(value).casefold(), str(target).casefold()
+        if op == "contains":
+            return needle in text
+        if op == "not_contains":
+            return needle not in text
+        if op == "starts_with":
+            return text.startswith(needle)
+        return text.endswith(needle)
+    # eq / ne
+    if isinstance(value, bool) or isinstance(target, bool):
+        return (value is target) if op == "eq" else (value is not target)
+    if isinstance(value, (int, float)) and isinstance(target, (int, float)):
+        return (value == target) if op == "eq" else (value != target)
+    return (str(value).casefold() == str(target).casefold()) if op == "eq" else \
+        (str(value).casefold() != str(target).casefold())
+
+
+def _sort_rows(rows, sort, columns) -> list[dict]:
+    """Stable multi-key sort. Values live in the internal `_values` map, so a key need not be a column."""
+    if not sort:
+        return rows
+    first = columns[0]["key"] if columns else None
+    rows = sorted(rows, key=lambda row: _natural((row.get("_values") or {}).get(first)))
+    for item in reversed(sort):
+        key = field_key(item["field"])
+        rows = sorted(rows, key=lambda row: _natural((row.get("_values") or {}).get(key)),
+                      reverse=bool(item.get("descending")))
+    return rows
+
+
+def _format_style(value, rules) -> dict | None:
+    """The first matching rule's style for a cell, or None."""
+    for rule in rules:
+        if _matches(value, rule.get("op"), rule.get("value")):
+            style = rule.get("style") or {}
+            return {"fill": style.get("fill", ""), "text": style.get("text", ""),
+                    "bold": bool(style.get("bold", False))}
+    return None
+
+
+def _filter_match(record, filters) -> bool:
+    if not isinstance(filters, dict):
+        return True
+    rules = filters.get("rules") or []
+    if not rules:
+        return True
+    results = []
+    for rule in rules:
+        field = rule.get("field") or {}
+        value = record["values"].get(field_key(field))
+        results.append(_matches(value, rule.get("op"), rule.get("value")))
+    return all(results) if filters.get("op", "and") == "and" else any(results)
+
+
 def compute(scheme, merge: bool = False) -> dict:
     """{columns, rows: [{guids, values, count}], totals, count, seconds}."""
     started = time.perf_counter()
@@ -867,9 +1182,13 @@ def compute(scheme, merge: bool = False) -> dict:
                 "seconds": 0.0, "unit": scheme.get("unit") or "m"}
     columns = _columns(scheme)
     keys = [c["key"] for c in columns]
+    record_fields = _record_fields(scheme)
     # The same schedule of the same model state (merging toggled, the window reopened, a row clicked)
-    # reuses its records; any edit is a new state.
-    cache_key = (id(B._model), B._current_id(), json.dumps([scheme["classes"], scheme["fields"]], sort_keys=True))
+    # reuses its records; any edit is a new state. The key includes everything that changes a record:
+    # fields (columns and filter-only ones), takeoff and the minimum opening area.
+    cache_key = (id(B._model), B._current_id(),
+                 json.dumps([scheme["classes"], record_fields, bool(scheme.get("takeoff")),
+                             scheme.get("min_opening_area", 0)], sort_keys=True))
     for k in [k for k, v in _records_cache.items() if v[0] is not B._model]:
         del _records_cache[k]  # another model is open: let the old one go
     if _geo_cache["key"] is not None and _geo_cache["key"][0] is not B._model:
@@ -877,7 +1196,7 @@ def compute(scheme, merge: bool = False) -> dict:
     entry = _records_cache.get(cache_key)
     records = entry[1] if entry is not None and entry[0] is B._model else None  # the entry holds its model: no id reuse
     if records is None:
-        records = _collect(scheme, _Ctx())
+        records = _collect(scheme, _Ctx(), record_fields)
         level_key = "info:level"
 
         def sort_key(rec):
@@ -889,41 +1208,88 @@ def compute(scheme, merge: bool = False) -> dict:
         if len(_records_cache) >= 8:
             _records_cache.pop(next(iter(_records_cache)))
         _records_cache[cache_key] = (B._model, records)
+    # D92: the schedule's own unit (metres by default). Scale before filtering, sorting and formatting,
+    # so a threshold is written in the unit the table shows (W5.1).
+    unit = scheme.get("unit") or "m"
+    records = _scale_records(records, record_fields, unit)
+    records = [rec for rec in records if _filter_match(rec, scheme.get("filters"))]
+    sort = scheme.get("sort") if isinstance(scheme.get("sort"), list) else []
+    grouping = scheme.get("grouping") if isinstance(scheme.get("grouping"), dict) else {}
+    all_keys = [field_key(f) for f in record_fields]
     if merge:
         group = [g for g in scheme.get("group_by", []) if g in keys] or [k for k, c in zip(keys, columns) if not c["sum"]]
         groups: dict = {}
         for rec in records:
             gk = tuple(json.dumps(_round(rec["values"].get(g)), default=str) for g in group)
             groups.setdefault(gk, []).append(rec)
-        rows = []
+        sums = {c["key"] for c in columns if c["sum"]}
+        items = []
         for members in groups.values():
             values = []
             for c in columns:
                 vs = [m["values"].get(c["key"]) for m in members]
                 if c["sum"]:
-                    nums = [v for v in vs if isinstance(v, (int, float))]
+                    nums = [v for v in vs if isinstance(v, (int, float)) and not isinstance(v, bool)]
                     values.append(_round(float(sum(nums))) if nums else None)
                 else:
-                    first = _round(vs[0])
+                    first = _round(vs[0]) if vs else None
                     values.append(first if all(_round(v) == first for v in vs) else None)
-            rows.append({"guids": [m["guid"] for m in members], "values": values, "count": len(members),
-                         "varies": [v is None and not c["sum"] and any(m["values"].get(c["key"]) is not None for m in members)
-                                    for v, c in zip(values, columns)]})
+            all_values = {}
+            for key in all_keys:
+                vs = [m["values"].get(key) for m in members]
+                if key in sums:
+                    nums = [v for v in vs if isinstance(v, (int, float)) and not isinstance(v, bool)]
+                    all_values[key] = _round(float(sum(nums))) if nums else None
+                else:
+                    first = _round(vs[0]) if vs else None
+                    all_values[key] = first if all(_round(v) == first for v in vs) else None
+            row = {"guids": [m["guid"] for m in members], "values": values, "count": len(members),
+                   "varies": [v is None and not c["sum"] and any(m["values"].get(c["key"]) is not None for m in members)
+                              for v, c in zip(values, columns)], "_values": all_values}
+            items.append((members, row))
+        if sort:
+            order = {id(row): i for i, row in enumerate(_sort_rows([row for _, row in items], sort, columns))}
+            items.sort(key=lambda item: order[id(item[1])])
+        rows = []
+        group_keys = set(group)
+        for members, row in items:
+            if grouping.get("headers"):
+                rows.append({"kind": "group_header", "guids": [], "count": 0,
+                             "values": [_round(members[0]["values"].get(c["key"])) if c["key"] in group_keys else None
+                                        for c in columns],
+                             "varies": [False] * len(columns)})
+            rows.append(row)
+            if grouping.get("footers"):
+                footer = []
+                for c in columns:
+                    if grouping.get("totals") and c["sum"]:
+                        nums = [m["values"].get(c["key"]) for m in members]
+                        nums = [v for v in nums if isinstance(v, (int, float)) and not isinstance(v, bool)]
+                        footer.append(_round(float(sum(nums))) if nums else None)
+                    else:
+                        footer.append(None)
+                rows.append({"kind": "group_footer", "guids": [], "count": len(members),
+                             "values": footer, "varies": [False] * len(columns)})
     else:
         rows = [{"guids": [r["guid"]], "values": [_round(r["values"].get(k)) for k in keys], "count": 1,
-                 "varies": [False] * len(keys)} for r in records]
+                 "varies": [False] * len(keys), "_values": dict(r["values"])} for r in records]
+        rows = _sort_rows(rows, sort, columns)
+    data_rows = [r for r in rows if r.get("kind", "data") == "data"]
     totals = []
     for i, c in enumerate(columns):
-        nums = [r["values"][i] for r in rows if isinstance(r["values"][i], (int, float)) and not isinstance(r["values"][i], bool)]
+        nums = [r["values"][i] for r in data_rows if isinstance(r["values"][i], (int, float)) and not isinstance(r["values"][i], bool)]
         totals.append(_round(float(sum(nums))) if c["sum"] and nums else None)
-    # D92: the schedule's own unit (metres by default): scale the values and report it for the suffix.
-    unit = scheme.get("unit") or "m"
-    if unit != "m":
-        factors = [_kind_factor(c["kind"], unit) for c in columns]
-        rows = [{**r, "values": [round(v * f, 6) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
-                                 for v, f in zip(r["values"], factors)]} for r in rows]
-        totals = [round(t * f, 6) if isinstance(t, (int, float)) and not isinstance(t, bool) else t
-                  for t, f in zip(totals, factors)]
+    formatting = scheme.get("formatting") if isinstance(scheme.get("formatting"), list) else []
+    rules_by_key = {field_key(group["field"]): group.get("rules", []) for group in formatting if isinstance(group, dict)
+                    and isinstance(group.get("field"), dict)}
+    for row in rows:
+        if row.get("kind", "data") != "data":
+            row["styles"] = [{"bold": True} for _ in columns]
+        elif formatting:
+            row["styles"] = [_format_style(row["values"][i], rules_by_key.get(c["key"], []))
+                             for i, c in enumerate(columns)]
+    for row in rows:
+        row.pop("_values", None)
     return {"ok": True, "scheme": {k: v for k, v in scheme.items()}, "columns": columns, "rows": rows,
             "totals": totals, "count": len(records), "merged": bool(merge), "unit": unit,
             "seconds": round(time.perf_counter() - started, 4)}
@@ -965,7 +1331,8 @@ def unit_suffix(kind: str, unit: str) -> str:
 
 
 def export(scheme, merge: bool, path: str) -> dict:
-    """CSV (UTF-8, comma-separated) or XLSX (by the file's extension), with a header and a total row."""
+    """CSV (UTF-8, comma-separated) or XLSX (by the file's extension), with a header and a total row.
+    CSV has no cell styles; XLSX carries the conditional formatting (fill, text colour, bold)."""
     data = compute(scheme, merge)
     if not data.get("ok"):
         return data
@@ -973,6 +1340,7 @@ def export(scheme, merge: bool, path: str) -> dict:
     unit = data.get("unit") or "m"
     header = [c["label"] + unit_suffix(c["kind"], unit) for c in columns] + (["Count"] if merge else [])
     body = [r["values"] + ([r["count"]] if merge else []) for r in data["rows"]]
+    body_styles = [r.get("styles") for r in data["rows"]]
     totals = list(data["totals"]) + ([data["count"]] if merge else [])
     if totals and totals[0] is None:
         totals[0] = "Total"
@@ -980,16 +1348,30 @@ def export(scheme, merge: bool, path: str) -> dict:
     try:
         if path.lower().endswith(".xlsx"):
             import openpyxl
-            from openpyxl.styles import Font
+            from openpyxl.styles import Font, PatternFill
 
             wb = openpyxl.Workbook()
             ws = wb.active
-            ws.title = (data["scheme"].get("name") or "Schedule")[:31]
+            title = re.sub(r"[\[\]:*?/\\]", " ", data["scheme"].get("name") or "Schedule").strip()
+            ws.title = (title or "Schedule")[:31]
             ws.append(header)
             for cell in ws[1]:
                 cell.font = Font(bold=True)
             for row in body + [totals]:
                 ws.append([v if isinstance(v, (int, float, str)) or v is None else str(v) for v in row])
+            for index, row_styles in enumerate(body_styles, start=2):
+                if not row_styles:
+                    continue
+                for col, style in enumerate(row_styles, start=1):
+                    if not style:
+                        continue
+                    cell = ws.cell(row=index, column=col)
+                    if style.get("fill"):
+                        colour = "FF" + style["fill"][1:]
+                        cell.fill = PatternFill(start_color=colour, end_color=colour, fill_type="solid")
+                    if style.get("text") or style.get("bold"):
+                        colour = "FF" + style["text"][1:] if style.get("text") else None
+                        cell.font = Font(bold=bool(style.get("bold")), color=colour)
             for col, kind in enumerate(kinds, start=1):
                 fmt = {"length": "0.00", "area": "0.00", "volume": "0.000", "count": "0"}.get(kind)
                 if fmt:
@@ -1007,7 +1389,7 @@ def export(scheme, merge: bool, path: str) -> dict:
                     w.writerow([_cell_text(v, k) for v, k in zip(row, kinds)])
     except (OSError, ImportError) as ex:
         return {"ok": False, "error": str(ex)}
-    return {"ok": True, "path": path, "rows": len(body)}
+    return {"ok": True, "path": path, "rows": len([r for r in data["rows"] if r.get("kind", "data") == "data"])}
 
 
 # ---------------------------------------------------------------- bridge
@@ -1044,7 +1426,15 @@ def save_schedule_scheme(scheme_json: str) -> str:
     if (err := scheme_error(s)) is not None:
         return B._dump({"ok": False, "error": err})
     sid = s.get("id") or _slug(s["name"])
-    body = {k: v for k, v in s.items() if k in ("name", "classes", "fields", "group_by", "min_opening_area", "unit")}
+    body = {k: v for k, v in s.items() if k in (
+        "name", "classes", "fields", "group_by", "min_opening_area", "unit",
+        "filters", "sort", "grouping", "formatting")}
+    for key in ("filters", "sort", "grouping", "formatting"):
+        value = body.get(key)
+        if value in (None, {}, []):
+            body.pop(key, None)
+        elif key == "filters" and isinstance(value, dict) and not value.get("rules"):
+            body.pop(key, None)
     r = json.loads(settings.set_project_settings(json.dumps({KEY: {**_stored(), sid: body}})))
     return B._dump({**r, "id": sid}) if r.get("ok") else B._dump(r)
 
@@ -1077,6 +1467,7 @@ def schedule_fields(classes_json: str) -> str:
     except ValueError:
         classes = []
     props: dict = {}
+    prop_kinds: dict[tuple[str, str], str] = {}
     if B._model is not None:
         sample = []
         for cls in classes:
@@ -1092,10 +1483,24 @@ def schedule_fields(classes_json: str) -> str:
                     for p in items:
                         if not d.is_a("IfcPropertySet") or p.is_a("IfcPropertySingleValue"):
                             props.setdefault(name, set()).add(p.Name)
+                            if p.is_a("IfcPropertySingleValue"):
+                                value = getattr(getattr(p, "NominalValue", None), "wrappedValue", None)
+                                if value is not None and (name, p.Name) not in prop_kinds:
+                                    prop_kinds[(name, p.Name)] = (
+                                        "bool" if isinstance(value, bool) else
+                                        "number" if isinstance(value, (int, float)) else
+                                        "text" if isinstance(value, str) else "any")
     fields = [_field("attribute", a) for a in ATTRIBUTES] + [_field("info", i) for i in INFO] + \
         [_field("quantity", q) for q in QUANTITIES]
     fields += [_field("property", p, pset=ps) for ps in sorted(props) for p in sorted(props[ps])]
     for f in fields:
+        source = f.get("source")
+        if source == "property":
+            f["kind"] = prop_kinds.get((f.get("pset", ""), f["name"]), "any")
+        elif source in ("quantity", "formula"):
+            f["kind"] = "number"
+        else:
+            f["kind"] = "text"
         f["key"], f["label"] = field_key(f), _label(f)
     return B._dump({"fields": fields})
 

@@ -8,9 +8,10 @@ import json
 from ... import drawings as DR
 from ... import schedules as SC
 from ... import sheets as SH
+from ... import sketch as SK
 from ... import worksheets as WS
 from ..catalogue import AgentError, bridge, tool
-from .common import lengths, point
+from .common import lengths, level_guid, point
 from .outputs import _DRAWING, _SHEET, _drawing_guid, _scheme, _sheet_number
 
 _MM = {"type": "number", "description": "Millimetres on the sheet."}
@@ -347,9 +348,16 @@ def schedules_fields(session, classes):
     "group_by": {"type": "array", "items": {"type": "string"},
                  "description": "Field keys whose equal values share a row, \"source:name\" (e.g. "
                                 "\"info:type\", \"quantity:width\", \"property:Pset_DoorCommon:FireRating\")."},
-    "unit": {"type": "string", "enum": ["m", "mm", "cm"], "description": "Length unit of its columns."}}},
+    "unit": {"type": "string", "enum": ["m", "mm", "cm"], "description": "Length unit of its columns."},
+    "filters": {"type": "object", "description": "Flat AND/OR rules over fields: {op, rules:[{field, op, value}]}."},
+    "sort": {"type": "array", "items": {"type": "object"},
+             "description": "Ordered sort keys: [{field, descending}]."},
+    "grouping": {"type": "object", "description": "Group headers/footers/totals: {headers, footers, totals}."},
+    "formatting": {"type": "array", "items": {"type": "object"},
+                   "description": "Per-field rules: [{field, rules:[{op, value, style:{fill, text, bold}}]}]."}}},
     writes=True)
-def schedules_save(session, name, classes, fields, id="", group_by=None, unit=None):
+def schedules_save(session, name, classes, fields, id="", group_by=None, unit=None,
+                   filters=None, sort=None, grouping=None, formatting=None):
     """Create or change a schedule definition (stored in the project settings)."""
     scheme: dict = {"name": name, "classes": list(classes), "fields": [dict(f) for f in fields]}
     if id:
@@ -358,6 +366,10 @@ def schedules_save(session, name, classes, fields, id="", group_by=None, unit=No
         scheme["group_by"] = list(group_by)
     if unit is not None:
         scheme["unit"] = unit
+    for key, value in (("filters", filters), ("sort", sort), ("grouping", grouping),
+                       ("formatting", formatting)):
+        if value is not None:
+            scheme[key] = value
     return {"id": bridge(SC.save_schedule_scheme, json.dumps(scheme))["id"]}
 
 
@@ -410,4 +422,50 @@ def worksheets_delete(session, worksheet):
     """Delete a worksheet, its 2D elements and its drawing."""
     guid = _worksheet_guid(worksheet)
     bridge(WS.delete_worksheet, guid)
+    return {"guid": guid}
+
+
+# ---------------------------------------------------------------- sketches (W16)
+
+def _sketch_guid(ref) -> str:
+    want = str(ref).strip().lower()
+    for s in bridge(SK.sketches)["sketches"]:
+        if s["guid"] == ref or s["name"].strip().lower() == want:
+            return s["guid"]
+    raise AgentError("not_found", what=ref)
+
+
+@tool("sketch.list", {})
+def sketch_list(session):
+    """List the sketches: worksheets used for free 2D drawing on a plane, with their plane and last conversion."""
+    return bridge(SK.sketches)
+
+
+@tool("sketch.create", {"required": ["name", "z"], "properties": {
+    "name": {"type": "string"},
+    "z": {"type": "number", "description": "Height above project zero, in metres."},
+    "source": {"type": "string", "enum": ["level", "face"], "description": "Where the plane came from."},
+    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+               "description": "Face normal; only a horizontal face is supported in this slice."}}}, writes=True)
+def sketch_create(session, name, z, source="level", normal=None):
+    """Create a sketch worksheet at a height: draw lines and closed loops with the 2D tools, then convert."""
+    return bridge(SK.create_sketch, name, str(z), source, json.dumps(normal) if normal else "")
+
+
+@tool("sketch.convert", {"required": ["sketch", "level", "mode"], "properties": {
+    "sketch": {"type": "string", "description": "Sketch name or GlobalId."},
+    "level": {"type": "string", "description": "Target building level."},
+    "mode": {"type": "string", "enum": ["walls", "slab", "roof"]},
+    "height": {"type": "number", "description": "Wall height in metres (default 3)."}}}, writes=True)
+def sketch_convert(session, sketch, level, mode, height=3.0):
+    """Convert a sketch's lines to walls, or its closed loops to a slab or a flat roof. One undo step."""
+    return bridge(SK.convert_sketch, _sketch_guid(sketch), level_guid(level), mode, str(height))
+
+
+@tool("sketch.delete", {"required": ["sketch"], "properties": {
+    "sketch": {"type": "string", "description": "Sketch name or GlobalId."}}}, writes=True)
+def sketch_delete(session, sketch):
+    """Delete a sketch, its drawing and what is drawn on it; converted model elements stay."""
+    guid = _sketch_guid(sketch)
+    bridge(SK.delete_sketch, guid)
     return {"guid": guid}

@@ -130,6 +130,30 @@ def test_schedule_definition_save_and_delete(s):
     assert all(x["id"] != sid for x in ok(s, "schedules.list")["schedules"])
 
 
+def test_schedule_filters_and_formatting_from_an_agent(s):
+    sid = ok(s, "schedules.save", name="Level 1 doors", classes=["IfcDoor"],
+             fields=[{"source": "info", "name": "level"}, {"source": "quantity", "name": "width"}],
+             filters={"op": "and", "rules": [
+                 {"field": {"source": "info", "name": "level"}, "op": "eq", "value": "Level 1"}]},
+             sort=[{"field": {"source": "quantity", "name": "width"}, "descending": True}],
+             grouping={"headers": True, "footers": True, "totals": True},
+             formatting=[{"field": {"source": "quantity", "name": "width"}, "rules": [
+                 {"op": "gte", "value": 0.9, "style": {"fill": "#ffe5e5", "text": "#990000", "bold": True}}]}])["id"]
+    got = ok(s, "schedules.get", schedule="Level 1 doors", merge=True)
+    assert got["count"] == 1
+    kinds = [row.get("kind", "data") for row in got["rows"]]
+    assert kinds == ["group_header", "data", "group_footer"]
+    data = got["rows"][1]
+    assert data["values"][0] == "Level 1"
+    assert data["styles"][1] == {"fill": "#ffe5e5", "text": "#990000", "bold": True}
+    assert run(s, "schedules.save", name="Bad filter", classes=["IfcDoor"],
+               fields=[{"source": "quantity", "name": "width"}],
+               filters={"op": "and", "rules": [
+                   {"field": {"source": "quantity", "name": "width"}, "op": "nope", "value": 1}]}
+               )["error"]["code"] == "bridge_error"
+    ok(s, "schedules.delete", schedule=sid)
+
+
 # ---------------------------------------------------------------- walls
 
 def test_wall_options_configure_flip_and_junctions(s):
@@ -300,6 +324,20 @@ def test_worksheets_and_splines(s):
     assert run(s, "worksheets.create", name="Wall details")["error"]["code"] == "bridge_error"
     ok(s, "worksheets.delete", worksheet="Wall details")
     assert not ok(s, "worksheets.list")["worksheets"]
+
+
+def test_sketches_are_worksheets_that_convert_to_walls(s):
+    created = ok(s, "sketch.create", name="Detail sketch", z=0.0)
+    assert created["guid"] and created["plane"]["source"] == "level"
+    assert [x["name"] for x in ok(s, "sketch.list")["sketches"]] == ["Detail sketch"]
+    ok(s, "draft.add", level="Detail sketch", kind="line", points=[[0, 0], [3, 0]])
+    ok(s, "draft.add", level="Detail sketch", kind="polyline", points=[[3, 0], [3, 2], [0, 2], [0, 0]],
+       closed=True)
+    target = ok(s, "levels.list")["levels"][0]["name"]
+    converted = ok(s, "sketch.convert", sketch="Detail sketch", level=target, mode="walls")
+    assert converted["count"] == 5 and converted["mode"] == "walls"
+    ok(s, "sketch.delete", sketch="Detail sketch")
+    assert ok(s, "sketch.list")["sketches"] == []
 
 
 # ---------------------------------------------------------------- objects: gravity and drafts

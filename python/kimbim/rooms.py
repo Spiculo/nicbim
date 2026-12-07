@@ -393,7 +393,10 @@ def _refit(changed, removed):
             continue
         data = ifcopenshell.util.element.get_pset(space, PSET) or {}
         outline = boundary(storey, float(data.get("SeedX", 0.0)), float(data.get("SeedY", 0.0)))
-        if outline is None or np.allclose(sorted(outline), sorted(_outline(space)), atol=1e-6):
+        current = _outline(space)
+        same = outline is not None and current is not None and len(current) == len(outline) and \
+            np.allclose(sorted(outline), sorted(current), atol=1e-6)
+        if outline is None or same:
             continue
         _shape(space, storey, outline)
         out.append(space.GlobalId)

@@ -31,6 +31,7 @@
 #include "ToolPalette.h"
 #include "TitleBar.h"
 #include <QComboBox>
+#include <QColor>
 #include <QDialog>
 #include <QLineEdit>
 #include <QLocale>
@@ -2557,6 +2558,144 @@ private slots:
         // The room schedule opens the same window on the rooms scheme.
         action(w, "actionRoomSchedule")->trigger();
         QCOMPARE(s->currentScheme(), QStringLiteral("rooms"));
+        QVERIFY(w.close());
+    }
+
+    void scheduleFilterSortAndFormat()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        w.setTool(kimbim::MainWindow::Tool::Wall);
+        w.wallTool()->setTolerance(0.05);
+        for (const QPointF& p : {QPointF(0, 0), QPointF(6, 0), QPointF(6, 4), QPointF(0, 4), QPointF(0, 0)})
+            w.wallTool()->click(p);
+        w.setTool(kimbim::MainWindow::Tool::None);
+        const QJsonObject length{{"source", "quantity"}, {"name", "length"}};
+        const QJsonObject scheme{
+            {"name", "Filtered walls"},
+            {"classes", QJsonArray{QStringLiteral("IfcWall")}},
+            {"fields", QJsonArray{QJsonObject{{"source", "attribute"}, {"name", "Name"}},
+                                  QJsonObject{{"source", "quantity"}, {"name", "length"}}}},
+            {"filters", QJsonObject{{"op", "and"}, {"rules", QJsonArray{QJsonObject{
+                {"field", length}, {"op", "gt"}, {"value", 5.0}}}}}},
+            {"sort", QJsonArray{QJsonObject{{"field", length}, {"descending", true}}}},
+            {"formatting", QJsonArray{QJsonObject{
+                {"field", length},
+                {"rules", QJsonArray{QJsonObject{
+                    {"op", "gt"}, {"value", 5.0},
+                    {"style", QJsonObject{{"fill", "#ffe5e5"}, {"text", "#990000"}, {"bold", true}}}}}}}}},
+        };
+        QString error;
+        const QJsonObject saved = kimbim::PythonEngine::instance().callJson(
+            "save_schedule_scheme",
+            {QString::fromUtf8(QJsonDocument(scheme).toJson(QJsonDocument::Compact))}, &error).object();
+        QVERIFY2(saved.value("ok").toBool(), qPrintable(error));
+        kimbim::SchedulesDialog* s = w.openSchedules(QStringLiteral("filtered-walls"));
+        QVERIFY(s);
+        QCOMPARE(s->dataRows(), 2);
+        QTableWidget* t = s->table();
+        QCOMPARE(t->rowCount(), 3); // two data rows and the total row
+        QCOMPARE(t->item(0, 1)->text(), QLocale().toString(6.0, 'f', 2));
+        QCOMPARE(t->item(0, 1)->background().color().name(), QStringLiteral("#ffe5e5"));
+        QCOMPARE(t->item(0, 1)->foreground().color().name(), QStringLiteral("#990000"));
+        QVERIFY(t->item(0, 1)->font().bold());
+        QVERIFY(w.close());
+    }
+
+    void scheduleGroupHeadersAndFooters()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        w.setTool(kimbim::MainWindow::Tool::Wall);
+        w.wallTool()->setTolerance(0.05);
+        for (const QPointF& p : {QPointF(0, 0), QPointF(6, 0), QPointF(6, 4), QPointF(0, 4), QPointF(0, 0)})
+            w.wallTool()->click(p);
+        w.setTool(kimbim::MainWindow::Tool::None);
+        const QJsonObject type{{"source", "info"}, {"name", "type"}};
+        const QJsonObject length{{"source", "quantity"}, {"name", "length"}};
+        const QJsonObject scheme{
+            {"name", "Grouped walls"},
+            {"classes", QJsonArray{QStringLiteral("IfcWall")}},
+            {"fields", QJsonArray{QJsonObject{{"source", "info"}, {"name", "type"}},
+                                  QJsonObject{{"source", "quantity"}, {"name", "length"}}}},
+            {"group_by", QJsonArray{QStringLiteral("info:type")}},
+            {"grouping", QJsonObject{{"headers", true}, {"footers", true}, {"totals", true}}},
+        };
+        QString error;
+        const QJsonObject saved = kimbim::PythonEngine::instance().callJson(
+            "save_schedule_scheme",
+            {QString::fromUtf8(QJsonDocument(scheme).toJson(QJsonDocument::Compact))}, &error).object();
+        QVERIFY2(saved.value("ok").toBool(), qPrintable(error));
+        kimbim::SchedulesDialog* s = w.openSchedules(QStringLiteral("grouped-walls"));
+        QVERIFY(s);
+        s->mergeBox()->setChecked(true);
+        QTRY_COMPARE(s->dataRows(), 1);
+        QTableWidget* t = s->table();
+        QCOMPARE(t->rowCount(), 4); // group header, data row, group footer and the total row
+        QVERIFY(s->guidsOfRow(0).isEmpty());
+        QCOMPARE(s->guidsOfRow(1).size(), 4);
+        QVERIFY(s->guidsOfRow(2).isEmpty());
+        QVERIFY(!(t->item(0, 0)->flags() & Qt::ItemIsSelectable));
+        QVERIFY(t->item(0, 0)->font().bold());
+        QCOMPARE(t->item(2, 1)->text(), QLocale().toString(20.0, 'f', 2)); // footer sums the group's lengths
+        QVERIFY(w.close());
+    }
+
+    void scheduleSchemeDialogRoundTrips()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        const QJsonObject length{{"source", "quantity"}, {"name", "length"}};
+        const QJsonObject scheme{
+            {"name", "Round trip"},
+            {"classes", QJsonArray{QStringLiteral("IfcWall")}},
+            {"fields", QJsonArray{QJsonObject{{"source", "quantity"}, {"name", "length"}}}},
+            {"filters", QJsonObject{{"op", "and"}, {"rules", QJsonArray{QJsonObject{
+                {"field", length}, {"op", "gt"}, {"value", 1.0}}}}}},
+            {"sort", QJsonArray{QJsonObject{{"field", length}, {"descending", true}}}},
+            {"grouping", QJsonObject{{"headers", true}, {"footers", false}, {"totals", true}}},
+            {"formatting", QJsonArray{QJsonObject{
+                {"field", length},
+                {"rules", QJsonArray{QJsonObject{
+                    {"op", "gt"}, {"value", 2.0},
+                    {"style", QJsonObject{{"fill", "#e5ffe5"}, {"text", ""}, {"bold", false}}}}}}}}},
+        };
+        kimbim::ScheduleSchemeDialog dialog(scheme);
+        const QJsonObject out = dialog.scheme();
+        QVERIFY(out.value("filters") == scheme.value("filters"));
+        QVERIFY(out.value("sort") == scheme.value("sort"));
+        QVERIFY(out.value("grouping") == scheme.value("grouping"));
+        QVERIFY(out.value("formatting") == scheme.value("formatting"));
+        QVERIFY(w.close());
+    }
+
+    void sketchesOnAWorksheetConvertToWalls()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        QVERIFY(action(w, "actionNewSketch"));
+        QVERIFY(action(w, "actionConvertSketch"));
+        auto& py = kimbim::PythonEngine::instance();
+        QString error;
+        const QJsonObject made = py.callJson("create_sketch",
+            {QStringLiteral("Sketch A"), QStringLiteral("0"), QStringLiteral("level")}, &error).object();
+        QVERIFY2(made.value("ok").toBool(), qPrintable(error));
+        const QString guid = made.value("guid").toString();
+        QVERIFY(py.callJson("add_drafting",
+            {guid, QStringLiteral("line"), QStringLiteral("[[0,0],[4,0]]")}, &error).object().value("ok").toBool());
+        QVERIFY(py.callJson("add_drafting",
+            {guid, QStringLiteral("polyline"), QStringLiteral("[[4,0],[4,3],[0,3],[0,0]]"),
+             QStringLiteral("{\"closed\":true}")}, &error).object().value("ok").toBool());
+        const QJsonObject converted = py.callJson("convert_sketch",
+            {guid, w.levelsBar()->activeStorey(), QStringLiteral("walls"), QStringLiteral("3.0")}, &error).object();
+        QVERIFY2(converted.value("ok").toBool(), qPrintable(error));
+        QCOMPARE(converted.value("count").toInt(), 5);
+        QVERIFY(converted.value("created").toArray().size() == 5);
+        // One undo removes all five walls; the sketch remains.
+        action(w, "actionUndo")->trigger();
+        const QJsonObject sketches = py.callJson("sketches", {}, &error).object();
+        QVERIFY2(sketches.value("ok").toBool(), qPrintable(error));
+        QCOMPARE(sketches.value("sketches").toArray().size(), 1);
         QVERIFY(w.close());
     }
 

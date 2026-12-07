@@ -33,6 +33,7 @@ To build the portable package instead — the app, its Python sources and a relo
 | Plan view / 3D view / lines only | **P** / **3** / **L** (line drawing, hidden lines removed) |
 | Draw walls | **W**, then click points (snaps to wall ends, midpoints, perpendiculars, 15° angles; **Shift** for right angles), type a length + **Enter**, **Esc** to finish. Walls join at corners and T's |
 | Draw slabs | **S**, click the outline's points, click the first point or **Enter** to close; or select a closed loop of walls and use *Model › Slab from selected walls* |
+| Sketch / worksheets | *Model › New sketch...*: a worksheet at a building level or horizontal face; draw freely with lines, arcs, rectangles and fills. *Model › Convert sketch...* makes joined walls (curved from arcs), a slab or a flat roof, in one undo step. *New worksheet...* in the Levels menu is the same free 2D space without conversion |
 | Place doors / windows | **D** / **N**, then click on a wall (the type sets the size and sill) |
 | Columns / beams / grid lines | **K** (click; **Shift** turns it 90°) / **J** (two clicks; top = level + height field) / **G** (two clicks; tags A, B… and 1, 2… are automatic; points snap to grid crossings) |
 | Move / rotate | Select, then **M** (base point, target) or **R** (centre, reference, new direction; or type degrees). Walls joined to what you move stretch along their own line to stay joined (they stay straight); hold **Ctrl** on the last click to detach them. Doors/windows alone slide along their wall |

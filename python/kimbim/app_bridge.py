@@ -1147,6 +1147,7 @@ from . import configure as _configure  # noqa: E402
 from . import curved_walls as _curved_walls  # noqa: E402
 from . import sun as _sun  # noqa: E402
 from . import worksheets as _worksheets  # noqa: E402
+from . import sketch as _sketch  # noqa: E402
 from . import classifications as _classifications  # noqa: E402
 from . import typemanager as _typemanager  # noqa: E402
 from . import georef as _georef  # noqa: E402
@@ -1746,6 +1747,12 @@ _EXPORTS = {
         "delete_worksheet",
         "rename_worksheet",
         "worksheets",
+    ),
+    "sketch": (
+        "create_sketch",
+        "delete_sketch",
+        "convert_sketch",
+        "sketches",
     ),
     "curved_walls": ("create_curved_wall",),
     "sun": ("sun_state", "sun_frames"),

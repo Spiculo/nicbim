@@ -506,6 +506,24 @@ def test_an_unknown_schedule_sheet_or_index_fails_cleanly(house):
     assert not json.loads(Sh.place_schedule(number, "walls", 20, 20, 0))["ok"]
 
 
+def test_a_formatted_schedule_renders_its_styles(house):
+    number = call("add_sheet", "A3", "Styled")["number"]
+    scheme = {"name": "Styled doors", "classes": ["IfcDoor"],
+              "fields": [{"source": "info", "name": "level"}, {"source": "quantity", "name": "area"}],
+              "group_by": ["info:level"],
+              "grouping": {"headers": True, "footers": True, "totals": True},
+              "formatting": [{"field": {"source": "quantity", "name": "area"}, "rules": [
+                  {"op": "gt", "value": 1.5, "style": {"fill": "#ffe5e5", "text": "#990000", "bold": True}}]}]}
+    r = json.loads(Sh.place_schedule(number, scheme, 20, 20, 220, "true"))
+    assert r["ok"], r
+    group = _schedule_group(call("sheet_svg", number)["svg"])
+    assert group
+    assert 'fill="#ffe5e5"' in group      # the data cells' fill
+    assert 'fill="#990000"' in group      # the data cells' text
+    assert group.count("font-weight=\"bold\"") >= 3  # header row, group headers/footers, styled data
+    assert "Level 1" in group and "Level 2" in group
+
+
 def test_a_schedule_that_cannot_be_computed_fails_the_sheet(house):
     number = call("add_sheet", "A3", "Broken")["number"]
     scheme = {"name": "Temp", "classes": ["IfcWall"],

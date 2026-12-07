@@ -13,6 +13,7 @@ class QLabel;
 class QLineEdit;
 class QListWidget;
 class QPushButton;
+class QTabWidget;
 class QTableWidget;
 class QTableWidgetItem;
 
@@ -85,6 +86,25 @@ private:
     QJsonObject bridge(const char* fn, const QStringList& args = {}) const;
     void reloadFields();
     void addField();
+    void reloadConditionFields();
+    void reloadFormatFields();
+    void updateOperators(QComboBox* field, QComboBox* op);
+    QJsonObject currentField(QComboBox* combo) const;
+    QJsonValue conditionValue(const QJsonObject& field, const QString& op, const QString& text) const;
+    void addFilterRule();
+    void updateFilterRule();
+    void removeFilterRule();
+    void loadFilterRule(int row);
+    void addSortKey();
+    void updateSortKey();
+    void removeSortKey();
+    void loadSortKey(int row);
+    void addFormatRule();
+    void updateFormatRule();
+    void removeFormatRule();
+    void loadFormatRule(int row);
+    void setSwatch(QPushButton* button, const QString& colour);
+    QJsonArray formattingValue() const;
 
     QJsonObject m_scheme;
     QLineEdit* m_name;
@@ -93,6 +113,28 @@ private:
     QListWidget* m_fields;
     QComboBox* m_unit = nullptr;             // D92: the schedule's own unit
     QDoubleSpinBox* m_minOpeningArea = nullptr; // D92: openings smaller than this are not deducted
+    // W5.1-W5.3: filters, sorting/grouping and conditional formatting
+    QTabWidget* m_tabs = nullptr;
+    QComboBox* m_filterOp = nullptr;
+    QTableWidget* m_filterRules = nullptr;
+    QComboBox* m_filterField = nullptr;
+    QComboBox* m_filterCondition = nullptr;
+    QLineEdit* m_filterValue = nullptr;
+    QTableWidget* m_sortKeys = nullptr;
+    QComboBox* m_sortField = nullptr;
+    QComboBox* m_sortOrder = nullptr;
+    QCheckBox* m_groupHeaders = nullptr;
+    QCheckBox* m_groupFooters = nullptr;
+    QCheckBox* m_groupTotals = nullptr;
+    QTableWidget* m_formatRules = nullptr;
+    QComboBox* m_formatField = nullptr;
+    QComboBox* m_formatCondition = nullptr;
+    QLineEdit* m_formatValue = nullptr;
+    QPushButton* m_formatFill = nullptr;
+    QPushButton* m_formatText = nullptr;
+    QCheckBox* m_formatBold = nullptr;
+    QString m_fill;
+    QString m_text;
 };
 
 } // namespace kimbim

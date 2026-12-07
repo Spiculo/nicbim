@@ -40,7 +40,9 @@ def worksheets() -> str:
     for s in B._model.by_type("IfcBuildingStorey"):
         if is_worksheet(s):
             d = plans.get(s.GlobalId)
-            out.append({"guid": s.GlobalId, "name": s.Name or "", "drawing": d.GlobalId if d is not None else ""})
+            psets = ifcopenshell.util.element.get_psets(s)
+            out.append({"guid": s.GlobalId, "name": s.Name or "", "drawing": d.GlobalId if d is not None else "",
+                        "sketch": bool(psets.get("KIMBIM_Sketch", {}).get("IsSketch"))})
     out.sort(key=lambda w: w["name"].lower())
     return B._dump({"ok": True, "worksheets": out})
 

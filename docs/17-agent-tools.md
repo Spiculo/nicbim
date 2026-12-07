@@ -380,6 +380,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `models_update` | `kimbim models update` | Apply the model's current content to every place it is used; edits already do this automatically, so this is for a project loaded with stale instances. | yes |
 | `plumbing_apply_sizes` | `kimbim plumbing apply-sizes` | Write the water system's pipe sizes and design values (one undo step). | yes |
 | `plumbing_size` | `kimbim plumbing size` | Peak flows, pipe sizes and the pressure left at each fixture for a cold or hot water system. |  |
+| `sketch_convert` | `kimbim sketch convert` | Convert a sketch's lines to walls, or its closed loops to a slab or a flat roof. | yes |
+| `sketch_create` | `kimbim sketch create` | Create a sketch worksheet at a height: draw lines and closed loops with the 2D tools, then convert. | yes |
+| `sketch_delete` | `kimbim sketch delete` | Delete a sketch, its drawing and what is drawn on it; converted model elements stay. | yes |
+| `sketch_list` | `kimbim sketch list` | List the sketches: worksheets used for free 2D drawing on a plane, with their plane and last conversion. |  |
 | `structure_analyse` | `kimbim structure analyse` | Analyse the structure: loads from the model, a frame solve, member utilisation and deflection checks. |  |
 | `structure_results` | `kimbim structure results` | The stored structural results on the members (from the last applied analysis). |  |
 | `structure_save_results` | `kimbim structure save-results` | Analyse and store the results on the members and the IFC analysis model (one undo step). | yes |
@@ -421,16 +425,6 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `worksheets_delete` | `kimbim worksheets delete` | Delete a worksheet, its 2D elements and its drawing. | yes |
 | `worksheets_list` | `kimbim worksheets list` | List the worksheets (2D-only drawing areas for details and sketches) with their drawings. |  |
 | `worksheets_rename` | `kimbim worksheets rename` | Rename a worksheet and its drawing. | yes |
-<!-- tools:end -->
-
-The list is generated from the catalogue (262 exposed tools today). What is still missing on the agent side — in the
-tool surface, the client/transport setup and remote sessions — is listed in
-[18 §6](18-agent-tools-and-sessions.md#6-pending-integrations).
-
-Every answer has the same shape: `{"ok": true, "result": ..., "changes": ..., "warnings": [...]}`, or
-`{"ok": false, "error": {"code", "message", "hint"}}`. The `code` is in English; the message and the hint follow
-the app's language (English or Spanish). On the command line the answer is a one-line summary, or the full JSON with
-`--json`. Exit code 0 means it worked, 1 a tool error, 2 a mistake in the command.
 
 ## Commands for people
 

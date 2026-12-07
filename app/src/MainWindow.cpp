@@ -417,6 +417,20 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
     });
     onEachView([this](Viewport* v) { connect(v, &Viewport::facePicked, this,
         [this](double x, double y, double z, double nx, double ny, double nz) {
+            if (m_sketchFacePick) { // W16: a horizontal face starts the pending sketch
+                m_sketchFacePick = false;
+                if (m_viewport)
+                    m_viewport->setFacePickMode(false);
+                if (std::abs(nz) < 0.99) {
+                    showError(tr("Sketch"), tr("Only a horizontal face can be sketched in this version."));
+                    m_pendingSketchName.clear();
+                    return;
+                }
+                createSketchAt(z, m_pendingSketchName, QStringLiteral("face"),
+                               QJsonArray{nx, ny, nz});
+                m_pendingSketchName.clear();
+                return;
+            }
             if (m_cutTool != CutTool::Face)
                 return;
             if (addFaceCut(gp_Pnt(x, y, z), gp_Dir(nx, ny, nz))) {
@@ -1988,6 +2002,7 @@ void MainWindow::startCutTool(CutTool tool)
         selectTool->setChecked(false);
     }
     m_cutTool = tool;
+    m_sketchFacePick = false; // a cut cancels a pending sketch face pick
     m_cutPoints.clear();
     if (tool == CutTool::Face) {
         m_viewport->setDrawingMode(false);
@@ -3228,6 +3243,16 @@ void MainWindow::buildModelingToolbar()
     insertBlock->setObjectName(QStringLiteral("actionInsert2DBlock"));
     insertBlock->setToolTip(tr("Place a saved 2D block where you click"));
     connect(insertBlock, &QAction::triggered, this, &MainWindow::insertBlockCommand); // click in the view (QolTools.cpp)
+    // W16: free sketch on a worksheet, then convert to model elements.
+    model->addSeparator();
+    QAction* newSketch = model->addAction(tr("New &sketch..."));
+    newSketch->setObjectName(QStringLiteral("actionNewSketch"));
+    newSketch->setToolTip(tr("A worksheet at a chosen height for free 2D drawing; convert its lines to walls, slabs or roofs"));
+    connect(newSketch, &QAction::triggered, this, &MainWindow::createSketchCommand);
+    QAction* convertSketch = model->addAction(tr("&Convert sketch..."));
+    convertSketch->setObjectName(QStringLiteral("actionConvertSketch"));
+    convertSketch->setToolTip(tr("Turn the active sketch's lines into walls, or its closed loops into a slab or a flat roof"));
+    connect(convertSketch, &QAction::triggered, this, &MainWindow::convertSketchCommand);
     QAction* massingBox = model->addAction(tr("Massing &box...")); // D201
     massingBox->setObjectName(QStringLiteral("actionMassingBox"));
     massingBox->setToolTip(tr("A conceptual massing box on the active level, with floor-area totals"));
@@ -10553,6 +10578,163 @@ void MainWindow::filletDialog()
     m_prefs.setValue(QStringLiteral("fillet_size"), size->value());
     m_prefs.save();
     filletSelection(size->value(), mode->currentData().toString());
+}
+
+void MainWindow::createSketchCommand()
+{
+    // W16: a sketch is a worksheet at a chosen height. Level and horizontal face only in this slice.
+    QJsonArray storeys = bridge("storeys").value("storeys").toArray();
+    QString levelName;
+    double levelZ = 0.0;
+    bool haveLevel = false;
+    if (!m_levels->activeIsModel() && !m_levels->activeIsWorksheet()) {
+        levelName = m_levels->activeName();
+        levelZ = m_levels->activeElevation();
+        haveLevel = true;
+    } else {
+        for (const QJsonValue& v : storeys) {
+            const QJsonObject s = v.toObject();
+            if (!s.value("model").toBool() && !s.value("worksheet").toBool()) {
+                levelName = s.value("name").toString();
+                levelZ = s.value("elevation").toDouble();
+                haveLevel = true;
+                break;
+            }
+        }
+    }
+    if (!haveLevel) {
+        showError(tr("Sketch"), tr("A sketch needs a building level."));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("New sketch"));
+    auto* form = new QFormLayout(&dialog);
+    auto* name = new QLineEdit(tr("Sketch"), &dialog);
+    name->setObjectName(QStringLiteral("sketchName"));
+    auto* plane = new QComboBox(&dialog);
+    plane->setObjectName(QStringLiteral("sketchPlane"));
+    plane->addItem(tr("At level %1").arg(levelName), QStringLiteral("level"));
+    plane->addItem(tr("On a horizontal face"), QStringLiteral("face"));
+    form->addRow(tr("Name:"), name);
+    form->addRow(tr("Plane:"), plane);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QString text = name->text().trimmed();
+    if (text.isEmpty()) {
+        showError(tr("Sketch"), tr("A sketch needs a name."));
+        return;
+    }
+    if (plane->currentData().toString() == QLatin1String("face")) {
+        setTool(Tool::None);
+        m_pendingSketchName = text;
+        m_sketchFacePick = true;
+        m_viewport->setFacePickMode(true);
+        m_viewport->setFocus();
+        m_status->showMessage(tr("Click a horizontal face; the sketch opens at its height"));
+        return;
+    }
+    createSketchAt(levelZ, text, QStringLiteral("level"));
+}
+
+bool MainWindow::createSketchAt(double z, const QString& name, const QString& source, const QJsonArray& normal)
+{
+    const QJsonObject r = bridge("create_sketch",
+        {name, QString::number(z, 'g', 17), source,
+         normal.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(normal).toJson(QJsonDocument::Compact))});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Sketch"), r.value("error").toString());
+        return false;
+    }
+    afterEdit(r);
+    openPlanTab(r.value("guid").toString());
+    m_status->showMessage(tr("Draw freely with lines, arcs and rectangles; then Model > Convert sketch..."));
+    return true;
+}
+
+void MainWindow::convertSketchCommand()
+{
+    const QString sketch = m_levels->activeStorey();
+    if (!m_levels->activeIsWorksheet()) {
+        showError(tr("Convert sketch"), tr("Open a sketch worksheet first."));
+        return;
+    }
+    QJsonObject info;
+    for (const QJsonValue& v : bridge("sketches").value("sketches").toArray())
+        if (v.toObject().value("guid").toString() == sketch)
+            info = v.toObject();
+    if (info.isEmpty()) {
+        showError(tr("Convert sketch"), tr("This worksheet is not a sketch. Use Model > New sketch... first."));
+        return;
+    }
+    const QJsonArray origin = info.value("plane").toObject().value("origin").toArray();
+    const double z = origin.size() > 2 ? origin.at(2).toDouble() : 0.0;
+    QJsonArray storeys = bridge("storeys").value("storeys").toArray();
+    QHash<QString, double> elevations;
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Convert sketch"));
+    auto* form = new QFormLayout(&dialog);
+    auto* target = new QComboBox(&dialog);
+    target->setObjectName(QStringLiteral("sketchTargetLevel"));
+    for (const QJsonValue& v : storeys) {
+        const QJsonObject s = v.toObject();
+        if (s.value("model").toBool() || s.value("worksheet").toBool())
+            continue;
+        target->addItem(s.value("name").toString(), s.value("guid").toString());
+        elevations.insert(s.value("guid").toString(), s.value("elevation").toDouble());
+    }
+    if (target->count() == 0) {
+        showError(tr("Convert sketch"), tr("A conversion needs a building level."));
+        return;
+    }
+    auto* mode = new QComboBox(&dialog);
+    mode->setObjectName(QStringLiteral("sketchConvertMode"));
+    mode->addItem(tr("Walls from lines"), QStringLiteral("walls"));
+    mode->addItem(tr("Slab from closed loops"), QStringLiteral("slab"));
+    mode->addItem(tr("Flat roof from closed loops"), QStringLiteral("roof"));
+    auto* height = new QDoubleSpinBox(&dialog);
+    height->setObjectName(QStringLiteral("sketchWallHeight"));
+    height->setRange(0.1, 20.0);
+    height->setDecimals(2);
+    height->setValue(3.0);
+    height->setSuffix(tr(" m"));
+    auto* offsetLabel = new QLabel(&dialog);
+    offsetLabel->setObjectName(QStringLiteral("sketchOffset"));
+    form->addRow(tr("Sketch:"), new QLabel(info.value("name").toString(), &dialog));
+    form->addRow(tr("Create:"), mode);
+    form->addRow(tr("Target level:"), target);
+    form->addRow(tr("Wall height:"), height);
+    form->addRow(offsetLabel);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    auto updateOffset = [=] {
+        const double offset = z - elevations.value(target->currentData().toString(), 0.0);
+        offsetLabel->setText(tr("Sketch plane %1 m; offset above the level %2 m")
+                                 .arg(QString::number(z, 'f', 2), QString::number(offset, 'f', 2)));
+    };
+    connect(target, &QComboBox::currentIndexChanged, this, [updateOffset] { updateOffset(); });
+    updateOffset();
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("convert_sketch",
+        {sketch, target->currentData().toString(), mode->currentData().toString(),
+         QString::number(height->value(), 'g', 17)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Convert sketch"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    QStringList created;
+    for (const QJsonValue& v : r.value("created").toArray())
+        created << v.toString();
+    if (!created.isEmpty())
+        setSelection(created);
+    m_status->showMessage(tr("Sketch converted: %n element(s)", nullptr, int(created.size())));
 }
 
 bool MainWindow::worksheetCommand(const char* command, const QStringList& args)

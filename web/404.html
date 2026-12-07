@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page not found — NicBim</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#12232b">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <noscript>
+    <style>
+      @media (max-width: 820px) {
+        .site-nav { position: static; display: flex; flex-direction: row; flex-wrap: wrap; padding: 0; border: 0; background: transparent; box-shadow: none; }
+        .nav-toggle { display: none; }
+        .header-inner { flex-wrap: wrap; padding: 12px 0; }
+      }
+    </style>
+  </noscript>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="NicBim home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="currentColor"/>
+          <path d="M9 22V10h3.2l7.6 8.1V10H23v12h-3.1L12.2 14v8H9Z" fill="#fbf8f1"/>
+          <circle cx="25" cy="7" r="3" fill="#d65a38"/>
+        </svg>
+        <span class="brand-word">NicBim</span>
+      </a>
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span class="sr-only">Menu</span>
+      </button>
+
+      <nav class="site-nav" id="site-nav" data-nav aria-label="Main navigation">
+        <a href="/#features">Features</a>
+        <a href="/download.html">Download</a>
+        <a href="/blog/">Blog</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main" class="not-found">
+    <div class="not-found-inner">
+      <p class="eyebrow eyebrow--center"><span class="dot"></span>404</p>
+      <h1>This page is not in the <em>model.</em></h1>
+      <p>The address may have changed, or the page may not exist yet.</p>
+      <a class="button button-primary" href="/">Back to NicBim</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-bottom footer-bottom--plain">
+      <span>© <span data-year></span> NicBim</span>
+      <span>Built with IFC · GPL-3.0-or-later · Pre-1.0</span>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

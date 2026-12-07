@@ -5,7 +5,11 @@ Every tool row in [14](14-tool-inventory.md), classified as **Done**, **Deferred
 or **Blocked** (needs an owner-provided asset or hardware). The status is the row's inventory status
 after D123–D249 plus explicit overrides for the final items.
 
-**Summary: 233 done, 0 deferred, 3 blocked.**
+This checklist follows doc 14, which is Archicad-shaped. It is **not** a Revit parity checklist;
+see [24](24-revit-parity-gaps.md) for Revit-only gaps (RVT/RFA exchange, families with constraints,
+worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXML/COBie and others).
+
+**Summary: 236 done, 1 deferred, 3 blocked.**
 
 ## Owner-provided blockers
 
@@ -99,7 +103,8 @@ after D123–D249 plus explicit overrides for the final items.
 | 5. Input aids | Coordinate input (absolute and relative x, y; polar) | **Done** | D89: tracker beside the cursor in every point tool; Tab between boxes, `a`/`#` absolute |
 | 5. Input aids | Guide lines, temporary references, inference lines | **Done** | D89: temporary guides (rest 0.5 s on a snap point), extensions and parallels; D202: permanent guide lines kept in the project settings, added and cleared from the View menu, snapped like grid lines |
 | 5. Input aids | Snap to perpendicular, tangent, intersection, wall faces | **Done** | D89 intersections and parallels; D188 tangent snapping from the previous point to drafting circles/arcs (`snap_data.circles` + `Snap::Tangent`); wall-face snapping is the dimension option. |
-| 5. Input aids | Work planes (custom drawing planes) | **Done** | D219: free work plane at a user height, plan rotation and an arbitrary tilt (0–85°) and bearing (0–360°) in the `work_plane` project setting. View > *Free work plane...* sets the height, *Work plane rotation...* the plan angle, *Work plane tilt...* the tilt and bearing (with a *Level* reset) and *Use level work plane* returns to the level. `Viewport::pointOnWorkPlane` intersects the view ray with the tilted plane for drawing/snapping, and the preview follows `workPlaneElevationAt`; D98 construction grid (spacing, angle, origin, grid snap) remains |
+| 5. Input aids | Work planes (custom drawing planes) | **Deferred** | D219 moves the cursor and preview to a free or tilted plane, but a created model element still uses the active level. W16 first slice builds level/horizontal-face sketches through worksheets (D262); tilted/vertical planes, named planes, constraints and pick lines/faces remain |
+| 5. Input aids | Sketch on a level or horizontal face | **Done** | D262: a worksheet at a chosen height or picked horizontal face; free 2D drawing; convert lines to joined walls, arcs to curved walls, closed loops to a slab or flat roof, one undo step |
 | 5. Input aids | Tool presets / favourites (saved tool settings) | **Done** | D97: the Favourites button in the tool strip, kept in the project |
 | 6. Building elements | Walls: straight, layered, L/T joins | **Done** |  |
 | 6. Building elements | Walls: curved | **Done** | D97: Wall tool › Curved (3 points), layered, doors/windows, stretch, split, fillet, mitred joins with straight and curved walls |
@@ -212,6 +217,9 @@ after D123–D249 plus explicit overrides for the final items.
 | 14. Sheets and output | Batch publishing (sets of sheets to PDF/DWG) | **Done** | Export all sheets as PDF (one per sheet), headless `--export-sheets`, and DXF/DWG batch export are in; D172 adds *Publish sheet set...* with named sheet subsets (`sheet_sets`/`save_sheet_set`/`delete_sheet_set`). DWG needs LibreDWG installed (DXF always works). |
 | 14. Sheets and output | DWG/DXF export | **Done** | D83 DXF export (model space and paper-space sheets); D180: DWG through LibreDWG when installed, verified by `tests/python/test_batch_dwg.py` (two sheets, DWG headers). DXF always works. |
 | 15. Schedules and quantities | Element schedules (doors, windows, walls), editable | **Done** | D77: built-in and custom schemes, rows select elements, Name/Mark/property cells edit the model (one undo step) |
+| 15. Schedules and quantities | Schedule filters | **Done** | D261 (W5.1): flat AND/OR rules over any field, including fields that are not columns; thresholds in the schedule unit |
+| 15. Schedules and quantities | Schedule sorting and grouping | **Done** | D261 (W5.2): ordered sort keys, group headers and footers, subtotals, grand totals |
+| 15. Schedules and quantities | Conditional formatting | **Done** | D261 (W5.3): per-field fill, text colour and bold in the dialog, sheet, PDF and XLSX |
 | 15. Schedules and quantities | Room / area schedules | **Done** | D77: the Rooms schedule (every IfcSpace) |
 | 15. Schedules and quantities | Material take-off, quantities (area, volume, length) | **Done** | D77 quantities plus D96's *Building materials* take-off: one row per material layer (material, thickness, area, volume, count), tested by `tests/python/test_materials.py::test_material_takeoff_schedule`. |
 | 15. Schedules and quantities | Schedule on a sheet | **Done** | D112: Sheets › Place schedule... (scheme, width, merge; vector table in PDF/SVG) |

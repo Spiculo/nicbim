@@ -1226,8 +1226,9 @@ def _column_widths(header, body, total_row, width: float) -> list:
     return widths
 
 
-def _table_svg(title, header, body, total_row, entry, css, attr, value) -> str:
-    """One table in sheet millimetres: title, bold header with a rule, body rows, optional totals row."""
+def _table_svg(title, header, body, total_row, entry, css, attr, value, styles=None) -> str:
+    """One table in sheet millimetres: title, bold header with a rule, body rows, optional totals row.
+    `styles` is aligned with `body`; each entry is a list aligned with the header (or None)."""
     try:
         x, y = float(entry.get("x", MARGIN)), float(entry.get("y", MARGIN))
         width = float(entry.get("width", TITLE_W))
@@ -1248,21 +1249,26 @@ def _table_svg(title, header, body, total_row, entry, css, attr, value) -> str:
     top = y + TABLE_TITLE_H
     out.append(f'<path d="M{x:.3f},{top:.3f} L{x + width:.3f},{top:.3f}" stroke="#000" stroke-width="0.35"/>')
 
-    def row(cells, size, bold=False):
+    def row(cells, size, bold=False, row_styles=None):
         nonlocal top
         cx = x
         for i, w in enumerate(widths):
             cell = cells[i] if i < len(cells) else ""
-            weight = ' font-weight="bold"' if bold else ""
-            out.append(f'<text x="{cx + TABLE_PAD:.3f}" y="{top + 4.2:.3f}" font-size="{size:g}"{weight}>'
-                       f'{_esc(_fit(cell, w, size))}</text>')
+            style = row_styles[i] if row_styles and i < len(row_styles) else None
+            if style and style.get("fill"):
+                out.append(f'<rect x="{cx:.3f}" y="{top:.3f}" width="{w:.3f}" height="{TABLE_ROW_H:g}" '
+                           f'fill="{_esc(style["fill"])}" stroke="none"/>')
+            weight = ' font-weight="bold"' if bold or (style and style.get("bold")) else ""
+            colour = f' fill="{_esc(style["text"])}"' if style and style.get("text") else ""
+            out.append(f'<text x="{cx + TABLE_PAD:.3f}" y="{top + 4.2:.3f}" font-size="{size:g}"'
+                       f'{weight}{colour}>{_esc(_fit(cell, w, size))}</text>')
             cx += w
         top += TABLE_ROW_H
 
     row(header, TABLE_HEADER_TEXT, True)
     out.append(f'<path d="M{x:.3f},{top:.3f} L{x + width:.3f},{top:.3f}" stroke="#000" stroke-width="0.4"/>')
     for i, cells in enumerate(body):
-        row(cells, TABLE_TEXT)
+        row(cells, TABLE_TEXT, row_styles=styles[i] if styles and i < len(styles) else None)
         if not (total_row and i == len(body) - 1):
             out.append(f'<path d="M{x:.3f},{top:.3f} L{x + width:.3f},{top:.3f}" stroke="#000" stroke-width="0.12"/>')
     if total_row:
@@ -1296,7 +1302,9 @@ def _schedule_group(entry, index):
         if total_row and not total_row[0]:
             total_row[0] = "Total"
     name = (data.get("scheme") or {}).get("name") or ""
-    return _table_svg(name, header, body, total_row, entry, "kimbim-schedule", "schedule", name or index), None
+    styles = [r.get("styles") for r in data.get("rows") or []]
+    return _table_svg(name, header, body, total_row, entry, "kimbim-schedule", "schedule", name or index,
+                      styles=styles), None
 
 
 def _list_group(entry, index):

@@ -259,6 +259,12 @@ def closed_polygon(kind: str, points, closed=False, bulges=None):
     return None
 
 
+def polygon_of(kind: str, points, extra: dict | None = None):
+    """The area a drafting shape encloses, using its Closed/Bulges options, or None."""
+    extra = extra or {}
+    return closed_polygon(kind, points, bool(extra.get("Closed")), _bulges(extra))
+
+
 def _dash_intervals(t0: float, t1: float, phase: float, dash):
     """Visible parts of [t0, t1] along a line whose dash pattern starts at `phase`."""
     if not dash:

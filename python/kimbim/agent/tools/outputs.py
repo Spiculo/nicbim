@@ -219,20 +219,22 @@ def schedules_list(session):
 
 
 @tool("schedules.get", {"required": ["schedule"], "properties": {
-    "schedule": _SCHEDULE, "limit": {"type": "integer", "minimum": 1, "description": "Rows to return (default 500)."}}})
-def schedules_get(session, schedule, limit=500):
+    "schedule": _SCHEDULE, "limit": {"type": "integer", "minimum": 1, "description": "Rows to return (default 500)."},
+    "merge": {"type": "boolean", "description": "Merge identical items (group headers and footers follow the scheme)."}}})
+def schedules_get(session, schedule, limit=500, merge=False):
     """Compute a schedule: its columns, rows (with the GlobalIds each row stands for), totals and count."""
-    r = bridge(SC.schedule, _scheme(schedule)["id"])
+    r = bridge(SC.schedule, _scheme(schedule)["id"], "true" if merge else "false")
     rows = r["rows"]
     return {"columns": r["columns"], "rows": rows[:limit], "totals": r["totals"], "count": r["count"],
             "truncated": len(rows) > limit}
 
 
 @tool("schedules.export", {"required": ["schedule", "out"], "properties": {
-    "schedule": _SCHEDULE, "out": {**_OUT, "description": "Path of the CSV file to write."}}})
-def schedules_export(session, schedule, out):
+    "schedule": _SCHEDULE, "out": {**_OUT, "description": "Path of the CSV file to write."},
+    "merge": {"type": "boolean", "description": "Merge identical items."}}})
+def schedules_export(session, schedule, out, merge=False):
     """Export a schedule as a CSV file."""
-    bridge(SC.export_schedule, _scheme(schedule)["id"], False, out)
+    bridge(SC.export_schedule, _scheme(schedule)["id"], "true" if merge else "false", out)
     return {"path": out}
 
 

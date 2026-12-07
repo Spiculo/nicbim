@@ -354,6 +354,10 @@ public:
     // Models (Slice 12, owner feedback): a unit drawn once and placed on many levels.
     bool createWorksheet(const QString& name); // D98
     bool worksheetCommand(const char* command, const QStringList& args); // rename_worksheet, delete_worksheet
+    // W16: a sketch is a worksheet used as a free 2D drawing surface at a height, then converted.
+    void createSketchCommand();
+    void convertSketchCommand();
+    bool createSketchAt(double z, const QString& name, const QString& source, const QJsonArray& normal = {});
     bool createModel(const QString& name);
     bool placeModelAt(QPointF p, bool turned);
     bool updateModelInstances();
@@ -832,6 +836,8 @@ private:
     QVector<QPointF> m_cutPoints;
     QVector<CutPlane> m_cutDragBase;
     QMenu* m_cutPlanesMenu = nullptr;
+    QString m_pendingSketchName;  // W16: the name chosen while waiting for a face
+    bool m_sketchFacePick = false; // W16: the next picked face starts a sketch
 
     void applySelection(const QStringList& guids, const QString& how); // D78
     QStringList unselectableLayers() const;

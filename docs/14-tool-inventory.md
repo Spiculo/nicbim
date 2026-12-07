@@ -26,6 +26,10 @@ wider and lists tools 04 does not mention yet.
 The **Has** column comes from general knowledge of each product. It was not checked against each vendor's current
 release notes, so check before relying on a single cell.
 
+This inventory is Archicad-shaped. Revit-only workflows that it does not list (RVT/RFA exchange, families with
+constraints, worksharing, rebar and foundations, assemblies and parts, key schedules, scope boxes, gbXML/COBie)
+are covered in [24](24-revit-parity-gaps.md).
+
 ---
 
 ## 1. Project and files
@@ -128,7 +132,8 @@ release notes, so check before relying on a single cell.
 | User origin for typed coordinates | AC VW | ✅ | new | D233: View > *Set user origin* clicks where typed absolute x, y are measured from (a project setting); *Reset user origin* |
 | Guide lines, temporary references, inference lines | AC VW SU | ✅ | new | D89: temporary guides (rest 0.5 s on a snap point), extensions and parallels; D202: permanent guide lines in the project settings, added/cleared from the View menu and snapped like grid lines |
 | Snap to perpendicular, tangent, intersection, wall faces | all | ✅ | P0 | D89: intersections and parallels; D188 adds **tangent** snapping: `snap_data` publishes the drafting circles' centres and radii and the snapper returns the tangent points from the previous point (closest within tolerance). Wall-face snapping is the dimensions' option (Slice 15) |
-| Work planes (custom drawing planes) | AC RV VW SU | ✅ | P0 | D219: free work plane at a user height, plan rotation and an arbitrary tilt (0–85°) and bearing (0–360°) in the `work_plane` project setting; the viewport intersects the view ray with the tilted plane for drawing/snapping and the preview follows the plane's elevation. View > *Free work plane...* (height), *Work plane rotation...* (plan angle), *Work plane tilt...* (tilt/bearing, *Level* reset) and *Use level work plane*. D98 construction grid (spacing, angle, origin, grid snap) remains |
+| Work planes (custom drawing planes) | AC RV VW SU | 🟡 | P0 | D219: free work plane at a user height, plan rotation and a tilt (0–85°)/bearing (0–360°); the viewport intersects the view ray with that plane for the cursor and the preview follows its elevation. **The created element still goes on the active level**: the click carries only x/y, and `create_wall`/slab/roof take the storey. W16 first slice adds level and horizontal-face sketches through worksheets (D262); tilted/vertical faces, named planes, constraints and pick lines/faces remain |
+| Sketch on a level or horizontal face | AC RV VW | ✅ | P1 | D262 (W16 first slice): *Model › New sketch...* creates a worksheet at the chosen height or on a picked horizontal face; every 2D tool works there. *Model › Convert sketch...* turns lines/polylines into joined walls, arcs into curved walls, and closed polylines/rectangles/circles/fills into a slab or a flat roof, in one undo step. Tilted/vertical faces, constraints and pick lines remain |
 | Tool presets / favourites (saved tool settings) | AC VW | ✅ | new | D97: the Favourites button in the tool strip, kept in the project |
 
 ## 6. Building elements
@@ -290,6 +295,9 @@ release notes, so check before relying on a single cell.
 | Tool | Has | NicBim | Pri | Notes |
 |------|-----|--------|-----|-------|
 | Element schedules (doors, windows, walls), editable | all | ✅ | P1 | D77: built-in and custom schemes, rows select elements, Name/Mark/property cells edit the model (one undo step) |
+| Schedule filters | AC RV VW | ✅ | P1 | D261 (W5.1): flat AND/OR rules over any field (attributes, info, quantities, properties, formulas), including fields that are not columns; thresholds use the schedule's unit; saved in the scheme |
+| Schedule sorting and grouping | AC RV VW | ✅ | P1 | D261 (W5.2): ordered sort keys, group headers and footers, subtotals, grand totals; merged rows keep their group |
+| Conditional formatting | RV VW | ✅ | P1 | D261 (W5.3): per-field rules with fill, text colour and bold; shown in the dialog, sheet SVG, PDF and XLSX (CSV has no styles) |
 | Room / area schedules | all | ✅ | P1 | D77: the Rooms schedule (every IfcSpace) |
 | Material take-off, quantities (area, volume, length) | all | ✅ | P1 | D77: length, height, areas (net/gross side, openings), volume, count from Qto_ sets, parameters or shape; merge identical items + totals. D96 adds the *Building materials* take-off: one row per material layer (material, thickness, area, volume, count), tested by `tests/python/test_materials.py::test_material_takeoff_schedule` |
 | Schedule on a sheet | all | ✅ | new | D112: Sheets › Place schedule... (scheme, width, merge; vector table in PDF/SVG) |

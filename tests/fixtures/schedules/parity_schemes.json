@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "note": "Baseline schedule schemes for the Revit parity corpus. These use only the keys that existed before W5.1-W5.3; later tasks add filtered, sorted and formatted schemes.",
+  "schemes": [
+    {
+      "id": "doors-by-level",
+      "name": "Doors by level",
+      "classes": ["IfcDoor"],
+      "fields": [
+        {"source": "attribute", "name": "Tag"},
+        {"source": "attribute", "name": "Name"},
+        {"source": "info", "name": "type"},
+        {"source": "info", "name": "level"},
+        {"source": "quantity", "name": "width"},
+        {"source": "quantity", "name": "height"},
+        {"source": "quantity", "name": "area"},
+        {"source": "property", "pset": "Pset_DoorCommon", "name": "FireRating"},
+        {"source": "property", "pset": "Pset_DoorCommon", "name": "IsExternal"}
+      ]
+    },
+    {
+      "id": "walls-face-areas",
+      "name": "Walls face areas",
+      "classes": ["IfcWall"],
+      "fields": [
+        {"source": "attribute", "name": "Name"},
+        {"source": "info", "name": "type"},
+        {"source": "info", "name": "level"},
+        {"source": "quantity", "name": "length"},
+        {"source": "quantity", "name": "height"},
+        {"source": "quantity", "name": "thickness"},
+        {"source": "quantity", "name": "inside_face_length"},
+        {"source": "quantity", "name": "outside_face_length"},
+        {"source": "quantity", "name": "gross_side_area"},
+        {"source": "quantity", "name": "opening_area"},
+        {"source": "quantity", "name": "net_side_area"},
+        {"source": "quantity", "name": "volume"},
+        {"source": "property", "pset": "Pset_WallCommon", "name": "IsExternal"},
+        {"source": "property", "pset": "Pset_WallCommon", "name": "LoadBearing"}
+      ]
+    },
+    {
+      "id": "rooms",
+      "name": "Rooms",
+      "classes": ["IfcSpace"],
+      "fields": [
+        {"source": "attribute", "name": "Name"},
+        {"source": "attribute", "name": "LongName"},
+        {"source": "info", "name": "level"},
+        {"source": "quantity", "name": "area"},
+        {"source": "quantity", "name": "perimeter"},
+        {"source": "quantity", "name": "height"},
+        {"source": "quantity", "name": "volume"}
+      ]
+    },
+    {
+      "id": "materials",
+      "name": "Building materials",
+      "takeoff": true,
+      "classes": ["IfcWall", "IfcSlab", "IfcRoof", "IfcColumn", "IfcBeam", "IfcCovering"],
+      "fields": [
+        {"source": "info", "name": "material"},
+        {"source": "info", "name": "type"},
+        {"source": "info", "name": "level"},
+        {"source": "quantity", "name": "thickness"},
+        {"source": "quantity", "name": "area"},
+        {"source": "quantity", "name": "volume"},
+        {"source": "quantity", "name": "count"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,235 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Releases — NicBim</title>
+  <meta name="description" content="NicBim release status, planned artifacts and signing. No packaged release yet; the source build is the supported path today.">
+  <meta name="theme-color" content="#12232b">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://nicbim.com/releases.html">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <noscript>
+    <style>
+      @media (max-width: 820px) {
+        .site-nav { position: static; display: flex; flex-direction: row; flex-wrap: wrap; padding: 0; border: 0; background: transparent; box-shadow: none; }
+        .nav-toggle { display: none; }
+        .header-inner { flex-wrap: wrap; padding: 12px 0; }
+      }
+    </style>
+  </noscript>
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NicBim">
+  <meta property="og:title" content="Releases — NicBim">
+  <meta property="og:description" content="No packaged release yet. The source build is the supported path today.">
+  <meta property="og:url" content="https://nicbim.com/releases.html">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="NicBim home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="currentColor"/>
+          <path d="M9 22V10h3.2l7.6 8.1V10H23v12h-3.1L12.2 14v8H9Z" fill="#fbf8f1"/>
+          <circle cx="25" cy="7" r="3" fill="#d65a38"/>
+        </svg>
+        <span class="brand-word">NicBim</span>
+      </a>
+
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span class="sr-only">Menu</span>
+      </button>
+
+      <nav class="site-nav" id="site-nav" data-nav aria-label="Main navigation">
+        <a href="/#features">Features</a>
+        <a href="/#git">Git</a>
+        <a href="/download.html">Download</a>
+        <a href="/blog/">Blog</a>
+        <a class="nav-github" href="https://github.com/Spiculo/nicbim">
+          GitHub
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 9 9 3M4 3h5v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="eyebrow"><span class="dot"></span>Releases</p>
+        <h1>Release <em>notes.</em></h1>
+        <p class="lede">NicBim is pre-1.0. There is no packaged release yet. The source build is the supported path today.</p>
+
+        <div class="callout">
+          <span class="callout-icon" aria-hidden="true">!</span>
+          <p><strong>No tagged build yet.</strong> The first release will be published on this page and on <a href="https://github.com/Spiculo/nicbim/releases">GitHub Releases</a>. Until then, build from source.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>Channels</p>
+            <h2>Three ways <em>in.</em></h2>
+          </div>
+          <p class="section-lede">Only the source channel works today. The packaged channels are planned, not published.</p>
+        </div>
+
+        <div class="workflow-grid">
+          <article class="workflow-card">
+            <div class="big">01</div>
+            <h3>Source</h3>
+            <p>Available now. Clone the repository and build with pixi. This is the supported path for testing and development.</p>
+          </article>
+          <article class="workflow-card">
+            <div class="big">02</div>
+            <h3>Preview</h3>
+            <p>Planned. Portable builds for early testers. Unsigned, with a clear warning and checksums.</p>
+          </article>
+          <article class="workflow-card">
+            <div class="big">03</div>
+            <h3>Stable</h3>
+            <p>Future. Signed and notarized installers, a stable file format, and migration notes between versions.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>Artifacts</p>
+            <h2>What a release will <em>contain.</em></h2>
+          </div>
+          <p class="section-lede">This is the target packaging set. It is not available yet.</p>
+        </div>
+
+        <div class="table-wrap">
+          <table class="release-table">
+            <thead>
+              <tr>
+                <th>Platform</th>
+                <th>Artifact</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Windows x64</td>
+                <td>Portable <code>.zip</code> with the app, Python sources and runtime</td>
+                <td>Buildable from source. A tagged CI build produces a zip, but no release is published.</td>
+              </tr>
+              <tr>
+                <td>macOS Apple Silicon</td>
+                <td>Portable folder or <code>.dmg</code></td>
+                <td>Planned. Needs signing and notarization before a normal download.</td>
+              </tr>
+              <tr>
+                <td>Linux x64</td>
+                <td>Portable folder or <code>.tar.gz</code></td>
+                <td>Planned. Build from source today.</td>
+              </tr>
+              <tr>
+                <td>All platforms</td>
+                <td><code>SHA256SUMS</code> and a signing status note</td>
+                <td>Planned. Every published artifact will have a checksum.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="page-section">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow"><span class="dot"></span>Process</p>
+            <h2>How a release is <em>cut.</em></h2>
+          </div>
+          <p class="section-lede">The release process is not final. The current CI builds and tests the app on Windows, Linux and macOS; a tag can produce a Windows portable zip.</p>
+        </div>
+
+        <div class="principles">
+          <div class="principle">
+            <strong>Tag</strong>
+            <span>A release starts from a Git tag on the NicBim repository.</span>
+          </div>
+          <div class="principle">
+            <strong>Test</strong>
+            <span>The full suite runs on Windows, Linux and macOS before artifacts are published.</span>
+          </div>
+          <div class="principle">
+            <strong>Package</strong>
+            <span>The portable app, Python sources and runtime are packed into one folder or archive.</span>
+          </div>
+          <div class="principle">
+            <strong>Publish</strong>
+            <span>Artifacts, checksums and notes go to GitHub Releases and this page.</span>
+          </div>
+        </div>
+
+        <p class="section-lede section-note">Until the process is finished, use the <a href="/download.html">download page</a> to build from source.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/" aria-label="NicBim home">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="currentColor"/>
+            <path d="M9 22V10h3.2l7.6 8.1V10H23v12h-3.1L12.2 14v8H9Z" fill="#12232b"/>
+            <circle cx="25" cy="7" r="3" fill="#d65a38"/>
+          </svg>
+          <span class="brand-word">NicBim</span>
+        </a>
+        <p>Open-source native BIM for architects. Model in IFC. Keep the history in Git.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <a href="/#features">Features</a>
+        <a href="/#git">Git workflow</a>
+        <a href="/download.html">Download</a>
+      </div>
+
+      <div class="footer-col">
+        <h3>Learn</h3>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/Spiculo/nicbim/tree/main/docs">Documentation</a>
+        <a href="/releases.html">Releases</a>
+      </div>
+
+      <div class="footer-col">
+        <h3>Community</h3>
+        <a href="https://github.com/Spiculo/nicbim">GitHub</a>
+        <a href="https://github.com/Spiculo/nicgit">NicGit</a>
+        <a href="https://github.com/Spiculo/nicbim/blob/main/LICENSE">License</a>
+      </div>
+    </div>
+
+    <div class="wrap footer-bottom">
+      <span>© <span data-year></span> NicBim</span>
+      <span>Built with IFC · GPL-3.0-or-later · Pre-1.0</span>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>

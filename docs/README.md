@@ -32,6 +32,8 @@ These documents guide development. They come from the original spec (`../doc.md`
 | 21 | [Final Gap Checklist](21-gap-checklist.md) | Every doc-14 item as done, deferred or blocked, with the owner-provided blockers |
 | 22 | [Moonshot Roadmap](22-moonshot-roadmap.md) | Proposed: towers, human flow, habitable systems, the agent as a design partner and NicGit as the forge (H1–H4) |
 | 23 | [Live Collaboration](23-live-collab.md) | The first live-editing slice: ordered relay, session protocol, replay, checkpoints, client rules and P2P phases |
+| 24 | [Revit Parity Gaps](24-revit-parity-gaps.md) | An honest comparison with Revit: missing core features, shallow features, and a recommended sequence |
+| 25 | [Revit Gap Closure Programme](25-revit-gap-closure-programme.md) | The plan to close every gap: waves, workstreams, decision gates, acceptance tests and programme size |
 | — | [Decision Log](decisions.md) | Every architectural decision and its status |
 | — | [Open Questions](open-questions.md) | What is still undecided |
 | — | [Glossary](glossary.md) | BIM / IFC / VCS terms |

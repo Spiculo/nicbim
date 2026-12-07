@@ -148,6 +148,9 @@ from D100 to D251 are listed in [decisions.md](decisions.md). What is left:
    and remote sessions listed in [18 §6](18-agent-tools-and-sessions.md#6-pending-integrations) remain.
 3. **IFC4X3**: ✅ built (D241, the section above); infrastructure authoring is not planned.
 4. **Scale to 1M objects** ([08](08-future.md#scale-1m-objects)); `pixi run bench-100k` stays the release gate.
+5. **Revit gap programme**: the wave plan, decision gates and acceptance tests to close the gaps in
+   [24](24-revit-parity-gaps.md) is [25](25-revit-gap-closure-programme.md). It starts with four decisions
+   (RVT exchange, worksharing security, family solver, rebar reuse) and the parity corpus.
 
 ## Then
 The long-range plan is [22](22-moonshot-roadmap.md); collaboration is in [08-future.md](08-future.md). Git remote push/pull is in, in the CLI and the Versions menu (D107), and a divergent pull merges through the record engine (D128). The first live slice is in development: an ordered development relay and protocol v0 ([23](23-live-collab.md), D260). Sync servers, direct P2P and federation are later steps.

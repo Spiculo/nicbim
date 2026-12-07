@@ -1,0 +1,144 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blog — NicBim</title>
+  <meta name="description" content="Notes from the build: design decisions, release notes and what it takes to give a building a real history.">
+  <meta name="theme-color" content="#12232b">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://nicbim.com/blog/">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <link rel="alternate" type="application/rss+xml" title="NicBim blog" href="/blog/feed.xml">
+  <noscript>
+    <style>
+      @media (max-width: 820px) {
+        .site-nav { position: static; display: flex; flex-direction: row; flex-wrap: wrap; padding: 0; border: 0; background: transparent; box-shadow: none; }
+        .nav-toggle { display: none; }
+        .header-inner { flex-wrap: wrap; padding: 12px 0; }
+      }
+    </style>
+  </noscript>
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NicBim">
+  <meta property="og:title" content="Blog — NicBim">
+  <meta property="og:description" content="Notes from the build: design decisions, release notes and what it takes to give a building a real history.">
+  <meta property="og:url" content="https://nicbim.com/blog/">
+  <meta name="twitter:card" content="summary">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="NicBim home">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="currentColor"/>
+          <path d="M9 22V10h3.2l7.6 8.1V10H23v12h-3.1L12.2 14v8H9Z" fill="#fbf8f1"/>
+          <circle cx="25" cy="7" r="3" fill="#d65a38"/>
+        </svg>
+        <span class="brand-word">NicBim</span>
+      </a>
+
+      <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="site-nav">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span class="sr-only">Menu</span>
+      </button>
+
+      <nav class="site-nav" id="site-nav" data-nav aria-label="Main navigation">
+        <a href="/#features">Features</a>
+        <a href="/#git">Git</a>
+        <a href="/download.html">Download</a>
+        <a href="/blog/" aria-current="page">Blog</a>
+        <a class="nav-github" href="https://github.com/Spiculo/nicbim">
+          GitHub
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 9 9 3M4 3h5v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="wrap">
+        <p class="eyebrow"><span class="dot"></span>Blog</p>
+        <h1>Notes from the <em>build.</em></h1>
+        <p class="lede">Design decisions, release notes, and what it takes to give a building a real history.</p>
+      </div>
+    </section>
+
+    <section class="page-section page-section--tight">
+      <div class="wrap">
+        <div class="post-list">
+          <a class="post-card" href="/blog/design-options-are-branches.html">
+            <span class="post-date">2026-12-04</span>
+            <div>
+              <h2>Design options should be branches</h2>
+              <p>A copy is easy to make and hard to combine. Why NicBim treats a design option as a real branch, and what that changes for review.</p>
+            </div>
+            <span class="post-arrow" aria-hidden="true">↗</span>
+          </a>
+        </div>
+
+        <a class="feed-link" href="/blog/feed.xml">
+          RSS feed
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+            <path d="M3 9 9 3M4 3h5v5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="/" aria-label="NicBim home">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect width="32" height="32" rx="8" fill="currentColor"/>
+            <path d="M9 22V10h3.2l7.6 8.1V10H23v12h-3.1L12.2 14v8H9Z" fill="#12232b"/>
+            <circle cx="25" cy="7" r="3" fill="#d65a38"/>
+          </svg>
+          <span class="brand-word">NicBim</span>
+        </a>
+        <p>Open-source native BIM for architects. Model in IFC. Keep the history in Git.</p>
+      </div>
+
+      <div class="footer-col">
+        <h3>Product</h3>
+        <a href="/#features">Features</a>
+        <a href="/#git">Git workflow</a>
+        <a href="/download.html">Download</a>
+      </div>
+
+      <div class="footer-col">
+        <h3>Learn</h3>
+        <a href="/blog/">Blog</a>
+        <a href="https://github.com/Spiculo/nicbim/tree/main/docs">Documentation</a>
+        <a href="/releases.html">Releases</a>
+      </div>
+
+      <div class="footer-col">
+        <h3>Community</h3>
+        <a href="https://github.com/Spiculo/nicbim">GitHub</a>
+        <a href="https://github.com/Spiculo/nicgit">NicGit</a>
+        <a href="https://github.com/Spiculo/nicbim/blob/main/LICENSE">License</a>
+      </div>
+    </div>
+
+    <div class="wrap footer-bottom">
+      <span>© <span data-year></span> NicBim</span>
+      <span>Built with IFC · GPL-3.0-or-later · Pre-1.0</span>
+    </div>
+  </footer>
+
+  <script src="/assets/site.js" defer></script>
+</body>
+</html>
