@@ -102,6 +102,7 @@ def test_runtime_sends_a_local_step_applies_a_remote_one_and_checkpoints(live_se
             time.sleep(0.05)
         assert edit and edit["ok"], result
         assert B._model.by_guid(wall).Name == "Remote wall"
+        assert json.loads(B.live_collab_status())["last_apply"] == "in_place"
 
         checkpoint = json.loads(B.live_collab_checkpoint("live/runtime", "Runtime wall"))
         assert checkpoint["ok"], checkpoint
@@ -233,6 +234,7 @@ def test_manual_mode_holds_both_directions_and_locks(live_server, app_project):
         assert edit and edit["ok"], pending
         assert not pending.get("ui", {}).get("reload"), "a manual pull must not reload the IFC"
         assert B._model.by_guid(wall).Name == "Manual remote"
+        assert json.loads(B.live_collab_status())["last_apply"] == "in_place"
 
         peer.send_lock([wall], True)
         deadline = time.time() + 5

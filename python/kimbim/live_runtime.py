@@ -49,6 +49,8 @@ class Runtime:
     pending_reload: str = ""
     pending_edit: dict | None = None
     last_live_ui: str = ""
+    last_apply: str = ""
+    last_apply_error: str = ""
     presence_selection: tuple = ()
     last_presence: tuple = ()
     presence: dict[str, dict] = field(default_factory=dict)
@@ -253,6 +255,8 @@ def _status() -> dict:
         "local_locks": sorted(r.local_locks),
         "locks": {peer: sorted(held) for peer, held in r.locks.items() if peer != r.peer and held},
         "last_seq": r.connection.session.last_seq,
+        "last_apply": r.last_apply,
+        "last_apply_error": r.last_apply_error,
         "checkpoint": r.checkpoint,
         "conflicts": conflicts,
         "presence": {peer: data for peer, data in r.presence.items() if peer != r.peer},
@@ -402,10 +406,13 @@ def pending() -> dict:
             if applied.get("ok"):
                 r.project.records = dict(r.connection.session.records)
                 r.records = r.project.records
+                r.last_apply, r.last_apply_error = "in_place", ""
                 V._forget_working()
                 r.last_seen_state = r.last_sent_state = B._current_id()
                 return _with_live(r, {**_status(), "ui": {"live_edit": applied}})
-            if not applied.get("needs_reload"):
+            if applied.get("needs_reload"):
+                r.last_apply, r.last_apply_error = "reload", str(applied.get("error") or "")
+            else:
                 return {**_status(), "error": str(applied.get("error") or "cannot apply the remote changes")}
         try:
             r.project.records = dict(r.connection.session.records)
@@ -416,7 +423,8 @@ def pending() -> dict:
             return {**_status(), "error": f"cannot apply the remote changes: {exc}"}
         r.records = r.project.records
         V._forget_working()
-        return {**_status(), "ui": {"reload": str(path), "live": True}}
+        r.last_apply = "reload"
+        return _with_live(r, {**_status(), "ui": {"reload": str(path), "live": True}})
 
     return _with_live(r, _status())
 
@@ -495,12 +503,14 @@ def pull() -> dict:
             r.records = r.project.records
             V._forget_working()
             r.pending_edit = applied
+            r.last_apply, r.last_apply_error = "in_place", ""
             r.last_seen_state = r.last_sent_state = B._current_id()
             return _status()
         if not applied.get("needs_reload"):
             r.project.records = previous
             r.pending_in = remote + r.pending_in
             return _fail(str(applied.get("error") or "cannot apply the remote changes"))
+        r.last_apply, r.last_apply_error = "reload", str(applied.get("error") or "")
     try:
         path = V._working()
         r.project.write_ifc(path)
@@ -511,6 +521,7 @@ def pull() -> dict:
         return _fail(f"cannot write the pulled changes: {exc}")
     r.records = r.project.records
     r.pending_reload = str(path)
+    r.last_apply = "reload"
     r.last_sent_state = B._current_id()
     return _status()
 
@@ -526,6 +537,7 @@ def reloaded() -> dict:
     _runtime.last_sent_state = _runtime.last_seen_state
     _runtime.stable_since = time.monotonic()
     _runtime.records = _runtime.project.records
+    _runtime.last_apply = "reload"
     return _status()
 
 
