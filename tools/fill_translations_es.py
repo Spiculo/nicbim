@@ -2332,6 +2332,13 @@ ES = {
     '%1 (%2)': '%1 (%2)',
     'Conflicts: %1%2': 'Conflictos: %1%2',
     'Error: %1': 'Error: %1',
+    'The live session is stopped.': 'La sesión en vivo está detenida.',
+    'Stop your side of the live session?': '¿Detener tu lado de la sesión en vivo?',
+    'If the other person is still connected, the session stays open for them.':
+        'Si la otra persona sigue conectada, la sesión continúa para ella.',
+    'Your unpushed changes stay in this model but are not sent.':
+        'Tus cambios sin subir permanecen en este modelo pero no se envían.',
+    '%1 remote change(s) have not been pulled.': 'No se han traído %1 cambio(s) remoto(s).',
 }
 
 # Words that mean something else in another context ("Back" is the view cube's "Posterior"): by

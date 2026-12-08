@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import queue
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -81,6 +82,7 @@ class LiveConnection:
         self._started = threading.Event()
         self._stop = threading.Event()
         self._error: Exception | None = None
+        self._ws = None
         self._thread = threading.Thread(target=self._run, name="kimbim-live-client", daemon=True)
 
     # ------------------------------------------------------------ lifecycle
@@ -95,11 +97,24 @@ class LiveConnection:
         return self
 
     def close(self, timeout: float = 3.0) -> None:
+        """Stop the socket thread and close the TCP connection.
+
+        The thread's recv timeout is not always honoured by the sync client (seen on macOS): joining
+        alone can leave an ESTABLISHED socket, so the relay keeps a ghost peer and the other side's
+        Stop never reaches it. Shutting the socket down from this thread unblocks recv and sends the
+        FIN the relay needs, whatever the thread is doing.
+        """
         self._stop.set()
+        ws = self._ws
+        if ws is not None:
+            sock = getattr(ws, "socket", None)
+            if sock is not None:
+                try:
+                    sock.shutdown(socket.SHUT_RDWR)
+                except OSError:  # already closed
+                    pass
         if self._thread.is_alive():
             self._thread.join(timeout)
-            if self._thread.is_alive():
-                return
 
     @property
     def connected(self) -> bool:
@@ -114,6 +129,7 @@ class LiveConnection:
     def _run(self) -> None:
         try:
             with connect(self.url, open_timeout=10, close_timeout=2, max_size=1 << 20) as ws:
+                self._ws = ws
                 ws.send(json.dumps(self.session.hello(self.token)))
                 welcome = self._recv(ws, 10)
                 self._emit(self.session.join(welcome))
@@ -133,6 +149,7 @@ class LiveConnection:
         except Exception as exc:  # noqa: BLE001  (the thread reports every failure to start/error)
             self._error = exc
         finally:
+            self._ws = None
             self._started.set()
 
     @staticmethod

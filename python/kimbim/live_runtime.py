@@ -469,4 +469,4 @@ def checkpoint(branch: str, message: str) -> dict:
         return _fail(f"{type(exc).__name__}: {exc}")
     _runtime.connection.send_checkpoint(commit)
     _runtime.checkpoint = {"commit": commit, "seq": _runtime.connection.session.last_seq}
-    return {"ok": True, **(_runtime.checkpoint or {})}
+    return {"ok": True, "mode": _runtime.mode, **(_runtime.checkpoint or {})}

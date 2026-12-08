@@ -18,6 +18,8 @@ QString liveStatusText(const QJsonObject& r)
     if (!r.value("ok").toBool()) {
         return r.value("error").toString(QStringLiteral("the live session reported an error"));
     }
+    if (r.contains("active") && !r.value("active").toBool())
+        return QObject::tr("The live session is stopped.");
     QStringList lines;
     const QString mode = r.value("mode").toString(QStringLiteral("auto"));
     lines << (mode == QLatin1String("manual") ? QObject::tr("Mode: Manual (push/pull, locked objects)")
@@ -53,6 +55,8 @@ QString liveStatusText(const QJsonObject& r)
     if (r.contains("checkpoint") && r.value("checkpoint").isObject()) {
         const QJsonObject checkpoint = r.value("checkpoint").toObject();
         lines << QObject::tr("Checkpoint: %1").arg(checkpoint.value("commit").toString());
+    } else if (!r.value("commit").toString().isEmpty()) {
+        lines << QObject::tr("Checkpoint: %1").arg(r.value("commit").toString());
     }
     const QJsonArray conflicts = r.value("conflicts").toArray();
     if (!conflicts.isEmpty()) {
@@ -149,6 +153,21 @@ void MainWindow::liveCheckpointDialog()
 
 void MainWindow::stopLiveSession()
 {
+    const QJsonObject status = bridge("live_collab_status");
+    if (!status.value("ok").toBool() || !status.value("active").toBool()) {
+        showLive(this, status);
+        return;
+    }
+    QString text = tr("Stop your side of the live session?");
+    text += QStringLiteral("\n\n") + tr("If the other person is still connected, the session stays open for them.");
+    if (status.value("pending_out").toBool())
+        text += QStringLiteral("\n\n") + tr("Your unpushed changes stay in this model but are not sent.");
+    const int pendingIn = status.value("pending_in").toInt();
+    if (pendingIn > 0)
+        text += QStringLiteral("\n\n") + tr("%1 remote change(s) have not been pulled.").arg(pendingIn);
+    if (QMessageBox::question(this, tr("Stop live session"), text,
+                              QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+        return;
     showLive(this, bridge("live_collab_stop"));
 }
 
