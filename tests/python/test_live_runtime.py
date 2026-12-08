@@ -30,7 +30,20 @@ def changed_wall(record: bytes, name: str) -> bytes:
 def test_live_tools_are_in_the_catalogue():
     from kimbim.agent import catalogue
 
-    assert {"live.start", "live.join", "live.status", "live.stop", "live.checkpoint"} <= set(catalogue.TOOLS)
+    assert {"live.start", "live.join", "live.status", "live.push", "live.pull", "live.stop",
+            "live.checkpoint"} <= set(catalogue.TOOLS)
+
+
+def test_a_dirty_but_unchanged_working_copy_does_not_stop_a_session(monkeypatch):
+    monkeypatch.setattr(live_runtime.V, "_unversioned", lambda: True)
+    monkeypatch.setattr(live_runtime.V, "save_version",
+                        lambda message: json.dumps({"ok": False, "error": "nothing changed since the last version"}))
+    live_runtime._save_before_live()
+
+    monkeypatch.setattr(live_runtime.V, "save_version",
+                        lambda message: json.dumps({"ok": False, "error": "the store is locked"}))
+    with pytest.raises(live_runtime.LiveRuntimeError, match="locked"):
+        live_runtime._save_before_live()
 
 
 @pytest.fixture()

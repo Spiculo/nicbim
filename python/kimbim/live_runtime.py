@@ -101,10 +101,14 @@ def _project_id() -> str:
 
 
 def _save_before_live() -> None:
-    if V._unversioned():
-        result = json.loads(V.save_version("Before live session"))
-        if not result.get("ok"):
-            raise LiveRuntimeError(str(result.get("error") or "the current work could not be saved"))
+    if not V._unversioned():
+        return
+    result = json.loads(V.save_version("Before live session"))
+    # The app can be dirty with content identical to the last version (an edit undone, or a name
+    # restored): saving says "nothing changed", which must not stop a session. `save_version`
+    # clears the saved marker before returning that error, so the working copy is clean after it.
+    if not result.get("ok") and result.get("error") != "nothing changed since the last version":
+        raise LiveRuntimeError(str(result.get("error") or "the current work could not be saved"))
 
 
 def _base() -> tuple[str, str, str]:
