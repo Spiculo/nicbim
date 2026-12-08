@@ -47,6 +47,10 @@ class Runtime:
     locks: dict[str, set[str]] = field(default_factory=dict)
     pending_out: bool = False
     pending_reload: str = ""
+    pending_edit: dict | None = None
+    last_live_ui: str = ""
+    presence_selection: tuple = ()
+    last_presence: tuple = ()
     presence: dict[str, dict] = field(default_factory=dict)
     checkpoint: dict | None = None
     conflicts: list[dict] = field(default_factory=list)
@@ -204,6 +208,18 @@ def stop() -> dict:
     return {"ok": True, "active": False}
 
 
+def presence(selection_json: str) -> dict:
+    """The window's selection, sent to the peers when it changes."""
+    if _runtime is None or not _runtime.active:
+        return {"ok": True, "active": False}
+    try:
+        selection = tuple(json.loads(selection_json or "[]"))
+    except ValueError:
+        selection = ()
+    _runtime.presence_selection = selection
+    return {"ok": True, "active": True}
+
+
 def status() -> dict:
     return _status()
 
@@ -244,6 +260,24 @@ def _status() -> dict:
     }
 
 
+def _live_ui(r: Runtime) -> dict:
+    """The peer, selection and lock state the window draws."""
+    peers = [peer for peer in r.connection.session.peers if peer != r.peer]
+    selection = {peer: list((r.presence.get(peer) or {}).get("selection") or []) for peer in peers}
+    locks = {peer: sorted(held) for peer, held in r.locks.items() if peer != r.peer and held}
+    return {"peers": peers, "selection": selection, "locks": locks}
+
+
+def _with_live(r: Runtime, result: dict) -> dict:
+    """Attach `ui.live_peers` when the peer/lock state changed (not on every 150 ms poll)."""
+    live = _live_ui(r)
+    encoded = json.dumps(live, sort_keys=True)
+    if encoded != r.last_live_ui:
+        r.last_live_ui = encoded
+        result.setdefault("ui", {})["live_peers"] = live
+    return result
+
+
 def pending() -> dict:
     """Called on the app thread. Returns a status and, when the ordered state changed, `ui.reload`."""
     if _runtime is None or not _runtime.active:
@@ -281,9 +315,21 @@ def pending() -> dict:
         elif event.kind == "duplicate":
             continue
 
+    selection = tuple(r.presence_selection)
+    if selection != r.last_presence:
+        try:
+            r.connection.send_presence(selection=selection)
+        except Exception:  # noqa: BLE001  (a closing socket must not stop the session)
+            pass
+        r.last_presence = selection
+
+    if r.pending_edit:
+        edit, r.pending_edit = r.pending_edit, None
+        return _with_live(r, {**_status(), "ui": {"live_edit": edit}})
+
     if r.pending_reload:
         path, r.pending_reload = r.pending_reload, ""
-        return {**_status(), "ui": {"reload": path, "live": True}}
+        return _with_live(r, {**_status(), "ui": {"reload": path, "live": True}})
 
     now = time.monotonic()
     state = B._current_id() if B._model is not None else r.last_seen_state
@@ -317,7 +363,7 @@ def pending() -> dict:
                     except Exception:  # noqa: BLE001  (a closing socket releases them with the peer)
                         pass
                     r.local_locks.clear()
-        return _status()
+        return _with_live(r, _status())
 
     # A remote operation must never be applied before an unsent local edit reaches the ordered state.
     # Waiting for the full debounce here can let a remote op (and its reload) overtake a fresh local
@@ -340,16 +386,27 @@ def pending() -> dict:
             r.project.records = current
         r.last_sent_state = state
 
-    # The session mirror is the ordered truth. Materialise it when it differs from the app's records,
-    # including when our own operation echo corrected a concurrent edit to the same record.
+    # The session mirror is the ordered truth. Apply the rooted-record changes to the open model in
+    # place (no reload); fall back to the IFC reload for shared nodes or unsupported structures.
     if state == r.last_sent_state and r.connection.session.records != r.project.records:
         try:
             agent = json.loads(B.agent_live_status())
             if isinstance(agent, dict) and agent.get("pending"):
-                return _status()  # an agent write is queued; let it land before a reload
+                return _status()  # an agent write is queued; let it land before applying
         except Exception:  # noqa: BLE001  (the agent host may not exist)
             pass
         previous = r.project.records
+        changes = live.build_delta(previous, r.connection.session.records).get("changes") or []
+        if changes:
+            applied = json.loads(B.live_apply(json.dumps(changes)))
+            if applied.get("ok"):
+                r.project.records = dict(r.connection.session.records)
+                r.records = r.project.records
+                V._forget_working()
+                r.last_seen_state = r.last_sent_state = B._current_id()
+                return _with_live(r, {**_status(), "ui": {"live_edit": applied}})
+            if not applied.get("needs_reload"):
+                return {**_status(), "error": str(applied.get("error") or "cannot apply the remote changes")}
         try:
             r.project.records = dict(r.connection.session.records)
             path = V._working()
@@ -361,7 +418,7 @@ def pending() -> dict:
         V._forget_working()
         return {**_status(), "ui": {"reload": str(path), "live": True}}
 
-    return _status()
+    return _with_live(r, _status())
 
 
 def push() -> dict:
@@ -423,19 +480,36 @@ def pull() -> dict:
         return _status()
     remote = r.pending_in
     r.pending_in = []
+    previous = r.project.records
     for index, op in enumerate(remote):
         try:
             r.conflicts.extend(r.project.apply(op))
         except Exception as exc:  # noqa: BLE001
+            r.project.records = previous
             r.pending_in = remote[index:]
             return _fail(f"cannot apply the remote changes: {exc}")
-    r.records = r.project.records
+    changes = live.build_delta(previous, r.project.records).get("changes") or []
+    if changes:
+        applied = json.loads(B.live_apply(json.dumps(changes)))
+        if applied.get("ok"):
+            r.records = r.project.records
+            V._forget_working()
+            r.pending_edit = applied
+            r.last_seen_state = r.last_sent_state = B._current_id()
+            return _status()
+        if not applied.get("needs_reload"):
+            r.project.records = previous
+            r.pending_in = remote + r.pending_in
+            return _fail(str(applied.get("error") or "cannot apply the remote changes"))
     try:
         path = V._working()
         r.project.write_ifc(path)
         V._forget_working()
     except Exception as exc:  # noqa: BLE001
+        r.project.records = previous
+        r.pending_in = remote + r.pending_in
         return _fail(f"cannot write the pulled changes: {exc}")
+    r.records = r.project.records
     r.pending_reload = str(path)
     r.last_sent_state = B._current_id()
     return _status()
@@ -470,3 +544,4 @@ def checkpoint(branch: str, message: str) -> dict:
     _runtime.connection.send_checkpoint(commit)
     _runtime.checkpoint = {"commit": commit, "seq": _runtime.connection.session.last_seq}
     return {"ok": True, "mode": _runtime.mode, **(_runtime.checkpoint or {})}
+

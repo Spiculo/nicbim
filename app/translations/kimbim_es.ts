@@ -107,89 +107,89 @@
       <translation>Examinar...</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="22" />
+      <location filename="../src/LiveSessionTools.cpp" line="24" />
       <source>The live session is stopped.</source>
       <translation>La sesión en vivo está detenida.</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="25" />
+      <location filename="../src/LiveSessionTools.cpp" line="27" />
       <source>Mode: Manual (push/pull, locked objects)</source>
       <translation>Modo: Manual (push/pull, objetos bloqueados)</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="26" />
+      <location filename="../src/LiveSessionTools.cpp" line="28" />
       <source>Mode: Automatic</source>
       <translation>Modo: Automático</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="28" />
+      <location filename="../src/LiveSessionTools.cpp" line="30" />
       <source>Session: %1</source>
       <translation>Sesión: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="30" />
+      <location filename="../src/LiveSessionTools.cpp" line="32" />
       <source>Join token: %1</source>
       <translation>Token de unión: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="32" />
+      <location filename="../src/LiveSessionTools.cpp" line="34" />
       <source>You are: %1</source>
       <translation>Eres: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="37" />
+      <location filename="../src/LiveSessionTools.cpp" line="39" />
       <source>Peers: %1</source>
       <translation>Participantes: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="39" />
+      <location filename="../src/LiveSessionTools.cpp" line="41" />
       <source>Last sequence: %1</source>
       <translation>Última secuencia: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="41" />
+      <location filename="../src/LiveSessionTools.cpp" line="43" />
       <source>Pending: %1 to push, %2 to pull</source>
       <translation>Pendiente: %1 por subir, %2 por traer</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="42" />
+      <location filename="../src/LiveSessionTools.cpp" line="44" />
       <source>yes</source>
       <translation>sí</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="42" />
+      <location filename="../src/LiveSessionTools.cpp" line="44" />
       <source>no</source>
       <translation>no</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="53" />
+      <location filename="../src/LiveSessionTools.cpp" line="55" />
       <source>Locks: %1</source>
       <translation>Bloqueos: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="57" />
       <location filename="../src/LiveSessionTools.cpp" line="59" />
+      <location filename="../src/LiveSessionTools.cpp" line="61" />
       <source>Checkpoint: %1</source>
       <translation>Punto de control: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="66" />
+      <location filename="../src/LiveSessionTools.cpp" line="68" />
       <source>%1 (%2)</source>
       <translation>%1 (%2)</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="68" />
+      <location filename="../src/LiveSessionTools.cpp" line="70" />
       <source>Conflicts: %1%2</source>
       <translation>Conflictos: %1%2</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="72" />
+      <location filename="../src/LiveSessionTools.cpp" line="74" />
       <source>Error: %1</source>
       <translation>Error: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="79" />
       <location filename="../src/LiveSessionTools.cpp" line="81" />
+      <location filename="../src/LiveSessionTools.cpp" line="83" />
       <source>Live session</source>
       <translation>Sesión en vivo</translation>
     </message>
@@ -4495,13 +4495,13 @@ Only commits this project already knows are replaced: a commit somebody else pus
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="8678" />
-      <location filename="../src/MainWindow.cpp" line="12492" />
+      <location filename="../src/MainWindow.cpp" line="12505" />
       <source>Width (px):</source>
       <translation>Ancho (px):</translation>
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="8679" />
-      <location filename="../src/MainWindow.cpp" line="12493" />
+      <location filename="../src/MainWindow.cpp" line="12506" />
       <source>Height (px):</source>
       <translation>Alto (px):</translation>
     </message>
@@ -5014,7 +5014,7 @@ Only commits this project already knows are replaced: a commit somebody else pus
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="10011" />
-      <location filename="../src/MainWindow.cpp" line="12489" />
+      <location filename="../src/MainWindow.cpp" line="12502" />
       <source>From:</source>
       <translation>Desde:</translation>
     </message>
@@ -5218,7 +5218,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="9578" />
-      <location filename="../src/MainWindow.cpp" line="12185" />
+      <location filename="../src/MainWindow.cpp" line="12198" />
       <location filename="../src/LibraryTools.cpp" line="131" />
       <source>IFC files (*.ifc)</source>
       <translation>Archivos IFC (*.ifc)</translation>
@@ -5245,8 +5245,8 @@ Licencia: GPL-3.0 o posterior</translation>
       <translation>Preparando la vista en planta...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12659" />
-      <location filename="../src/MainWindow.cpp" line="12660" />
+      <location filename="../src/MainWindow.cpp" line="12672" />
+      <location filename="../src/MainWindow.cpp" line="12673" />
       <source>Preparing the model tree and graphics...</source>
       <translation>Preparando el árbol de modelo y los gráficos...</translation>
     </message>
@@ -5421,7 +5421,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="5525" />
-      <location filename="../src/MainWindow.cpp" line="12182" />
+      <location filename="../src/MainWindow.cpp" line="12195" />
       <source>Untitled</source>
       <translation>Sin título</translation>
     </message>
@@ -5432,7 +5432,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="2806" />
-      <location filename="../src/MainWindow.cpp" line="12209" />
+      <location filename="../src/MainWindow.cpp" line="12222" />
       <source>New project</source>
       <translation>Proyecto nuevo</translation>
     </message>
@@ -7201,37 +7201,37 @@ Licencia: GPL-3.0 o posterior</translation>
       <translation>Seleccione algo primero: la caja de sección se dibuja a su alrededor</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11725" />
+      <location filename="../src/MainWindow.cpp" line="11738" />
       <source>X min</source>
       <translation>X mín.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11727" />
+      <location filename="../src/MainWindow.cpp" line="11740" />
       <source>X max</source>
       <translation>X máx.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11729" />
+      <location filename="../src/MainWindow.cpp" line="11742" />
       <source>Y min</source>
       <translation>Y mín.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11731" />
+      <location filename="../src/MainWindow.cpp" line="11744" />
       <source>Y max</source>
       <translation>Y máx.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11733" />
+      <location filename="../src/MainWindow.cpp" line="11746" />
       <source>Z min</source>
       <translation>Z mín.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11735" />
+      <location filename="../src/MainWindow.cpp" line="11748" />
       <source>Z max</source>
       <translation>Z máx.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11738" />
+      <location filename="../src/MainWindow.cpp" line="11751" />
       <source>Section box: drag the selected face's handle; the other faces are in the Cut planes panel</source>
       <translation>Caja de sección: arrastre el tirador de la cara seleccionada; las demás caras están en el panel Planos de corte</translation>
     </message>
@@ -11396,7 +11396,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="4016" />
-      <location filename="../src/MainWindow.cpp" line="11902" />
+      <location filename="../src/MainWindow.cpp" line="11915" />
       <source>Copy</source>
       <translation>Copiar</translation>
     </message>
@@ -11965,17 +11965,17 @@ Las láminas grandes pueden tardar un minuto.</translation>
       <translation type="vanished">Nueva opción...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12028" />
+      <location filename="../src/MainWindow.cpp" line="12041" />
       <source>Initial import</source>
       <translation>Importación inicial</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12031" />
+      <location filename="../src/MainWindow.cpp" line="12044" />
       <source>Could not enable versioning</source>
       <translation>No se pudieron activar las versiones</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12035" />
+      <location filename="../src/MainWindow.cpp" line="12048" />
       <source>Versioning enabled: first version saved</source>
       <translation>Versiones activadas: primera versión guardada</translation>
     </message>
@@ -11984,7 +11984,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
       <translation type="vanished">Este modelo ya tiene versiones</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12194" />
+      <location filename="../src/MainWindow.cpp" line="12207" />
       <source>Choose an empty folder for the project</source>
       <translation>Elija una carpeta vacía para el proyecto</translation>
     </message>
@@ -13248,13 +13248,13 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
       <translation type="vanished">Guardado desde NicBim</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11959" />
-      <location filename="../src/MainWindow.cpp" line="11993" />
+      <location filename="../src/MainWindow.cpp" line="11972" />
+      <location filename="../src/MainWindow.cpp" line="12006" />
       <source>Could not save</source>
       <translation>No se pudo guardar</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11983" />
+      <location filename="../src/MainWindow.cpp" line="11996" />
       <source>Saved %1</source>
       <translation>Guardado %1</translation>
     </message>
@@ -13264,7 +13264,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
     </message>
     <message>
       <location filename="../src/MainWindow.cpp" line="6406" />
-      <location filename="../src/MainWindow.cpp" line="12585" />
+      <location filename="../src/MainWindow.cpp" line="12598" />
       <source>Unsaved changes</source>
       <translation>Cambios sin guardar</translation>
     </message>
@@ -13595,39 +13595,39 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
       <translation>Agente</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11793" />
-      <location filename="../src/MainWindow.cpp" line="11814" />
-      <location filename="../src/MainWindow.cpp" line="11840" />
+      <location filename="../src/MainWindow.cpp" line="11806" />
+      <location filename="../src/MainWindow.cpp" line="11827" />
+      <location filename="../src/MainWindow.cpp" line="11853" />
       <source>Could not accept the proposal</source>
       <translation>No se pudo aceptar la propuesta</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11818" />
+      <location filename="../src/MainWindow.cpp" line="11831" />
       <source>This proposal is already in the base option</source>
       <translation>Esta propuesta ya está en la opción base</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11848" />
+      <location filename="../src/MainWindow.cpp" line="11861" />
       <source>Accepted the agent's proposal</source>
       <translation>Propuesta del agente aceptada</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11857" />
+      <location filename="../src/MainWindow.cpp" line="11870" />
       <source>Could not reject the proposal</source>
       <translation>No se pudo rechazar la propuesta</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11864" />
+      <location filename="../src/MainWindow.cpp" line="11877" />
       <source>Rejected the agent's proposal</source>
       <translation>Propuesta del agente rechazada</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11885" />
+      <location filename="../src/MainWindow.cpp" line="11898" />
       <source>Connect an AI agent</source>
       <translation>Conectar un agente de IA</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11888" />
+      <location filename="../src/MainWindow.cpp" line="11901" />
       <source>Choose your AI client, then copy this configuration. Restart the client or reload its MCP servers afterwards.</source>
       <translation>Elija su cliente de IA y copie esta configuración. Reinicie el cliente o recargue sus servidores MCP después.</translation>
     </message>
@@ -13642,7 +13642,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
       <location filename="../src/MainWindow.cpp" line="9336" />
       <location filename="../src/MainWindow.cpp" line="9434" />
       <location filename="../src/MainWindow.cpp" line="9878" />
-      <location filename="../src/MainWindow.cpp" line="11903" />
+      <location filename="../src/MainWindow.cpp" line="11916" />
       <location filename="../src/Engineering.cpp" line="371" />
       <location filename="../src/Engineering.cpp" line="660" />
       <location filename="../src/Engineering.cpp" line="806" />
@@ -13803,101 +13803,106 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
       <translation>Seleccione al menos dos elementos: primero el destino, luego las herramientas.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11812" />
+      <location filename="../src/MainWindow.cpp" line="11591" />
+      <source>Live change applied</source>
+      <translation>Cambio en vivo aplicado</translation>
+    </message>
+    <message>
+      <location filename="../src/MainWindow.cpp" line="11825" />
       <source>Preparing the proposal...
 Large models can take a few minutes.</source>
       <translation>Preparando la propuesta...
 Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11976" />
+      <location filename="../src/MainWindow.cpp" line="11989" />
       <source>Automatic version</source>
       <translation>Versión automática</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11991" />
-      <location filename="../src/MainWindow.cpp" line="12016" />
+      <location filename="../src/MainWindow.cpp" line="12004" />
+      <location filename="../src/MainWindow.cpp" line="12029" />
       <source>Saving %1...</source>
       <translation>Guardando %1...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12008" />
+      <location filename="../src/MainWindow.cpp" line="12021" />
       <source>Save As</source>
       <translation>Guardar como</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12009" />
+      <location filename="../src/MainWindow.cpp" line="12022" />
       <source>NicBim project (*.nic);;IFC file (*.ifc)</source>
       <translation>Proyecto NicBim (*.nic);;Archivo IFC (*.ifc)</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12018" />
+      <location filename="../src/MainWindow.cpp" line="12031" />
       <source>Could not save the project folder</source>
       <translation>No se pudo guardar la carpeta del proyecto</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12029" />
+      <location filename="../src/MainWindow.cpp" line="12042" />
       <source>Saving the first version...</source>
       <translation>Guardando la primera versión...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12042" />
+      <location filename="../src/MainWindow.cpp" line="12055" />
       <source>Exporting the IFC...
 Large models can take a few minutes.</source>
       <translation>Exportando el IFC...
 Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12044" />
+      <location filename="../src/MainWindow.cpp" line="12057" />
       <source>Could not export</source>
       <translation>No se pudo exportar</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12047" />
+      <location filename="../src/MainWindow.cpp" line="12060" />
       <source>Exported %1</source>
       <translation>Exportado %1</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12066" />
+      <location filename="../src/MainWindow.cpp" line="12079" />
       <source>Dropped: %1</source>
       <translation>Se pierde: %1</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12068" />
+      <location filename="../src/MainWindow.cpp" line="12081" />
       <source>Becomes %1: %2</source>
       <translation>Pasa a %1: %2</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12071" />
-      <location filename="../src/MainWindow.cpp" line="12076" />
+      <location filename="../src/MainWindow.cpp" line="12084" />
+      <location filename="../src/MainWindow.cpp" line="12089" />
       <source>%1: %2 %3 → %4</source>
       <translation>%1: %2 %3 → %4</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12080" />
+      <location filename="../src/MainWindow.cpp" line="12093" />
       <source>Materials change: %1</source>
       <translation>Cambian los materiales: %1</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12083" />
+      <location filename="../src/MainWindow.cpp" line="12096" />
       <source>No place for %1 of %2 #%3: %4</source>
       <translation>Sin lugar para %1 de %2 #%3: %4</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12097" />
+      <location filename="../src/MainWindow.cpp" line="12110" />
       <source>Converting the model to %1...</source>
       <translation>Convirtiendo el modelo a %1...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12107" />
       <location filename="../src/MainWindow.cpp" line="12120" />
-      <location filename="../src/MainWindow.cpp" line="12143" />
-      <location filename="../src/MainWindow.cpp" line="12151" />
+      <location filename="../src/MainWindow.cpp" line="12133" />
+      <location filename="../src/MainWindow.cpp" line="12156" />
+      <location filename="../src/MainWindow.cpp" line="12164" />
       <source>Change IFC schema</source>
       <translation>Cambiar el esquema IFC</translation>
     </message>
     <message numerus="yes">
-      <location filename="../src/MainWindow.cpp" line="12108" />
+      <location filename="../src/MainWindow.cpp" line="12121" />
       <source>%1 has no place for some of this model's data: %n item(s) would be dropped or changed.</source>
       <translation>
         <numerusform>%1 no tiene lugar para algunos datos de este modelo: %n elemento se perdería o cambiaría.</numerusform>
@@ -13905,212 +13910,212 @@ Los modelos grandes pueden tardar unos minutos.</translation>
       </translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12110" />
+      <location filename="../src/MainWindow.cpp" line="12123" />
       <source>Open Details for the list. In a project the current version keeps everything.</source>
       <translation>Abra Detalles para ver la lista. En un proyecto, la versión actual lo conserva todo.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12112" />
+      <location filename="../src/MainWindow.cpp" line="12125" />
       <source>Convert anyway</source>
       <translation>Convertir de todos modos</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12132" />
+      <location filename="../src/MainWindow.cpp" line="12145" />
       <source>Converted from %1 to %2: %3 products, %4 types</source>
       <translation>Convertido de %1 a %2: %3 productos, %4 tipos</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12153" />
+      <location filename="../src/MainWindow.cpp" line="12166" />
       <source>This model is %1.</source>
       <translation>Este modelo es %1.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12158" />
+      <location filename="../src/MainWindow.cpp" line="12171" />
       <source>Convert to:</source>
       <translation>Convertir a:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12161" />
+      <location filename="../src/MainWindow.cpp" line="12174" />
       <source>The converted model is saved as a new version; later versions use the new schema. Save a version of your changes first.</source>
       <translation>El modelo convertido se guarda como una versión nueva; las versiones siguientes usan el esquema nuevo. Guarde antes una versión de sus cambios.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12163" />
+      <location filename="../src/MainWindow.cpp" line="12176" />
       <source>The converted model is written to a new file, which then opens. This file keeps its schema.</source>
       <translation>El modelo convertido se escribe en un archivo nuevo, que luego se abre. Este archivo conserva su esquema.</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12184" />
+      <location filename="../src/MainWindow.cpp" line="12197" />
       <source>Save the %1 model as</source>
       <translation>Guardar el modelo %1 como</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12211" />
+      <location filename="../src/MainWindow.cpp" line="12224" />
       <source>Start from a template:</source>
       <translation>Empezar desde una plantilla:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12216" />
+      <location filename="../src/MainWindow.cpp" line="12229" />
       <source>NicBim default</source>
       <translation>Predeterminada de NicBim</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12235" />
-      <location filename="../src/MainWindow.cpp" line="12250" />
+      <location filename="../src/MainWindow.cpp" line="12248" />
+      <location filename="../src/MainWindow.cpp" line="12263" />
       <source>Save as template</source>
       <translation>Guardar como plantilla</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12235" />
+      <location filename="../src/MainWindow.cpp" line="12248" />
       <source>A template called %1 exists. Replace it?</source>
       <translation>Ya existe una plantilla llamada %1. ¿Reemplazarla?</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12240" />
+      <location filename="../src/MainWindow.cpp" line="12253" />
       <source>Could not save the template</source>
       <translation>No se pudo guardar la plantilla</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12243" />
+      <location filename="../src/MainWindow.cpp" line="12256" />
       <source>Template %1 saved</source>
       <translation>Plantilla %1 guardada</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12251" />
+      <location filename="../src/MainWindow.cpp" line="12264" />
       <source>Template name (saved in %1):</source>
       <translation>Nombre de la plantilla (se guarda en %1):</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12263" />
+      <location filename="../src/MainWindow.cpp" line="12276" />
       <source>Project settings changed</source>
       <translation>Configuración del proyecto cambiada</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12308" />
+      <location filename="../src/MainWindow.cpp" line="12321" />
       <source>Could not recover the work</source>
       <translation>No se pudo recuperar el trabajo</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12321" />
+      <location filename="../src/MainWindow.cpp" line="12334" />
       <source>an untitled project</source>
       <translation>un proyecto sin título</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12323" />
+      <location filename="../src/MainWindow.cpp" line="12336" />
       <source>Recover unsaved work</source>
       <translation>Recuperar trabajo sin guardar</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12324" />
+      <location filename="../src/MainWindow.cpp" line="12337" />
       <source>NicBim closed unexpectedly. Recover your work on %1 from %2?</source>
       <translation>NicBim se cerró inesperadamente. ¿Recuperar tu trabajo en %1 de %2?</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12398" />
+      <location filename="../src/MainWindow.cpp" line="12411" />
       <source>Sun</source>
       <translation>Sol</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12403" />
+      <location filename="../src/MainWindow.cpp" line="12416" />
       <source>By azimuth and altitude</source>
       <translation>Por acimut y altura</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12404" />
+      <location filename="../src/MainWindow.cpp" line="12417" />
       <source>By place, date and time</source>
       <translation>Por lugar, fecha y hora</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12406" />
+      <location filename="../src/MainWindow.cpp" line="12419" />
       <source>Sun:</source>
       <translation>Sol:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12425" />
+      <location filename="../src/MainWindow.cpp" line="12438" />
       <source>Azimuth (clockwise from north):</source>
       <translation>Acimut (horario desde el norte):</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12426" />
+      <location filename="../src/MainWindow.cpp" line="12439" />
       <source>Altitude:</source>
       <translation>Altura:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12427" />
+      <location filename="../src/MainWindow.cpp" line="12440" />
       <source>Latitude:</source>
       <translation>Latitud:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12428" />
+      <location filename="../src/MainWindow.cpp" line="12441" />
       <source>Longitude:</source>
       <translation>Longitud:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12429" />
+      <location filename="../src/MainWindow.cpp" line="12442" />
       <source>Date and time:</source>
       <translation>Fecha y hora:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12430" />
+      <location filename="../src/MainWindow.cpp" line="12443" />
       <source>Hours from UTC:</source>
       <translation>Horas respecto a UTC:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12456" />
+      <location filename="../src/MainWindow.cpp" line="12469" />
       <location filename="../src/Walkthrough.cpp" line="80" />
       <source>Open a 3D view first</source>
       <translation>Abra primero una vista 3D</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12461" />
-      <location filename="../src/MainWindow.cpp" line="12516" />
+      <location filename="../src/MainWindow.cpp" line="12474" />
+      <location filename="../src/MainWindow.cpp" line="12529" />
       <source>Sun animation</source>
       <translation>Animación solar</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12474" />
+      <location filename="../src/MainWindow.cpp" line="12487" />
       <source> min</source>
       <translation> min</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12483" />
+      <location filename="../src/MainWindow.cpp" line="12496" />
       <location filename="../src/Walkthrough.cpp" line="171" />
       <source>...</source>
       <translation>...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12490" />
+      <location filename="../src/MainWindow.cpp" line="12503" />
       <source>To:</source>
       <translation>Hasta:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12491" />
+      <location filename="../src/MainWindow.cpp" line="12504" />
       <source>Every:</source>
       <translation>Cada:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12494" />
+      <location filename="../src/MainWindow.cpp" line="12507" />
       <source>Folder:</source>
       <translation>Carpeta:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12498" />
-      <location filename="../src/MainWindow.cpp" line="12508" />
+      <location filename="../src/MainWindow.cpp" line="12511" />
+      <location filename="../src/MainWindow.cpp" line="12521" />
       <source>Sun animation folder</source>
       <translation>Carpeta de la animación solar</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12520" />
+      <location filename="../src/MainWindow.cpp" line="12533" />
       <source>Rendering the sun animation...</source>
       <translation>Renderizando la animación solar...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12530" />
+      <location filename="../src/MainWindow.cpp" line="12543" />
       <source>Frame %1 of %2 (%3)</source>
       <translation>Cuadro %1 de %2 (%3)</translation>
     </message>
     <message numerus="yes">
-      <location filename="../src/MainWindow.cpp" line="12541" />
+      <location filename="../src/MainWindow.cpp" line="12554" />
       <source>%n sun frame(s) written to %1</source>
       <translation>
         <numerusform>%n fotograma solar escrito en %1</numerusform>
@@ -14118,50 +14123,50 @@ Los modelos grandes pueden tardar unos minutos.</translation>
       </translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12550" />
+      <location filename="../src/MainWindow.cpp" line="12563" />
       <source>Sun at %1° azimuth, %2° altitude</source>
       <translation>Sol a %1° de acimut y %2° de altura</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12586" />
+      <location filename="../src/MainWindow.cpp" line="12599" />
       <source>The model has unsaved changes. Save them?</source>
       <translation>El modelo tiene cambios sin guardar. ¿Guardarlos?</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12596" />
-      <location filename="../src/MainWindow.cpp" line="12600" />
+      <location filename="../src/MainWindow.cpp" line="12609" />
+      <location filename="../src/MainWindow.cpp" line="12613" />
       <source>Add property</source>
       <translation>Añadir propiedad</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12596" />
+      <location filename="../src/MainWindow.cpp" line="12609" />
       <source>Property name in %1:</source>
       <translation>Nombre de la propiedad en %1:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12600" />
+      <location filename="../src/MainWindow.cpp" line="12613" />
       <source>Value:</source>
       <translation>Valor:</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12615" />
+      <location filename="../src/MainWindow.cpp" line="12628" />
       <source>Add property set</source>
       <translation>Añadir conjunto de propiedades</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12615" />
+      <location filename="../src/MainWindow.cpp" line="12628" />
       <source>Property set (standard or custom):</source>
       <translation>Conjunto de propiedades (estándar o propio):</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12635" />
-      <location filename="../src/MainWindow.cpp" line="12636" />
+      <location filename="../src/MainWindow.cpp" line="12648" />
+      <location filename="../src/MainWindow.cpp" line="12649" />
       <source>Loading %1 (%2)...</source>
       <translation>Cargando %1 (%2)...</translation>
     </message>
     <message numerus="yes">
-      <location filename="../src/MainWindow.cpp" line="12743" />
-      <location filename="../src/MainWindow.cpp" line="12744" />
+      <location filename="../src/MainWindow.cpp" line="12756" />
+      <location filename="../src/MainWindow.cpp" line="12757" />
       <source>Loading... %n element(s)</source>
       <translation>
         <numerusform>Cargando... %n elemento</numerusform>
@@ -14169,8 +14174,8 @@ Los modelos grandes pueden tardar unos minutos.</translation>
       </translation>
     </message>
     <message numerus="yes">
-      <location filename="../src/MainWindow.cpp" line="12725" />
-      <location filename="../src/MainWindow.cpp" line="12766" />
+      <location filename="../src/MainWindow.cpp" line="12738" />
+      <location filename="../src/MainWindow.cpp" line="12779" />
       <source>%n element(s) loaded in %1 s</source>
       <translation>
         <numerusform>%n elemento cargado en %1 s</numerusform>
@@ -14178,7 +14183,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
       </translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12783" />
+      <location filename="../src/MainWindow.cpp" line="12796" />
       <source>Could not open the model</source>
       <translation>No se pudo abrir el modelo</translation>
     </message>
@@ -14375,7 +14380,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
       <translation>Comprobando...</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="12520" />
+      <location filename="../src/MainWindow.cpp" line="12533" />
       <location filename="../src/Checks.cpp" line="145" />
       <location filename="../src/Walkthrough.cpp" line="408" />
       <source>Cancel</source>
@@ -15006,7 +15011,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
       <location filename="../src/MarkupTools.cpp" line="99" />
-      <location filename="../src/LiveSessionTools.cpp" line="97" />
+      <location filename="../src/LiveSessionTools.cpp" line="136" />
       <location filename="../src/Engineering.cpp" line="513" />
       <source>Automatic</source>
       <translation>Automático</translation>
@@ -15620,99 +15625,104 @@ Los modelos grandes pueden tardar unos minutos.</translation>
       <translation>Recorrido 1</translation>
     </message>
     <message>
-      <location filename="../src/MainWindow.cpp" line="11577" />
-      <location filename="../src/MainWindow.cpp" line="11604" />
+      <location filename="../src/MainWindow.cpp" line="11578" />
+      <location filename="../src/MainWindow.cpp" line="11617" />
       <source>Live session: %1</source>
       <translation>Sesión en directo: %1</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="89" />
-      <location filename="../src/LiveSessionTools.cpp" line="93" />
-      <location filename="../src/LiveSessionTools.cpp" line="98" />
+      <location filename="../src/LiveSessionTools.cpp" line="121" />
+      <source>Live: %1 peer(s), %2 locked object(s)</source>
+      <translation>En vivo: %1 par(es), %2 objeto(s) bloqueado(s)</translation>
+    </message>
+    <message>
+      <location filename="../src/LiveSessionTools.cpp" line="128" />
+      <location filename="../src/LiveSessionTools.cpp" line="132" />
+      <location filename="../src/LiveSessionTools.cpp" line="137" />
       <source>Start live session</source>
       <translation>Iniciar sesión en vivo</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="89" />
-      <location filename="../src/LiveSessionTools.cpp" line="110" />
+      <location filename="../src/LiveSessionTools.cpp" line="128" />
+      <location filename="../src/LiveSessionTools.cpp" line="149" />
       <source>Relay address:</source>
       <translation>Dirección del relay:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="93" />
+      <location filename="../src/LiveSessionTools.cpp" line="132" />
       <source>Relay token:</source>
       <translation>Token del relay:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="97" />
+      <location filename="../src/LiveSessionTools.cpp" line="136" />
       <source>Manual (push/pull, lock objects)</source>
       <translation>Manual (push/pull, bloquear objetos)</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="98" />
+      <location filename="../src/LiveSessionTools.cpp" line="137" />
       <source>Mode:</source>
       <translation>Modo:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="110" />
-      <location filename="../src/LiveSessionTools.cpp" line="114" />
-      <location filename="../src/LiveSessionTools.cpp" line="118" />
+      <location filename="../src/LiveSessionTools.cpp" line="149" />
+      <location filename="../src/LiveSessionTools.cpp" line="153" />
+      <location filename="../src/LiveSessionTools.cpp" line="157" />
       <source>Join live session</source>
       <translation>Unirse a una sesión en vivo</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="114" />
+      <location filename="../src/LiveSessionTools.cpp" line="153" />
       <source>Session id:</source>
       <translation>Id de la sesión:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="118" />
+      <location filename="../src/LiveSessionTools.cpp" line="157" />
       <source>Join token:</source>
       <translation>Token de unión:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="143" />
-      <location filename="../src/LiveSessionTools.cpp" line="147" />
+      <location filename="../src/LiveSessionTools.cpp" line="182" />
+      <location filename="../src/LiveSessionTools.cpp" line="186" />
       <source>Live checkpoint</source>
       <translation>Punto de control en vivo</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="143" />
+      <location filename="../src/LiveSessionTools.cpp" line="182" />
       <source>Session branch:</source>
       <translation>Rama de la sesión:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="147" />
+      <location filename="../src/LiveSessionTools.cpp" line="186" />
       <source>Message:</source>
       <translation>Mensaje:</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="148" />
+      <location filename="../src/LiveSessionTools.cpp" line="187" />
       <source>Live changes</source>
       <translation>Cambios en vivo</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="161" />
+      <location filename="../src/LiveSessionTools.cpp" line="200" />
       <source>Stop your side of the live session?</source>
       <translation>¿Detener tu lado de la sesión en vivo?</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="162" />
+      <location filename="../src/LiveSessionTools.cpp" line="201" />
       <source>If the other person is still connected, the session stays open for them.</source>
       <translation>Si la otra persona sigue conectada, la sesión continúa para ella.</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="164" />
+      <location filename="../src/LiveSessionTools.cpp" line="203" />
       <source>Your unpushed changes stay in this model but are not sent.</source>
       <translation>Tus cambios sin subir permanecen en este modelo pero no se envían.</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="167" />
+      <location filename="../src/LiveSessionTools.cpp" line="206" />
       <source>%1 remote change(s) have not been pulled.</source>
       <translation>No se han traído %1 cambio(s) remoto(s).</translation>
     </message>
     <message>
-      <location filename="../src/LiveSessionTools.cpp" line="168" />
+      <location filename="../src/LiveSessionTools.cpp" line="207" />
       <source>Stop live session</source>
       <translation>Detener la sesión en vivo</translation>
     </message>

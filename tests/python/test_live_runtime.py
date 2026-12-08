@@ -93,15 +93,14 @@ def test_runtime_sends_a_local_step_applies_a_remote_one_and_checkpoints(live_se
         after[f"o/{wall}"] = changed_wall(base_records[f"o/{wall}"], "Remote wall")
         peer.send_op(base_records, after)
 
-        reload_path = ""
+        edit = {}
         deadline = time.time() + 5
-        while time.time() < deadline and not reload_path:
+        while time.time() < deadline and not edit:
             result = json.loads(B.live_collab_pending())
-            reload_path = result.get("ui", {}).get("reload", "")
+            edit = result.get("ui", {}).get("live_edit", {})
+            assert not result.get("ui", {}).get("reload"), "a rename must not reload the IFC"
             time.sleep(0.05)
-        assert reload_path, result
-        assert json.loads(B.open_model(reload_path))["ok"]
-        B.live_collab_reloaded()
+        assert edit and edit["ok"], result
         assert B._model.by_guid(wall).Name == "Remote wall"
 
         checkpoint = json.loads(B.live_collab_checkpoint("live/runtime", "Runtime wall"))
@@ -229,10 +228,10 @@ def test_manual_mode_holds_both_directions_and_locks(live_server, app_project):
 
         pulled = json.loads(B.live_collab_pull())
         assert pulled["ok"] and pulled["pending_in"] == 0, pulled
-        reload_path = json.loads(B.live_collab_pending()).get("ui", {}).get("reload", "")
-        assert reload_path, "pull did not request a reload"
-        assert json.loads(B.open_model(reload_path))["ok"]
-        B.live_collab_reloaded()
+        pending = json.loads(B.live_collab_pending())
+        edit = pending.get("ui", {}).get("live_edit", {})
+        assert edit and edit["ok"], pending
+        assert not pending.get("ui", {}).get("reload"), "a manual pull must not reload the IFC"
         assert B._model.by_guid(wall).Name == "Manual remote"
 
         peer.send_lock([wall], True)

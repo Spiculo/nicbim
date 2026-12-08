@@ -11569,6 +11569,7 @@ void MainWindow::pollLiveCollab()
     if (running)
         return;
     running = true;
+    bridge("live_presence", {jsonList(m_selection)}); // only the runtime's change check sends it
     const QJsonObject result = bridge("live_collab_pending");
     running = false;
     if (!result.value("ok").toBool()) {
@@ -11577,7 +11578,19 @@ void MainWindow::pollLiveCollab()
             m_status->showMessage(tr("Live session: %1").arg(error));
         return;
     }
+    if (!result.value("active").toBool()) {
+        applyLivePeers(QJsonObject{}); // the session stopped: drop the peer colours
+        return;
+    }
     const QJsonObject ui = result.value("ui").toObject();
+    if (ui.contains("live_peers"))
+        applyLivePeers(ui.value("live_peers").toObject());
+    const QJsonObject liveEdit = ui.value("live_edit").toObject();
+    if (!liveEdit.isEmpty()) {
+        afterEdit(liveEdit); // in place: the camera, selection and undo stack stay
+        m_status->showMessage(tr("Live change applied"));
+        return;
+    }
     const QString reload = ui.value("reload").toString();
     if (reload.isEmpty())
         return;

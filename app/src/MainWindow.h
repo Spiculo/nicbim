@@ -882,6 +882,7 @@ private:
     void stopAgentLive();
     void pollAgentLive();
     void pollLiveCollab();
+    void applyLivePeers(const QJsonObject& live);
     void applyAgentResult(const QJsonObject& result);
     void applyViewCommands(const QJsonArray& commands); // D240
     void reviewProposal(const QString& task);

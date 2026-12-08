@@ -2340,6 +2340,8 @@ ES = {
     'Your unpushed changes stay in this model but are not sent.':
         'Tus cambios sin subir permanecen en este modelo pero no se envían.',
     '%1 remote change(s) have not been pulled.': 'No se han traído %1 cambio(s) remoto(s).',
+    'Live change applied': 'Cambio en vivo aplicado',
+    'Live: %1 peer(s), %2 locked object(s)': 'En vivo: %1 par(es), %2 objeto(s) bloqueado(s)',
 }
 
 # Words that mean something else in another context ("Back" is the view cube's "Posterior"): by

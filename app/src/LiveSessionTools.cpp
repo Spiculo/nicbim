@@ -2,6 +2,11 @@
 // Live session menu: create or join a session, choose auto/manual, push/pull and checkpoint.
 #include "MainWindow.h"
 
+#include "StatusStrip.h"
+#include "Viewport.h"
+
+#include <QColor>
+#include <QHash>
 #include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonObject>
@@ -82,6 +87,43 @@ void showLive(QWidget* parent, const QJsonObject& r)
 }
 
 } // namespace
+
+void MainWindow::applyLivePeers(const QJsonObject& live)
+{
+    QHash<QString, QColor> colors;
+    QStringList locked;
+    const QJsonArray peers = live.value("peers").toArray();
+    const QJsonObject selection = live.value("selection").toObject();
+    static const QColor palette[] = {QColor(0, 190, 255), QColor(255, 80, 200),
+                                     QColor(60, 220, 120), QColor(255, 150, 0)};
+    int index = 0;
+    for (const auto& value : peers) {
+        const QString peer = value.toString();
+        const QColor color = palette[index++ % 4];
+        for (const auto& guid : selection.value(peer).toArray())
+            colors.insert(guid.toString(), color);
+    }
+    const QJsonObject locks = live.value("locks").toObject();
+    for (auto it = locks.begin(); it != locks.end(); ++it) {
+        for (const auto& value : it.value().toArray()) {
+            const QString guid = value.toString();
+            colors.insert(guid, QColor(255, 170, 0)); // amber: edited and locked by a peer
+            locked << guid;
+        }
+    }
+    if (m_viewport) {
+        if (colors.isEmpty())
+            m_viewport->clearElementColors();
+        else
+            m_viewport->setElementColors(colors);
+    }
+    const int peerCount = peers.size();
+    if (peerCount <= 0 && locked.isEmpty())
+        m_status->clearMessage();
+    else
+        m_status->showMessage(tr("Live: %1 peer(s), %2 locked object(s)")
+                                  .arg(peerCount).arg(locked.size()));
+}
 
 void MainWindow::startLiveSessionDialog()
 {

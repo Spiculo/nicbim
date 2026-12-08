@@ -406,10 +406,11 @@ def _abort(failure: BaseException) -> None:
 _live_locked = None
 
 
-def _commit(count, geo_changed, geo_removed, affects_drawings: bool = True) -> dict:
+def _commit(count, geo_changed, geo_removed, affects_drawings: bool = True,
+            check_locks: bool = True) -> dict:
     """Close the step's transaction and record it in the undo history."""
     global _next_id, _base_id, _base_drawing_id, _pending_settings
-    if _live_locked is not None:
+    if check_locks and _live_locked is not None:
         changed = list(dict.fromkeys([*geo_changed, *geo_removed]))
         locked = _live_locked(changed)
         if locked:
@@ -1903,6 +1904,43 @@ def live_collab_pull() -> str:
     from . import live_runtime
 
     return _dump(live_runtime.pull())
+
+
+def live_apply(changes_json: str) -> str:
+    """Apply remote rooted-record changes to the open model as one undo step.
+
+    Returns the geometry changed/removed for `afterEdit`. `needs_reload` is true when the change
+    touches a shared node or anchor, or a structure this applier cannot update in place.
+    """
+    if _model is None:
+        return _dump({"ok": False, "error": "no model open"})
+    from . import live_apply as apply
+
+    try:
+        changes = json.loads(changes_json)
+        if not isinstance(changes, list):
+            raise ValueError("changes must be a list")
+    except ValueError as ex:
+        return _dump({"ok": False, "error": f"bad live changes: {ex}"})
+    _begin()
+    try:
+        result = apply.apply_changes(_model, changes)
+    except apply.NeedsReload as ex:
+        _abort(ex)
+        return _dump({"ok": False, "needs_reload": True, "error": str(ex)})
+    except BaseException as ex:  # noqa: BLE001  (a failed remote apply must roll back cleanly)
+        _abort(ex)
+        return _dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return _dump(_commit(len(result["changed"]), result["changed"], result["removed"],
+                         check_locks=False))
+
+
+def live_presence(selection_json: str) -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.presence(selection_json))
 
 
 def live_collab_pending() -> str:
