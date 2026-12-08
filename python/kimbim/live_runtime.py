@@ -178,6 +178,15 @@ def _status() -> dict:
     if _runtime is None:
         return {"ok": True, "active": False}
     r = _runtime
+    # The ordered session is the conflict authority: an operation can be overwritten there even when
+    # the app-side mirror list did not see it (for example after a reload). Never hide that.
+    conflicts = list(r.conflicts)
+    try:
+        for conflict in r.connection.session.conflicts:
+            if conflict not in conflicts:
+                conflicts.append(conflict)
+    except Exception:  # noqa: BLE001  (a closing connection must not break status)
+        pass
     return {
         "ok": True,
         "active": bool(r.active),
@@ -190,7 +199,7 @@ def _status() -> dict:
         "base_commit": r.base,
         "last_seq": r.connection.session.last_seq,
         "checkpoint": r.checkpoint,
-        "conflicts": list(r.conflicts),
+        "conflicts": conflicts,
         "presence": {peer: data for peer, data in r.presence.items() if peer != r.peer},
         "error": str(r.connection.error) if r.connection.error else "",
     }
