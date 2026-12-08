@@ -163,3 +163,56 @@ def test_a_concurrent_same_record_edit_converges_on_the_server_order(live_server
         B.live_collab_stop()
         if peer is not None:
             peer.close()
+
+
+def test_a_remote_operation_flushes_an_unsent_local_edit(live_server, app_project):
+    """A remote op must not overtake a local edit that is still inside the debounce."""
+    folder, wall = app_project
+    status = json.loads(B.live_collab_start(live_server, "test"))
+    assert status["ok"] and status["active"], status
+    peer = None
+    try:
+        info = {"project": status["project"], "option": status["option"], "base_commit": status["base_commit"]}
+        base_records = Project.open(folder)._records(status["base_commit"])
+        peer = LiveConnection(
+            live_client.ws_url(live_server), status["join_token"], status["session"], "p_2", info, base_records
+        ).start()
+
+        deadline = time.time() + 5
+        while time.time() < deadline and "p_2" not in status.get("peers", []):
+            status = json.loads(B.live_collab_pending())
+            time.sleep(0.05)
+        assert "p_2" in status["peers"], status
+
+        assert call("set_name", json.dumps([wall]), "Immediate local")["ok"]
+        # Observe the local edit once so the debounce starts, but do not wait for it.
+        json.loads(B.live_collab_pending())
+
+        after = dict(base_records)
+        after[f"o/{wall}"] = changed_wall(base_records[f"o/{wall}"], "Remote immediate")
+        peer.send_op(base_records, after)
+
+        local = None
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            json.loads(B.live_collab_pending())
+            for event in peer.poll_events(timeout=0.05):
+                if event.kind == "op" and event.author == status["peer"]:
+                    local = event
+                    break
+            if local is not None:
+                break
+        assert local is not None, "the local edit was not flushed before the remote op"
+        assert "Immediate local" in json.dumps(local.op)
+        assert B._model.by_guid(wall).Name == "Immediate local"
+        deadline = time.time() + 5
+        while time.time() < deadline:
+            peer.poll_events(timeout=0.05)
+            if peer.session.state_hash() == live_runtime._runtime.connection.session.state_hash():
+                break
+        assert peer.session.state_hash() == live_runtime._runtime.connection.session.state_hash()
+        assert live_runtime._runtime.project.state_hash() == peer.session.state_hash()
+    finally:
+        B.live_collab_stop()
+        if peer is not None:
+            peer.close()

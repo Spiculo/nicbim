@@ -204,10 +204,12 @@ def pending() -> dict:
     if not r.connection.connected and r.connection.error is not None:
         return {"ok": False, "active": True, "error": str(r.connection.error)}
 
+    remote_seen = False
     for event in r.connection.poll_events():
         if event.kind == "op":
             if event.author != r.peer:
                 r.conflicts.extend(event.conflicts)
+                remote_seen = True
         elif event.kind == "presence":
             r.presence[event.author] = event.data
         elif event.kind == "checkpoint":
@@ -221,8 +223,11 @@ def pending() -> dict:
         r.last_seen_state = state
         r.stable_since = now
 
-    if B._model is not None and V._project is not None and state != r.last_sent_state \
-            and now - r.stable_since >= DEBOUNCE:
+    # A remote operation must never be applied before an unsent local edit reaches the ordered state.
+    # Waiting for the full debounce here can let a remote op (and its reload) overtake a fresh local
+    # add/delete; when anything arrived, send the local delta at once.
+    ready = now - r.stable_since >= DEBOUNCE or remote_seen
+    if B._model is not None and V._project is not None and state != r.last_sent_state and ready:
         try:
             current = V._working_records()
         except Exception as exc:  # noqa: BLE001  (the app keeps its model; retry next tick)
@@ -242,6 +247,12 @@ def pending() -> dict:
     # The session mirror is the ordered truth. Materialise it when it differs from the app's records,
     # including when our own operation echo corrected a concurrent edit to the same record.
     if state == r.last_sent_state and r.connection.session.records != r.project.records:
+        try:
+            agent = json.loads(B.agent_live_status())
+            if isinstance(agent, dict) and agent.get("pending"):
+                return _status()  # an agent write is queued; let it land before a reload
+        except Exception:  # noqa: BLE001  (the agent host may not exist)
+            pass
         previous = r.project.records
         try:
             r.project.records = dict(r.connection.session.records)
