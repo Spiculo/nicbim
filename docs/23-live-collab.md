@@ -225,6 +225,8 @@ replay-from-zero or state-hash command, no checkpoint-resync path, and no reconn
 7. Disconnecting one client does not stop the other.
 8. Restarting the service loses the replay buffer, but the checkpoint still restores the model.
 
+The auto/manual runs of 2026-12-08 used the open Mac and Windows apps through the LAN relay. **Auto:** a wall rename on each side reached the other with no push or pull. **Manual:** a held edit announced its lock; the peer's rename and property write were refused; the pushed operation stayed queued on the peer (its working IFC did not change) until Pull; both sides converged at sequence 2 after their pushes and pulls; the locks were released; a clean checkpoint committed; and a second checkpoint of the same state returned the existing commit. A model that is dirty but identical to the last version (an edit undone, a name restored) can start a session.
+
 ## Phases
 
 | Phase | Scope | Exit |
