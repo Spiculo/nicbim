@@ -4,9 +4,9 @@
 **Goal:** show two NicBim desktop instances, on two machines on the same LAN, editing the same design option
 through the ordered live relay, with a checkpoint commit on a session branch.
 
-**Demo state:** local development only. The relay uses `LIVE_DEV_TOKEN` and plain HTTP/WebSocket on the LAN;
-there is no NicGit auth, no TLS, no direct P2P, and remote operations reload the IFC instead of applying records
-incrementally.
+**Demo state:** a secure single-studio LAN deployment. The relay uses a bearer token (`LIVE_TOKEN` or a
+`LIVE_TOKEN_FILE`) and optional TLS (`LIVE_TLS_CERT`/`LIVE_TLS_KEY`); clients verify with `LIVE_CA_FILE`.
+There is no NicGit introspection or direct P2P yet; rooted edits apply in place, while adds/deletes reload.
 
 **Spec:** [docs/23](../../23-live-collab.md). **Wire contract:** [protocol/live-v0.md](../../../protocol/live-v0.md).
 
@@ -135,15 +135,18 @@ base commit stale.
 Windows PowerShell:
 
 ```powershell
-$env:LIVE_DEV_TOKEN = "demo"
+$env:LIVE_TOKEN = "use-a-long-random-token"
 $env:LIVE_ADDR = "0.0.0.0:8095"
 pixi run live
 ```
 
+For HTTPS/WSS, add `LIVE_TLS_CERT` and `LIVE_TLS_KEY`. A studio can keep the token in
+`LIVE_TOKEN_FILE` (mode 0600) instead of the environment. `LIVE_DEV_TOKEN` still works for old scripts.
+
 macOS, if the Mac is the relay host:
 
 ```bash
-LIVE_DEV_TOKEN=demo LIVE_ADDR=0.0.0.0:8095 pixi run live
+LIVE_TOKEN="use-a-long-random-token" LIVE_ADDR=0.0.0.0:8095 pixi run live
 ```
 
 Expected: `kimbim-live listening on http://0.0.0.0:8095`. `0.0.0.0` means "all interfaces"; it is not an address
@@ -172,14 +175,17 @@ From B, verify the relay before starting the apps:
 
 ```bash
 curl http://RELAY_IP:8095/health
+# with TLS: curl --cacert studio-ca.pem https://RELAY_IP:8095/health
 ```
 
 Expected: `{"ok":true,"service":"kimbim-live","version":"0.1.0"}`. In PowerShell use `curl.exe`, not the
 `Invoke-WebRequest` alias. If this fails, fix the address, the firewall or the network before going further.
 
-Security: this is a development relay. The token and the model payloads travel unencrypted over the LAN, and anyone
-who can reach `8095` and knows the token can create a session. Use a trusted network, do not port-forward it, and
-keep `LIVE_ADDR` on `127.0.0.1` when you are not testing across machines.
+Security: use a long random token (or `LIVE_TOKEN_FILE` with mode 0600) and TLS
+(`LIVE_TLS_CERT`/`LIVE_TLS_KEY`) for anything beyond a trusted LAN. Anyone who can reach the port and
+knows the token can create a session; do not port-forward a plain HTTP relay. Keep `LIVE_ADDR` on
+`127.0.0.1` when you are not testing across machines. Clients trust a studio CA with
+`LIVE_CA_FILE`; `LIVE_INSECURE=1` is only for a local certificate test.
 
 ## Start the apps
 
@@ -255,7 +261,8 @@ print(B.live_collab_start("http://RELAY_IP:8095", "demo"))
 ```
 
 Expected JSON: `ok: true`, `active: true`, `session`, `join_token`, `option`, `base_commit`, `peer`.
-The second argument is the `LIVE_DEV_TOKEN`; it must be the same string the relay was started with.
+The second argument is the relay token (`LIVE_TOKEN`, `LIVE_DEV_TOKEN` or the contents of
+`LIVE_TOKEN_FILE`); it must be the same string the relay was started with.
 
 - [ ] Copy `session` and `join_token` to B.
 
@@ -464,5 +471,6 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
    shared-node changes still reload.
 4. ~~Add presence and soft locks~~ Peer selections and hard locks are drawn; a cursor/pointer UI and a decision on
    field-level merges remain.
-5. Replace `LIVE_DEV_TOKEN` with NicGit auth and TLS, and support self-hosting.
+5. ~~Replace `LIVE_DEV_TOKEN` with a secure token and TLS~~ A token file, constant-time check and
+   HTTPS/WSS are in; NicGit introspection and project membership remain.
 6. Add iroh direct P2P with relay fallback.

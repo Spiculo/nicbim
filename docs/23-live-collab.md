@@ -204,22 +204,34 @@ The first client integration surface should be small:
 
 ## Security
 
-v0 is a development service. Production must add:
+The single-studio deployment is now secure enough for a trusted network:
 
-- NicGit token validation and project membership checks;
-- short-lived join tokens scoped to one session;
+- the bearer token is compared in constant time, can come from `LIVE_TOKEN_FILE` (mode 0600), and is
+  never written to disk by the relay;
+- `401` answers carry `WWW-Authenticate: Bearer`;
+- `LIVE_TLS_CERT`/`LIVE_TLS_KEY` serve HTTPS and WSS; clients verify with the system trust store or
+  `LIVE_CA_FILE`; `LIVE_INSECURE=1` is a local test escape hatch only;
+- join tokens are random and scoped to one session;
+- operations and messages have size limits, and the replay buffer is bounded.
+
+Still to add for a multi-tenant or hosted service:
+
+- NicGit token introspection and project membership checks;
 - device keys and signed operations;
-- rate limits and message size limits;
-- TLS (WebSocket over TLS, or QUIC);
-- self-hosted deployment for studios that do not want model data through the hosted relay.
+- per-IP rate limits;
+- end-to-end encryption of payloads;
+- direct P2P (iroh) as the privacy-preserving transport.
 
-The relay can see operation metadata and, unless payloads are encrypted end-to-end, model data. End-to-end encryption is a later design. Direct P2P and self-hosting are the near-term privacy answers.
+The relay can see operation metadata and, unless payloads are encrypted end-to-end, model data.
+Self-hosting and direct P2P are the near-term privacy answers.
 
 ## v0 exit test
 
 The two-machine runbook is [2026-12-07-live-collab-demo](superpowers/plans/2026-12-07-live-collab-demo.md).
 It covers items 1, 2, 6 (without the push) and 7 and measures item 3. Items 4, 5 and 8 are L3: the app has no
-replay-from-zero or state-hash command, no checkpoint-resync path, and no reconnect after a relay restart.
+replay-from-zero or state-hash command and no checkpoint-resync path, and a relay restart still ends the session.
+A transient socket drop now reconnects with the last sequence and replays the gap (tested with a proxy that is
+killed and restarted).
 
 1. Both join the same session.
 2. Each moves a different wall and edits a different property.

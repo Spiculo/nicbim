@@ -88,7 +88,7 @@ Each version stores the model as canonical, object-level records in a standard G
 
 Development: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Live collaboration v0: `LIVE_DEV_TOKEN=dev pixi run live` starts the development relay on `127.0.0.1:8095`; `pixi run live-test` builds it and runs the WebSocket/client/project tests. Plan: [docs/23](docs/23-live-collab.md); wire format: [protocol/live-v0.md](protocol/live-v0.md).
+Live collaboration v0: `LIVE_TOKEN=dev pixi run live` starts the relay on `127.0.0.1:8095` (`LIVE_DEV_TOKEN` still works); set `LIVE_TLS_CERT` and `LIVE_TLS_KEY` for HTTPS/WSS, and `LIVE_CA_FILE` on a client that trusts a self-hosted certificate. `pixi run live-test` builds it and runs the WebSocket/client/project tests. Plan: [docs/23](docs/23-live-collab.md); wire format: [protocol/live-v0.md](protocol/live-v0.md).
 
 ## Status and known limitations
 

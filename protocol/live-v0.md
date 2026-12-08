@@ -21,7 +21,13 @@ The transport must not change message semantics. A peer must not care whether an
 
 ### `POST /sessions`
 
-Development auth: `Authorization: Bearer $LIVE_DEV_TOKEN`.
+Auth: `Authorization: Bearer $LIVE_TOKEN`. The relay also accepts `LIVE_DEV_TOKEN` for the old
+development scripts. `LIVE_TOKEN_FILE` reads the token from a file instead of the environment (the
+file is trimmed); a token shorter than 16 characters is accepted with a warning.
+
+TLS: set `LIVE_TLS_CERT` and `LIVE_TLS_KEY` to serve HTTPS and WSS. Clients use the system trust
+store; `LIVE_CA_FILE` points at a studio CA or a self-signed certificate, and `LIVE_INSECURE=1`
+skips verification for a local test only. The relay binds HTTP when neither TLS variable is set.
 
 ```json
 {
@@ -347,9 +353,18 @@ The limits are configuration, not protocol constants.
 
 `v` is part of every envelope. A server must reject an unknown major version with `bad_envelope`. Additive fields are allowed without a version bump; removing or changing a field requires a new version.
 
-## Production auth
+## Auth and transport
 
-v0 development auth uses a single `LIVE_DEV_TOKEN`. Production flow:
+The relay compares the bearer token in constant time and answers `401` with
+`WWW-Authenticate: Bearer` when it is missing or wrong. TLS is terminated by the relay when
+`LIVE_TLS_CERT`/`LIVE_TLS_KEY` are set; the client's `LIVE_CA_FILE` verifies a self-hosted CA.
+`LIVE_INSECURE=1` is a test escape hatch, never a deployment setting.
+
+The join token is random and scoped to one session; the relay never writes the bearer token to
+disk. A self-hosted studio keeps the token in `LIVE_TOKEN_FILE` (mode 0600) and puts a TLS
+certificate in front of the relay. This is the secure single-studio deployment.
+
+The next auth step replaces the shared token with NicGit introspection:
 
 1. Client sends a NicGit token to `POST /sessions`.
 2. `live-collab` calls NicGit `/api/me` and the project membership endpoint.

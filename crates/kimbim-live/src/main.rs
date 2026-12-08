@@ -2,16 +2,21 @@
 //! Development relay for live protocol v0. Not a production auth service.
 
 use std::collections::HashMap;
+use std::fs;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::extract::State;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::http::{HeaderMap, StatusCode, header::AUTHORIZATION};
+use axum::http::{
+    HeaderMap, HeaderValue, StatusCode,
+    header::{AUTHORIZATION, WWW_AUTHENTICATE},
+};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use axum_server::tls_rustls::RustlsConfig;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tokio::sync::{Mutex, broadcast};
@@ -29,7 +34,7 @@ const BROADCAST_CAPACITY: usize = 1024;
 struct AppState {
     hub: Arc<Hub>,
     rooms: Arc<Mutex<HashMap<String, broadcast::Sender<ServerMessage>>>>,
-    dev_token: Arc<String>,
+    token: Arc<String>,
 }
 
 impl AppState {
@@ -73,7 +78,7 @@ impl ApiError {
         Self {
             status: StatusCode::UNAUTHORIZED,
             code: "bad_token",
-            message: "missing or invalid development token".into(),
+            message: "missing or invalid token".into(),
         }
     }
 
@@ -88,23 +93,33 @@ impl ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        (
+        let unauthorized = self.status == StatusCode::UNAUTHORIZED;
+        let mut response = (
             self.status,
             Json(json!({
                 "ok": false,
                 "error": { "code": self.code, "message": self.message }
             })),
         )
-            .into_response()
+            .into_response();
+        if unauthorized {
+            response
+                .headers_mut()
+                .insert(WWW_AUTHENTICATE, HeaderValue::from_static("Bearer"));
+        }
+        response
     }
 }
 
 #[tokio::main]
 async fn main() {
-    let dev_token = std::env::var("LIVE_DEV_TOKEN").unwrap_or_default();
-    if dev_token.trim().is_empty() {
-        eprintln!("set LIVE_DEV_TOKEN to a development token before starting kimbim-live");
+    let token = read_token();
+    if token.trim().is_empty() {
+        eprintln!("set LIVE_TOKEN (or LIVE_DEV_TOKEN, or LIVE_TOKEN_FILE) before starting kimbim-live");
         std::process::exit(2);
+    }
+    if token.len() < 16 {
+        eprintln!("warning: the live token is shorter than 16 characters");
     }
 
     let max_replay = env_usize("LIVE_MAX_REPLAY", DEFAULT_MAX_REPLAY);
@@ -121,7 +136,7 @@ async fn main() {
     let state = AppState {
         hub: Arc::new(Hub::new(max_replay, max_op_bytes, max_peers)),
         rooms: Arc::new(Mutex::new(HashMap::new())),
-        dev_token: Arc::new(dev_token),
+        token: Arc::new(token),
     };
 
     let app = Router::new()
@@ -130,17 +145,43 @@ async fn main() {
         .route("/ws", get(ws))
         .with_state(state);
 
-    let listener = match tokio::net::TcpListener::bind(addr).await {
-        Ok(listener) => listener,
-        Err(err) => {
-            eprintln!("cannot bind {addr}: {err}");
-            std::process::exit(1);
+    let cert = std::env::var("LIVE_TLS_CERT").ok();
+    let key = std::env::var("LIVE_TLS_KEY").ok();
+    match (cert, key) {
+        (Some(cert), Some(key)) => {
+            let config = RustlsConfig::from_pem_file(cert, key)
+                .await
+                .unwrap_or_else(|err| {
+                    eprintln!("cannot load the TLS certificate and key: {err}");
+                    std::process::exit(2);
+                });
+            println!("kimbim-live listening on https://{addr}");
+            if let Err(err) = axum_server::bind_rustls(addr, config)
+                .serve(app.into_make_service())
+                .await
+            {
+                eprintln!("server stopped: {err}");
+                std::process::exit(1);
+            }
         }
-    };
-    println!("kimbim-live listening on http://{addr}");
-    if let Err(err) = axum::serve(listener, app).await {
-        eprintln!("server stopped: {err}");
-        std::process::exit(1);
+        (None, None) => {
+            let listener = match tokio::net::TcpListener::bind(addr).await {
+                Ok(listener) => listener,
+                Err(err) => {
+                    eprintln!("cannot bind {addr}: {err}");
+                    std::process::exit(1);
+                }
+            };
+            println!("kimbim-live listening on http://{addr}");
+            if let Err(err) = axum::serve(listener, app.into_make_service()).await {
+                eprintln!("server stopped: {err}");
+                std::process::exit(1);
+            }
+        }
+        _ => {
+            eprintln!("set both LIVE_TLS_CERT and LIVE_TLS_KEY, or neither");
+            std::process::exit(2);
+        }
     }
 }
 
@@ -162,11 +203,38 @@ async fn health() -> Json<serde_json::Value> {
     }))
 }
 
+fn read_token() -> String {
+    if let Ok(path) = std::env::var("LIVE_TOKEN_FILE") {
+        return match fs::read_to_string(&path) {
+            Ok(text) => text.trim().to_owned(),
+            Err(err) => {
+                eprintln!("cannot read LIVE_TOKEN_FILE {path}: {err}");
+                std::process::exit(2);
+            }
+        };
+    }
+    std::env::var("LIVE_TOKEN")
+        .or_else(|_| std::env::var("LIVE_DEV_TOKEN"))
+        .unwrap_or_default()
+}
+
+fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
+    if a.len() != b.len() {
+        return false;
+    }
+    let mut diff = 0u8;
+    for (x, y) in a.iter().zip(b) {
+        diff |= x ^ y;
+    }
+    diff == 0
+}
+
 fn authorized(headers: &HeaderMap, token: &str) -> bool {
     headers
         .get(AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value == format!("Bearer {token}"))
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .is_some_and(|value| constant_time_eq(value.as_bytes(), token.as_bytes()))
 }
 
 async fn create_session(
@@ -174,7 +242,7 @@ async fn create_session(
     headers: HeaderMap,
     Json(body): Json<CreateSessionRequest>,
 ) -> Result<Json<CreateSessionResponse>, ApiError> {
-    if !authorized(&headers, &state.dev_token) {
+    if !authorized(&headers, &state.token) {
         return Err(ApiError::unauthorized());
     }
     if body.project.trim().is_empty() {
@@ -421,5 +489,18 @@ fn live_code(err: &LiveError) -> &'static str {
         LiveError::DuplicateOp => "duplicate_op",
         LiveError::FutureSeq => "bad_seq",
         LiveError::BadInput(_) => "bad_envelope",
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::constant_time_eq;
+
+    #[test]
+    fn constant_time_equality_matches_bytes() {
+        assert!(constant_time_eq(b"correct horse battery staple", b"correct horse battery staple"));
+        assert!(!constant_time_eq(b"correct horse battery staple", b"correct horse battery stapl"));
+        assert!(!constant_time_eq(b"", b"x"));
+        assert!(constant_time_eq(b"", b""));
     }
 }
