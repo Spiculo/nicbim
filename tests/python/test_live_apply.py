@@ -71,7 +71,9 @@ def test_a_move_updates_the_placement_in_place(wall):
     assert decompose() == before
 
 
-def test_an_add_or_delete_asks_for_a_reload(wall):
+def test_an_added_and_deleted_wall_apply_in_place(wall):
+    from kimbim.live_apply import apply_changes
+
     level, wall_type, guid = wall
     before = decompose()
     created = call("create_wall", level, wall_type, 0, 5, 5, 5, 3.0, "", "")
@@ -80,9 +82,16 @@ def test_an_add_or_delete_asks_for_a_reload(wall):
     assert call("undo")["ok"]
     assert decompose() == before
 
-    result = call("live_apply", json.dumps(delta(before, after)))
-    assert result["ok"] is False and result["needs_reload"] is True, result
-    assert decompose() == before
+    # A fresh composed model is the clean peer state; no app undo or future entities are involved.
+    model = records.compose(before)
+    added = apply_changes(model, delta(before, after))
+    assert created["guid"] in added["changed"], added
+    assert model.by_guid(created["guid"]) is not None
+
+    removed = apply_changes(model, delta(after, before))
+    assert created["guid"] in removed["removed"], removed
+    with pytest.raises(RuntimeError):
+        model.by_guid(created["guid"])
 
 
 def test_a_property_update_applies_in_place(wall):

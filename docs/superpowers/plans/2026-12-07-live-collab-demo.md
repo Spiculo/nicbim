@@ -441,8 +441,8 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 - The relay is a development service with one shared token, no TLS and no auth; trust the LAN.
 - The session lives in the relay's memory. A dropped socket is not resumed, and restarting the relay ends the
   session even though the checkpoint commit survives in Git.
-- Rooted edits (rename, property, move) apply in place; added or removed objects and shared-node changes reload the
-  IFC.
+- Rooted edits, added/removed objects and shared-node changes apply in place when the resulting model verifies
+  against the session; a mismatch reloads the IFC.
 - In-place edits keep undo and the camera; a reload resets undo (the selection is restored).
 - Same-record edits are last-writer-wins per record, not a field-level merge; the overwritten side reports the conflict.
 - An agent write through the CLI may add a `Before agent` version on `main`; the live checkpoint itself does not

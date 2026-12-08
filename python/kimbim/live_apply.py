@@ -193,8 +193,9 @@ class Applier:
             nxt = change.get("next")
             if key.startswith("o/"):
                 gid = key[2:]
-                if change.get("base") is None or nxt is None:
-                    raise NeedsReload("added or removed objects still need a reload")
+                if nxt is None:
+                    removed_roots.append(gid)
+                    continue
                 if not isinstance(nxt, dict) or "t" not in nxt:
                     raise NeedsReload(f"record {key} is malformed")
                 root_changes.append({"gid": gid, "base": change.get("base"), "record": nxt})

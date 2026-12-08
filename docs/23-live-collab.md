@@ -16,7 +16,8 @@ directions in manual mode, applies the ordered session on the model thread (D261
 reopening the IFC when a change cannot be applied in place.
 - `python/kimbim/live_apply.py`: applies rooted record changes (`o/`) and their shared nodes (`n/`) to the open
 model as one undo step, reusing inline entities so a rename, property or placement keeps the camera, selection and
-undo stack. Added or removed objects still take the reload path.
+undo stack. Added and removed objects apply the same way when the resulting model verifies against the session;
+a mismatch falls back to the reload path.
 - `app/src/MainWindow.cpp`, `app/src/LiveSessionTools.cpp`: `pollLiveCollab` applies an in-place edit (or reloads
 when the runtime asks), draws each peer's selection in a peer colour and locked objects in amber, and calls
 `live_collab_reloaded` after a reload; **View > Live session** starts or joins a session (choosing auto or manual),
@@ -30,8 +31,8 @@ move and property tests with undo, the add/delete reload fallback, a concurrent 
 the server order, and a manual-mode test for held edits, lock announcement, push, queued remote operations,
 in-place pull and hard lock refusal.
 
-Not built yet: NicGit auth, full incremental model apply (rooted edits are applied in place; added or removed
-objects and shared-node changes still reload), and direct iroh P2P. The manual mode was tested with one app process
+Not built yet: NicGit auth and direct iroh P2P. Rooted edits, added/removed objects and shared-node changes apply
+in place; if the resulting model does not verify against the session, the runtime reloads the IFC. The manual mode was tested with one app process
 and one headless peer, then exercised across a Mac and a Windows desktop through the LAN relay.
 
 **Demo plan:** [2026-12-07-live-collab-demo](superpowers/plans/2026-12-07-live-collab-demo.md).
@@ -119,7 +120,7 @@ The session mode is chosen when the session is created and shared through `welco
 - a local edit is held on the client and announced as an ephemeral lock on the edited object GlobalIds;
 - remote operations are queued on the client and do not touch the model, so nothing reloads and the screen does not flash;
 - **Push** sends the held edits and releases their locks;
-- **Pull** applies the queued rooted edits in place, keeping the camera and undo stack; an add or delete still reloads. Pull is refused while local edits are still unpushed, so the two directions cannot interleave;
+- **Pull** applies the queued edits in place, keeping the camera and undo stack; an add or delete that cannot be verified reloads instead. Pull is refused while local edits are still unpushed, so the two directions cannot interleave;
 - a checkpoint is refused while either direction is pending.
 
 Locks are not a security boundary. They are an ephemeral relay broadcast, never sequenced and never written to Git; a peer leaving releases its locks. The check is hard on the receiving client: the Properties panel, tools, `app_bridge` writes and the CLI/agent refuse to edit an object locked by a peer. Any race that still reaches the ordered log is resolved by the normal conflict path.
@@ -153,7 +154,7 @@ Conflict policy:
 - Last writer wins per record in v0; the durable Combine path merges per attribute or property.
 - Deletes win over edits on the same object, with a notification.
 - Manual mode locks edited objects for the peer until push; auto mode is still last-writer-wins. Two people should not drag the same wall at the same time.
-- v0 applies rooted edits in place and reports conflicts; added/removed objects reload. Showing who made a change in the viewport is the presence overlay (peer selection colours and amber locks).
+- v0 applies records in place when the resulting model verifies and reports conflicts; a mismatch reloads. Showing who made a change in the viewport is the presence overlay (peer selection colours and amber locks).
 - A concurrent edit to the same record converges on the later server sequence; the overwrite is reported, never hidden.
 
 A host-ordered log (one peer assigns sequence numbers) can replace the server later. The wire format stays the same.

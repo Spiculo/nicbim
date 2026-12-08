@@ -264,6 +264,24 @@ def _status() -> dict:
     }
 
 
+def _visible(records: dict) -> dict:
+    """The records a live edit can show: rooted objects and shared nodes (loose styles are not drawn)."""
+    return {key: value for key, value in records.items()
+            if key.startswith("o/") or key.startswith("n/")}
+
+
+def _same_records(a: dict, b: dict) -> bool:
+    return _visible(a) == _visible(b)
+
+
+def _working_matches(r: Runtime) -> bool:
+    """The open model decomposes to the ordered session's visible records after an in-place apply."""
+    try:
+        return _same_records(V._working_records(), r.connection.session.records)
+    except Exception:  # noqa: BLE001  (a failed decomposition asks for the safe reload path)
+        return False
+
+
 def _live_ui(r: Runtime) -> dict:
     """The peer, selection and lock state the window draws."""
     peers = [peer for peer in r.connection.session.peers if peer != r.peer]
@@ -347,7 +365,7 @@ def pending() -> dict:
                 current = V._working_records()
             except Exception as exc:  # noqa: BLE001  (the app keeps its model; retry next tick)
                 return {**_status(), "error": f"cannot read the local changes: {exc}"}
-            if current != r.records:
+            if not _same_records(current, r.records):
                 changes = live.build_delta(r.records, current).get("changes") or []
                 fresh = {str(change.get("key"))[2:] for change in changes
                          if str(change.get("key", "")).startswith("o/")}
@@ -378,7 +396,7 @@ def pending() -> dict:
             current = V._working_records()
         except Exception as exc:  # noqa: BLE001  (the app keeps its model; retry next tick)
             return {**_status(), "error": f"cannot read the local changes: {exc}"}
-        if current != r.records:
+        if not _same_records(current, r.records):
             before = len(r.connection.session.conflicts)
             try:
                 r.connection.send_op(r.records, current)
@@ -404,13 +422,15 @@ def pending() -> dict:
         if changes:
             applied = json.loads(B.live_apply(json.dumps(changes)))
             if applied.get("ok"):
-                r.project.records = dict(r.connection.session.records)
-                r.records = r.project.records
-                r.last_apply, r.last_apply_error = "in_place", ""
                 V._forget_working()
-                r.last_seen_state = r.last_sent_state = B._current_id()
-                return _with_live(r, {**_status(), "ui": {"live_edit": applied}})
-            if applied.get("needs_reload"):
+                if _working_matches(r):
+                    r.project.records = dict(r.connection.session.records)
+                    r.records = r.project.records
+                    r.last_apply, r.last_apply_error = "in_place", ""
+                    r.last_seen_state = r.last_sent_state = B._current_id()
+                    return _with_live(r, {**_status(), "ui": {"live_edit": applied}})
+                r.last_apply, r.last_apply_error = "reload", "in-place result differs from the session"
+            elif applied.get("needs_reload"):
                 r.last_apply, r.last_apply_error = "reload", str(applied.get("error") or "")
             else:
                 return {**_status(), "error": str(applied.get("error") or "cannot apply the remote changes")}
@@ -442,7 +462,7 @@ def push() -> dict:
         current = V._working_records()
     except Exception as exc:  # noqa: BLE001
         return _fail(f"cannot read the local changes: {exc}")
-    if current == r.records:
+    if _same_records(current, r.records):
         r.pending_out = False
         if r.local_locks:
             try:
@@ -480,7 +500,7 @@ def pull() -> dict:
     if B._model is None or V._project is None:
         return _fail("no model is open")
     try:
-        if r.pending_out or V._working_records() != r.records:
+        if r.pending_out or not _same_records(V._working_records(), r.records):
             return _fail("push or discard your changes before pulling")
     except Exception as exc:  # noqa: BLE001
         return _fail(f"cannot read the local changes: {exc}")
@@ -500,17 +520,20 @@ def pull() -> dict:
     if changes:
         applied = json.loads(B.live_apply(json.dumps(changes)))
         if applied.get("ok"):
-            r.records = r.project.records
             V._forget_working()
-            r.pending_edit = applied
-            r.last_apply, r.last_apply_error = "in_place", ""
-            r.last_seen_state = r.last_sent_state = B._current_id()
-            return _status()
-        if not applied.get("needs_reload"):
+            if _working_matches(r):
+                r.records = r.project.records
+                r.pending_edit = applied
+                r.last_apply, r.last_apply_error = "in_place", ""
+                r.last_seen_state = r.last_sent_state = B._current_id()
+                return _status()
+            r.last_apply, r.last_apply_error = "reload", "in-place result differs from the session"
+        elif not applied.get("needs_reload"):
             r.project.records = previous
             r.pending_in = remote + r.pending_in
             return _fail(str(applied.get("error") or "cannot apply the remote changes"))
-        r.last_apply, r.last_apply_error = "reload", str(applied.get("error") or "")
+        else:
+            r.last_apply, r.last_apply_error = "reload", str(applied.get("error") or "")
     try:
         path = V._working()
         r.project.write_ifc(path)
