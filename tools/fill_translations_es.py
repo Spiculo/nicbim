@@ -2333,6 +2333,7 @@ ES = {
     'Conflicts: %1%2': 'Conflictos: %1%2',
     'Error: %1': 'Error: %1',
     'The live session is stopped.': 'La sesión en vivo está detenida.',
+    'Stop live session': 'Detener la sesión en vivo',
     'Stop your side of the live session?': '¿Detener tu lado de la sesión en vivo?',
     'If the other person is still connected, the session stays open for them.':
         'Si la otra persona sigue conectada, la sesión continúa para ella.',

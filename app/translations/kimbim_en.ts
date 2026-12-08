@@ -108,83 +108,89 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="23"/>
+        <location filename="../src/LiveSessionTools.cpp" line="22"/>
+        <source>The live session is stopped.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/LiveSessionTools.cpp" line="25"/>
         <source>Mode: Manual (push/pull, locked objects)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="24"/>
+        <location filename="../src/LiveSessionTools.cpp" line="26"/>
         <source>Mode: Automatic</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="26"/>
+        <location filename="../src/LiveSessionTools.cpp" line="28"/>
         <source>Session: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="28"/>
+        <location filename="../src/LiveSessionTools.cpp" line="30"/>
         <source>Join token: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="30"/>
+        <location filename="../src/LiveSessionTools.cpp" line="32"/>
         <source>You are: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="35"/>
+        <location filename="../src/LiveSessionTools.cpp" line="37"/>
         <source>Peers: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="37"/>
+        <location filename="../src/LiveSessionTools.cpp" line="39"/>
         <source>Last sequence: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="39"/>
+        <location filename="../src/LiveSessionTools.cpp" line="41"/>
         <source>Pending: %1 to push, %2 to pull</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="40"/>
+        <location filename="../src/LiveSessionTools.cpp" line="42"/>
         <source>yes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="40"/>
+        <location filename="../src/LiveSessionTools.cpp" line="42"/>
         <source>no</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="51"/>
+        <location filename="../src/LiveSessionTools.cpp" line="53"/>
         <source>Locks: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="55"/>
+        <location filename="../src/LiveSessionTools.cpp" line="57"/>
+        <location filename="../src/LiveSessionTools.cpp" line="59"/>
         <source>Checkpoint: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="62"/>
+        <location filename="../src/LiveSessionTools.cpp" line="66"/>
         <source>%1 (%2)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="64"/>
+        <location filename="../src/LiveSessionTools.cpp" line="68"/>
         <source>Conflicts: %1%2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="68"/>
+        <location filename="../src/LiveSessionTools.cpp" line="72"/>
         <source>Error: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="75"/>
-        <location filename="../src/LiveSessionTools.cpp" line="77"/>
+        <location filename="../src/LiveSessionTools.cpp" line="79"/>
+        <location filename="../src/LiveSessionTools.cpp" line="81"/>
         <source>Live session</source>
         <translation type="unfinished"></translation>
     </message>
@@ -14601,7 +14607,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/MarkupTools.cpp" line="99"/>
-        <location filename="../src/LiveSessionTools.cpp" line="93"/>
+        <location filename="../src/LiveSessionTools.cpp" line="97"/>
         <location filename="../src/Engineering.cpp" line="513"/>
         <source>Automatic</source>
         <translation type="unfinished"></translation>
@@ -15223,69 +15229,94 @@ Large models can take a few minutes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="85"/>
         <location filename="../src/LiveSessionTools.cpp" line="89"/>
-        <location filename="../src/LiveSessionTools.cpp" line="94"/>
+        <location filename="../src/LiveSessionTools.cpp" line="93"/>
+        <location filename="../src/LiveSessionTools.cpp" line="98"/>
         <source>Start live session</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="85"/>
-        <location filename="../src/LiveSessionTools.cpp" line="106"/>
+        <location filename="../src/LiveSessionTools.cpp" line="89"/>
+        <location filename="../src/LiveSessionTools.cpp" line="110"/>
         <source>Relay address:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="89"/>
+        <location filename="../src/LiveSessionTools.cpp" line="93"/>
         <source>Relay token:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="93"/>
+        <location filename="../src/LiveSessionTools.cpp" line="97"/>
         <source>Manual (push/pull, lock objects)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="94"/>
+        <location filename="../src/LiveSessionTools.cpp" line="98"/>
         <source>Mode:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="106"/>
         <location filename="../src/LiveSessionTools.cpp" line="110"/>
         <location filename="../src/LiveSessionTools.cpp" line="114"/>
+        <location filename="../src/LiveSessionTools.cpp" line="118"/>
         <source>Join live session</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="110"/>
+        <location filename="../src/LiveSessionTools.cpp" line="114"/>
         <source>Session id:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="114"/>
+        <location filename="../src/LiveSessionTools.cpp" line="118"/>
         <source>Join token:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="139"/>
         <location filename="../src/LiveSessionTools.cpp" line="143"/>
+        <location filename="../src/LiveSessionTools.cpp" line="147"/>
         <source>Live checkpoint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="139"/>
+        <location filename="../src/LiveSessionTools.cpp" line="143"/>
         <source>Session branch:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="143"/>
+        <location filename="../src/LiveSessionTools.cpp" line="147"/>
         <source>Message:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/LiveSessionTools.cpp" line="144"/>
+        <location filename="../src/LiveSessionTools.cpp" line="148"/>
         <source>Live changes</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/LiveSessionTools.cpp" line="161"/>
+        <source>Stop your side of the live session?</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/LiveSessionTools.cpp" line="162"/>
+        <source>If the other person is still connected, the session stays open for them.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/LiveSessionTools.cpp" line="164"/>
+        <source>Your unpushed changes stay in this model but are not sent.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/LiveSessionTools.cpp" line="167"/>
+        <source>%1 remote change(s) have not been pulled.</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/LiveSessionTools.cpp" line="168"/>
+        <source>Stop live session</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
