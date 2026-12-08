@@ -772,6 +772,13 @@ private:
     void restartRecoveryTimer();
     void saveLayerStates();
     void openProjectDialog();
+    void startLiveSessionDialog();
+    void joinLiveSessionDialog();
+    void pushLiveChanges();
+    void pullLiveChanges();
+    void liveStatusDialog();
+    void liveCheckpointDialog();
+    void stopLiveSession();
     void newOptionDialog();
     void milestoneDialog();
     void newRevisionDialog(); // D171: a revision record sheets can carry

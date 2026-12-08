@@ -1547,6 +1547,32 @@ void MainWindow::buildMenus()
     help->addSeparator();
     QAction* about = help->addAction(tr("&About NicBim"));
     connect(about, &QAction::triggered, this, &MainWindow::showAbout);
+
+    QMenu* live = view->addMenu(tr("&Live session"));
+    live->setObjectName(QStringLiteral("liveSessionMenu"));
+    QAction* liveStart = live->addAction(tr("&Start live session..."));
+    liveStart->setObjectName(QStringLiteral("actionLiveStart"));
+    connect(liveStart, &QAction::triggered, this, &MainWindow::startLiveSessionDialog);
+    QAction* liveJoin = live->addAction(tr("&Join live session..."));
+    liveJoin->setObjectName(QStringLiteral("actionLiveJoin"));
+    connect(liveJoin, &QAction::triggered, this, &MainWindow::joinLiveSessionDialog);
+    live->addSeparator();
+    QAction* livePush = live->addAction(tr("&Push my changes"));
+    livePush->setObjectName(QStringLiteral("actionLivePush"));
+    connect(livePush, &QAction::triggered, this, &MainWindow::pushLiveChanges);
+    QAction* livePull = live->addAction(tr("P&ull their changes"));
+    livePull->setObjectName(QStringLiteral("actionLivePull"));
+    connect(livePull, &QAction::triggered, this, &MainWindow::pullLiveChanges);
+    QAction* liveStatus = live->addAction(tr("Live &status..."));
+    liveStatus->setObjectName(QStringLiteral("actionLiveStatus"));
+    connect(liveStatus, &QAction::triggered, this, &MainWindow::liveStatusDialog);
+    live->addSeparator();
+    QAction* liveCheckpoint = live->addAction(tr("Live &checkpoint..."));
+    liveCheckpoint->setObjectName(QStringLiteral("actionLiveCheckpoint"));
+    connect(liveCheckpoint, &QAction::triggered, this, &MainWindow::liveCheckpointDialog);
+    QAction* liveStop = live->addAction(tr("S&top live session"));
+    liveStop->setObjectName(QStringLiteral("actionLiveStop"));
+    connect(liveStop, &QAction::triggered, this, &MainWindow::stopLiveSession);
 }
 
 void MainWindow::buildDocks()
