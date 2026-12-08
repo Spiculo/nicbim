@@ -433,12 +433,13 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 - The relay is a development service with one shared token, no TLS and no auth; trust the LAN.
 - The session lives in the relay's memory. A dropped socket is not resumed, and restarting the relay ends the
   session even though the checkpoint commit survives in Git.
-- Remote operations reload the IFC; this is not yet an incremental apply.
-- Undo after a remote reload is not preserved.
+- Rooted edits (rename, property, move) apply in place; added or removed objects and shared-node changes reload the
+  IFC.
+- In-place edits keep undo and the camera; a reload resets undo (the selection is restored).
 - Same-record edits are last-writer-wins per record, not a field-level merge; the overwritten side reports the conflict.
 - An agent write through the CLI may add a `Before agent` version on `main`; the live checkpoint itself does not
   write `main`.
-- There is no presence, cursor or soft lock UI yet.
+- Peer selections are tinted in the viewport and locked objects are amber; there is no cursor or pointer UI yet.
 - Checkpoints are written on demand by `live.checkpoint`; there is no periodic checkpoint timer in v0.
 - There is no direct P2P or CRDT yet.
 
@@ -459,7 +460,9 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 
 1. Add a small live-session dialog (server, token, create, join, status, stop, checkpoint).
 2. Measure the reload path on the sample house and on a 10k/100k model, over the LAN.
-3. Build incremental record apply and preserve undo/camera.
-4. Add presence and soft locks; decide whether same-record conflicts need a field-level merge.
+3. ~~Build incremental record apply and preserve undo/camera.~~ Done for rooted edits; added/removed objects and
+   shared-node changes still reload.
+4. ~~Add presence and soft locks~~ Peer selections and hard locks are drawn; a cursor/pointer UI and a decision on
+   field-level merges remain.
 5. Replace `LIVE_DEV_TOKEN` with NicGit auth and TLS, and support self-hosting.
 6. Add iroh direct P2P with relay fallback.
