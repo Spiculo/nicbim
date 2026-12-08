@@ -204,6 +204,46 @@ the base.
 
 ## Start and join
 
+The app hosts an agent live server and `kimbim` discovers it at `<project>/.kimbim/agent-live.json`.
+A CLI call runs on the app's thread, exactly like the window's own edit, so the live runtime sends it.
+This is the scripted path; the console steps after it are the manual fallback.
+
+On Windows set `KIMBIM_DATA_DIR` to the app's data dir. On macOS leave it unset: the app uses its
+default data directory, and setting a different one made the CLI miss the live host.
+
+### Scripted from the CLI
+
+Start on A and join on B (replace the session id and token with A's output):
+
+```powershell
+# Windows A
+$env:KIMBIM_DATA_DIR = "C:\live-data-win"
+pixi run kimbim --project C:\live-demo\casa-patio live start `
+  --server http://192.168.1.121:8095 --token demo --json
+
+# Windows B (or the Mac; omit KIMBIM_DATA_DIR on macOS)
+pixi run kimbim --project C:\live-demo\casa-patio live join `
+  --server http://192.168.1.121:8095 --session-id SESSION --token JOIN_TOKEN --json
+
+pixi run kimbim --project C:\live-demo\casa-patio live status --json
+```
+
+Edit, checkpoint and stop through the same host:
+
+```powershell
+pixi run kimbim --project C:\live-demo\casa-patio elements rename `
+  --elements 'WALL_GUID' --name "Live from Windows" --json
+pixi run kimbim --project C:\live-demo\casa-patio elements move `
+  --elements 'WALL_GUID' --dx 1m --json
+pixi run kimbim --project C:\live-demo\casa-patio live checkpoint `
+  --branch live/demo --message "Live demo" --json
+pixi run kimbim --project C:\live-demo\casa-patio live stop --json
+```
+
+Quote the wall GUID in PowerShell: GUIDs can contain `$`.
+
+### Manual console fallback
+
 Use the Assistant if it is configured with a provider. Otherwise open the Python console in each window:
 **View > Panels > Python console**.
 
@@ -252,11 +292,25 @@ selection. The app polls every 150 ms and waits 350 ms for the edit to settle, t
 on the sample house expect roughly one to two seconds on the LAN. Record the measured time rather than asserting
 "under one second".
 
+Scripted alternative (runs in the open app, not a separate process):
+
+```powershell
+pixi run kimbim --project C:\live-demo\casa-patio elements rename `
+  --elements 'WALL_GUID' --name "Live from Windows" --json
+```
+
 ### 2. Move a wall in B
 
 - [ ] Select another wall in B and move it 1 m.
 - [ ] Confirm A shows the move and the wall's new placement.
 - [ ] Selection is restored on a best-effort basis on both sides; do not treat a lost selection as a demo failure.
+
+Scripted alternative:
+
+```powershell
+pixi run kimbim --project C:\live-demo\casa-patio elements move `
+  --elements 'WALL_GUID' --dy 1m --json
+```
 
 ### 2b. Reciprocal checks (optional)
 
@@ -285,6 +339,9 @@ print(B.live_collab_checkpoint("live/demo", "Live demo"))
 ```
 
 Expected: `ok: true` with a `commit` id.
+
+Scripted: `pixi run kimbim --project C:\live-demo\casa-patio live checkpoint --branch live/demo
+--message "Live demo" --json`.
 
 - [ ] Inspect the session branch on A:
 
@@ -315,6 +372,8 @@ print(B.live_collab_stop())
 
 Expected: `active: false` in both. Stop one side first and confirm the other still works (status returns no error
 and `last_seq` is unchanged) before stopping it.
+
+Scripted: `pixi run kimbim --project C:\live-demo\casa-patio live stop --json`.
 
 ## Conflict check (optional, 1 minute)
 
@@ -363,7 +422,8 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 - [ ] Both machines show each other's edits.
 - [ ] `last_seq` increases on both.
 - [ ] A checkpoint commit exists on `live/demo` on A.
-- [ ] A's `main` checkout is unchanged.
+- [ ] The checkpoint did not change A's `main`. An agent write through the CLI may add a `Before agent` version
+  on `main` first, so `main` can advance by that pre-edit save; the live changes are on `live/<name>`.
 - [ ] Stopping B leaves A working (and vice versa).
 - [ ] `pixi run live-test`, `pixi run test-rust` and the two app tests pass on both machines.
 - [ ] Selection is restored where possible; it is not a pass/fail criterion.
@@ -376,6 +436,8 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 - Remote operations reload the IFC; this is not yet an incremental apply.
 - Undo after a remote reload is not preserved.
 - Same-record edits are last-writer-wins per record, not a field-level merge; the overwritten side reports the conflict.
+- An agent write through the CLI may add a `Before agent` version on `main`; the live checkpoint itself does not
+  write `main`.
 - There is no presence, cursor or soft lock UI yet.
 - Checkpoints are written on demand by `live.checkpoint`; there is no periodic checkpoint timer in v0.
 - There is no direct P2P or CRDT yet.
