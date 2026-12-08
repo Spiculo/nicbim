@@ -5,7 +5,8 @@ from __future__ import annotations
 from ..catalogue import bridge, tool
 
 _SERVER = {"type": "string", "description": "Relay base URL, e.g. http://127.0.0.1:8095 or https://live-collab.nicbim.com."}
-_TOKEN = {"type": "string", "description": "Development token, or a NicGit token once auth is wired."}
+_TOKEN = {"type": "string",
+          "description": "Relay token. Empty reads LIVE_TOKEN_FILE or LIVE_TOKEN, keeping it out of the command line."}
 _OPTION = {"type": "string", "description": "Design option; default is the current one."}
 _PEER = {"type": "string", "description": "Peer id; default is generated."}
 _MODE = {"type": "string", "enum": ["auto", "manual"],
@@ -13,9 +14,9 @@ _MODE = {"type": "string", "enum": ["auto", "manual"],
                         "objects, and use live.push / live.pull."}
 
 
-@tool("live.start", {"required": ["server", "token"], "properties": {
+@tool("live.start", {"required": ["server"], "properties": {
     "server": _SERVER, "token": _TOKEN, "option": _OPTION, "peer": _PEER, "mode": _MODE}})
-def start(session, server, token, option="", peer="", mode="auto"):
+def start(session, server, token="", option="", peer="", mode="auto"):
     """Create a live session from the current version and join it. Returns the session id and join token."""
     return bridge("live_collab_start", server, token, option, peer, mode)
 

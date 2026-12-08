@@ -23,7 +23,9 @@ The transport must not change message semantics. A peer must not care whether an
 
 Auth: `Authorization: Bearer $LIVE_TOKEN`. The relay also accepts `LIVE_DEV_TOKEN` for the old
 development scripts. `LIVE_TOKEN_FILE` reads the token from a file instead of the environment (the
-file is trimmed); a token shorter than 16 characters is accepted with a warning.
+file is trimmed); a token shorter than 16 characters is accepted with a warning. A CLI client can
+leave `--token` out and read `LIVE_TOKEN_FILE`/`LIVE_TOKEN` instead, so the secret is not in the
+process command line.
 
 TLS: set `LIVE_TLS_CERT` and `LIVE_TLS_KEY` to serve HTTPS and WSS. Clients use the system trust
 store; `LIVE_CA_FILE` points at a studio CA or a self-signed certificate, and `LIVE_INSECURE=1`

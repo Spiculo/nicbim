@@ -69,6 +69,17 @@ def test_close_tells_the_relay_that_the_peer_left(live_server):
         b.close()
 
 
+def test_token_can_come_from_the_environment_or_a_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("LIVE_TOKEN_FILE", raising=False)
+    monkeypatch.setenv("LIVE_TOKEN", "env-token")
+    assert live_client.resolve_token("") == "env-token"
+    path = tmp_path / "token"
+    path.write_text("file-token\n", encoding="utf-8")
+    monkeypatch.setenv("LIVE_TOKEN_FILE", str(path))
+    assert live_client.resolve_token("") == "file-token"
+    assert live_client.resolve_token("explicit") == "explicit"
+
+
 def test_create_session_reports_a_bad_token(live_server):
     with pytest.raises(live_client.LiveClientError, match="refused"):
         live_client.create_session(live_server, "wrong", "studio/house", "main", "base")

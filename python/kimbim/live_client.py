@@ -15,6 +15,7 @@ import threading
 import urllib.error
 import urllib.request
 import uuid
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from websockets.sync.client import connect
@@ -60,16 +61,37 @@ def ws_url(base_url: str) -> str:
     return f"{scheme}://{parts.netloc}/ws"
 
 
+def resolve_token(token: str) -> str:
+    """The relay bearer token: the argument, or `LIVE_TOKEN_FILE` / `LIVE_TOKEN` / `LIVE_DEV_TOKEN`.
+
+    Reading it from the environment or a file keeps the secret out of a process command line.
+    """
+    value = (token or "").strip()
+    if value:
+        return value
+    path = os.environ.get("LIVE_TOKEN_FILE", "").strip()
+    if path:
+        try:
+            return Path(path).read_text(encoding="utf-8").strip()
+        except OSError as exc:
+            raise LiveClientError(f"cannot read LIVE_TOKEN_FILE: {exc}") from None
+    return (os.environ.get("LIVE_TOKEN", "").strip()
+            or os.environ.get("LIVE_DEV_TOKEN", "").strip())
+
+
 def create_session(base_url: str, token: str, project: str, option: str, base_commit: str,
                    mode: str = "auto", timeout: float = 10.0) -> dict:
     """Create a session on the relay and return session id, join token and WebSocket URL.
 
     `mode` is `auto` (send and apply edits as they happen) or `manual` (hold both directions and lock
-    edited objects until Push/Pull).
+    edited objects until Push/Pull). An empty `token` is read from `LIVE_TOKEN_FILE` or `LIVE_TOKEN`.
     """
     base = (base_url or "").strip().rstrip("/")
     if not base:
         raise LiveClientError("the live server address is empty")
+    token = resolve_token(token)
+    if not token:
+        raise LiveClientError("the live token is empty; set LIVE_TOKEN or LIVE_TOKEN_FILE")
     body = json.dumps({"project": project, "option": option, "base_commit": base_commit,
                        "mode": mode}).encode("utf-8")
     request = urllib.request.Request(

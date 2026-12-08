@@ -165,6 +165,12 @@ async fn main() {
             }
         }
         (None, None) => {
+            if !addr.ip().is_loopback() {
+                eprintln!(
+                    "warning: serving plain HTTP on {addr}; set LIVE_TLS_CERT and LIVE_TLS_KEY \
+                     for a non-loopback deployment"
+                );
+            }
             let listener = match tokio::net::TcpListener::bind(addr).await {
                 Ok(listener) => listener,
                 Err(err) => {

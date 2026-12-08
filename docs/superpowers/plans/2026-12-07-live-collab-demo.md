@@ -222,14 +222,15 @@ default data directory, and setting a different one made the CLI miss the live h
 Start on A and join on B (replace the session id and token with A's output):
 
 ```powershell
-# Windows A
+# Windows A: the relay token comes from the environment, not the command line
 $env:KIMBIM_DATA_DIR = "C:\live-data-win"
+$env:LIVE_TOKEN = "use-a-long-random-token"   # or $env:LIVE_TOKEN_FILE = "C:\path\token"
 pixi run kimbim --project C:\live-demo\casa-patio live start `
-  --server http://192.168.1.121:8095 --token demo --json
+  --server https://192.168.1.121:8095 --json
 
-# Windows B (or the Mac; omit KIMBIM_DATA_DIR on macOS)
+# Windows B (or the Mac; omit KIMBIM_DATA_DIR on macOS). The join token is A's `join_token`.
 pixi run kimbim --project C:\live-demo\casa-patio live join `
-  --server http://192.168.1.121:8095 --session-id SESSION --token JOIN_TOKEN --json
+  --server https://192.168.1.121:8095 --session-id SESSION --token JOIN_TOKEN --json
 
 pixi run kimbim --project C:\live-demo\casa-patio live status --json
 ```
