@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QFile>
 #include <QTimer>
 #include <cstdio>
 #include <memory>
@@ -116,6 +117,10 @@ int main(int argc, char* argv[])
         QStringLiteral("Run this Python code after the project opens and keep the window open."),
         QStringLiteral("code"));
     parser.addOption(consoleCodeOption);
+    QCommandLineOption consoleFileOption(QStringLiteral("console-file"),
+        QStringLiteral("Run this Python file after the project opens and keep the window open."),
+        QStringLiteral("file"));
+    parser.addOption(consoleFileOption);
     QCommandLineOption selectThrough(QStringLiteral("select-through"), QStringLiteral("Self-test: box selection includes hidden elements."));
     parser.addOption(selectThrough);
     QCommandLineOption house(QStringLiteral("house"), QStringLiteral("Self-test: model a small house with the tools."));
@@ -244,7 +249,16 @@ int main(int argc, char* argv[])
 
     kimbim::MainWindow window;
     window.show();
-    const QString consoleCode = parser.value(consoleCodeOption);
+    QString consoleCode = parser.value(consoleCodeOption);
+    const QString consoleFile = parser.value(consoleFileOption);
+    if (!consoleFile.isEmpty()) {
+        QFile file(consoleFile);
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            std::fprintf(stderr, "cannot read --console-file %s\n", qPrintable(consoleFile));
+        } else {
+            consoleCode = QString::fromUtf8(file.readAll());
+        }
+    }
     if (!consoleCode.isEmpty()) {
         if (!parser.positionalArguments().isEmpty()) {
             // Run once, after the project is fully loaded (the live bridge needs the model).
