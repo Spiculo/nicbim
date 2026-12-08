@@ -463,6 +463,15 @@ def _elements(guids_json: str) -> list:
     return out
 
 
+def _refuse_locked(elements) -> None:
+    """Hard lock for manual live sessions: a remote peer is editing these objects."""
+    if _live_locked is None:
+        return
+    locked = _live_locked([e.GlobalId for e in elements])
+    if locked:
+        raise RuntimeError("locked by a live peer: " + ", ".join(locked[:3]))
+
+
 def _model_content(elements) -> list:
     """GlobalIds of edited elements that live in a NicBim model: editing them must refresh every
     placement, even when the edit has no geometry (a name, a property)."""
@@ -631,6 +640,7 @@ def set_property(guids_json: str, pset: str, prop: str, value_json: str) -> str:
         return _dump({"ok": False, "error": "no model open"})
     try:
         elements = _elements(guids_json)
+        _refuse_locked(elements)
         value = json.loads(value_json)
         # Decide every element's IFC type and convert ALL values before touching the model,
         # so invalid input changes nothing (no partial edit, no undo step).
@@ -661,6 +671,7 @@ def remove_property(guids_json: str, pset: str, prop: str) -> str:
     if _model is None:
         return _dump({"ok": False, "error": "no model open"})
     targets = [e for e in _elements(guids_json) if _own_property(e, pset, prop) is not None]
+    _refuse_locked(targets)
 
     def action():
         for e in targets:
@@ -760,6 +771,7 @@ def set_name(guids_json: str, name: str) -> str:
     if _model is None:
         return _dump({"ok": False, "error": "no model open"})
     elements = _elements(guids_json)
+    _refuse_locked(elements)
 
     def action():
         for e in elements:
