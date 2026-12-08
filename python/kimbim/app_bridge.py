@@ -401,9 +401,21 @@ def _abort(failure: BaseException) -> None:
         raise RuntimeError(INCONSISTENT) from failure
 
 
+# Set by live_runtime while a manual live session is active: returns the GlobalIds a remote peer
+# has locked. The transaction is rolled back before it is committed when any changed element is locked.
+_live_locked = None
+
+
 def _commit(count, geo_changed, geo_removed, affects_drawings: bool = True) -> dict:
     """Close the step's transaction and record it in the undo history."""
     global _next_id, _base_id, _base_drawing_id, _pending_settings
+    if _live_locked is not None:
+        changed = list(dict.fromkeys([*geo_changed, *geo_removed]))
+        locked = _live_locked(changed)
+        if locked:
+            message = "locked by a live peer: " + ", ".join(locked[:3])
+            _abort(RuntimeError(message))
+            raise RuntimeError(message)
     _model.end_transaction()
     _ids.append(_next_id)
     _deltas.append(list(dict.fromkeys([*geo_changed, *geo_removed])))
@@ -1828,11 +1840,12 @@ def _live_inactive() -> str:
     return _dump({"ok": True, "active": False})
 
 
-def live_collab_start(server: str, token: str, option: str = "", peer: str = "") -> str:
+def live_collab_start(server: str, token: str, option: str = "", peer: str = "",
+                      mode: str = "auto") -> str:
     global _live_collab_active
     from . import live_runtime
 
-    result = live_runtime.start(server, token, option, peer)
+    result = live_runtime.start(server, token, option, peer, mode)
     _live_collab_active = bool(result.get("active"))
     return _dump(result)
 
@@ -1862,6 +1875,22 @@ def live_collab_status() -> str:
     from . import live_runtime
 
     return _dump(live_runtime.status())
+
+
+def live_collab_push() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.push())
+
+
+def live_collab_pull() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.pull())
 
 
 def live_collab_pending() -> str:

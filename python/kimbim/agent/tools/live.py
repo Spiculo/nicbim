@@ -8,13 +8,16 @@ _SERVER = {"type": "string", "description": "Relay base URL, e.g. http://127.0.0
 _TOKEN = {"type": "string", "description": "Development token, or a NicGit token once auth is wired."}
 _OPTION = {"type": "string", "description": "Design option; default is the current one."}
 _PEER = {"type": "string", "description": "Peer id; default is generated."}
+_MODE = {"type": "string", "enum": ["auto", "manual"],
+         "description": "auto: push and apply edits as they happen. manual: hold both directions, lock edited "
+                        "objects, and use live.push / live.pull."}
 
 
 @tool("live.start", {"required": ["server", "token"], "properties": {
-    "server": _SERVER, "token": _TOKEN, "option": _OPTION, "peer": _PEER}})
-def start(session, server, token, option="", peer=""):
+    "server": _SERVER, "token": _TOKEN, "option": _OPTION, "peer": _PEER, "mode": _MODE}})
+def start(session, server, token, option="", peer="", mode="auto"):
     """Create a live session from the current version and join it. Returns the session id and join token."""
-    return bridge("live_collab_start", server, token, option, peer)
+    return bridge("live_collab_start", server, token, option, peer, mode)
 
 
 @tool("live.join", {"required": ["server", "session_id", "token"], "properties": {
@@ -28,8 +31,20 @@ def join(session, server, session_id, token, option="", peer=""):
 
 @tool("live.status", {})
 def status(session):
-    """The active live session: peers, last sequence, checkpoint, conflicts and connection error."""
+    """The active live session: mode, peers, pending edits, locks, sequence, checkpoint and conflicts."""
     return bridge("live_collab_status")
+
+
+@tool("live.push", {})
+def push(session):
+    """Manual mode: send the held local edits and release their object locks."""
+    return bridge("live_collab_push")
+
+
+@tool("live.pull", {})
+def pull(session):
+    """Manual mode: apply the held remote edits after your own edits are pushed."""
+    return bridge("live_collab_pull")
 
 
 @tool("live.stop", {})

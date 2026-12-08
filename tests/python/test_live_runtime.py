@@ -165,6 +165,78 @@ def test_a_concurrent_same_record_edit_converges_on_the_server_order(live_server
             peer.close()
 
 
+def test_manual_mode_holds_both_directions_and_locks(live_server, app_project):
+    folder, wall = app_project
+    status = json.loads(B.live_collab_start(live_server, "test", "", "", "manual"))
+    assert status["ok"] and status["active"] and status["mode"] == "manual", status
+    peer = None
+    try:
+        info = {"project": status["project"], "option": status["option"], "base_commit": status["base_commit"]}
+        base_records = Project.open(folder)._records(status["base_commit"])
+        peer = LiveConnection(
+            live_client.ws_url(live_server), status["join_token"], status["session"], "p_2", info, base_records
+        ).start()
+        deadline = time.time() + 5
+        while time.time() < deadline and "p_2" not in status.get("peers", []):
+            status = json.loads(B.live_collab_pending())
+            time.sleep(0.05)
+        assert "p_2" in status["peers"], status
+
+        assert call("set_name", json.dumps([wall]), "Manual local")["ok"]
+        json.loads(B.live_collab_pending())
+        json.loads(B.live_collab_pending())
+        status = json.loads(B.live_collab_status())
+        assert status["pending_out"] is True and wall in status["local_locks"], status
+        locks = [event for event in peer.poll_events(timeout=0.5) if event.kind == "lock"]
+        assert locks and wall in locks[-1].data["guids"], locks
+        assert not [event for event in peer.poll_events(timeout=0.2) if event.kind == "op"]
+
+        pushed = json.loads(B.live_collab_push())
+        assert pushed["ok"] and pushed["pending_out"] is False and not pushed["local_locks"], pushed
+        deadline = time.time() + 5
+        received = None
+        while time.time() < deadline and received is None:
+            for event in peer.poll_events(timeout=0.05):
+                if event.kind == "op" and event.author == status["peer"]:
+                    received = event
+        assert received is not None and "Manual local" in json.dumps(received.op)
+
+        after = dict(peer.session.records)
+        data = json.loads(after[f"o/{wall}"])
+        data["a"]["Name"] = "Manual remote"
+        after[f"o/{wall}"] = canon(data)
+        peer.send_op(peer.session.records, after)
+        deadline = time.time() + 5
+        while time.time() < deadline and json.loads(B.live_collab_status()).get("pending_in") != 1:
+            json.loads(B.live_collab_pending())
+            time.sleep(0.05)
+        status = json.loads(B.live_collab_status())
+        assert status["pending_in"] == 1, status
+        assert B._model.by_guid(wall).Name == "Manual local"
+
+        pulled = json.loads(B.live_collab_pull())
+        assert pulled["ok"] and pulled["pending_in"] == 0, pulled
+        reload_path = json.loads(B.live_collab_pending()).get("ui", {}).get("reload", "")
+        assert reload_path, "pull did not request a reload"
+        assert json.loads(B.open_model(reload_path))["ok"]
+        B.live_collab_reloaded()
+        assert B._model.by_guid(wall).Name == "Manual remote"
+
+        peer.send_lock([wall], True)
+        deadline = time.time() + 5
+        while time.time() < deadline and not json.loads(B.live_collab_status()).get("locks"):
+            json.loads(B.live_collab_pending())
+            time.sleep(0.05)
+        with pytest.raises(RuntimeError, match="locked by a live peer"):
+            call("set_name", json.dumps([wall]), "Must not apply")
+        assert B._model.by_guid(wall).Name == "Manual remote"
+        peer.send_lock([wall], False)
+    finally:
+        B.live_collab_stop()
+        if peer is not None:
+            peer.close()
+
+
 def test_a_remote_operation_flushes_an_unsent_local_edit(live_server, app_project):
     """A remote op must not overtake a local edit that is still inside the debounce."""
     folder, wall = app_project

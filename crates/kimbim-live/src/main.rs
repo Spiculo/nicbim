@@ -51,6 +51,8 @@ struct CreateSessionRequest {
     project: String,
     option: String,
     base_commit: String,
+    #[serde(default)]
+    mode: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -184,11 +186,20 @@ async fn create_session(
     if body.base_commit.trim().is_empty() {
         return Err(ApiError::bad_request("base_commit is empty"));
     }
+    let mode = if body.mode.trim().is_empty() {
+        "auto".to_owned()
+    } else {
+        body.mode.trim().to_lowercase()
+    };
+    if mode != "auto" && mode != "manual" {
+        return Err(ApiError::bad_request("mode must be auto or manual"));
+    }
 
     let info = SessionInfo {
         project: body.project.trim().to_owned(),
         option: body.option.trim().to_owned(),
         base_commit: body.base_commit.trim().to_owned(),
+        mode,
     };
     let (session, join_token) = state.hub.create(info);
     Ok(Json(CreateSessionResponse {
@@ -350,6 +361,13 @@ async fn handle_client_text(
             let _ = tx.send(ServerMessage::Presence {
                 peer: peer.to_owned(),
                 presence,
+            });
+        }
+        ClientMessage::Lock { guids, locked } => {
+            let _ = tx.send(ServerMessage::Lock {
+                peer: peer.to_owned(),
+                guids,
+                locked,
             });
         }
         ClientMessage::Ack { .. } => {}

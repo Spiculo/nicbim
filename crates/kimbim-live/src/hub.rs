@@ -163,6 +163,7 @@ mod tests {
             project: "studio/house".into(),
             option: "main".into(),
             base_commit: "base".into(),
+            mode: "auto".into(),
         }
     }
 

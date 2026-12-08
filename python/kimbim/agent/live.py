@@ -180,10 +180,33 @@ class LiveHost:
             before_stored = (self.session.store, self.session.stored, self.session.stored_id)
             if rebound:
                 self.session.bind_stored(sid)
+            tool = str(request.get("tool") or "")
+            args = request.get("args") or {}
+            blocked: list[str] = []
+            spec = catalogue.TOOLS.get(tool)
+            if spec is not None and getattr(spec, "writes", False):
+                selector = args.get("elements")
+                targets: list[str] = []
+                if selector is not None:
+                    try:
+                        targets = self.session.resolve(selector)
+                    except Exception:  # noqa: BLE001  (the tool will report a bad selector)
+                        targets = []
+                from .. import live_runtime
+                blocked = live_runtime.locked_for_app(targets)
             try:
-                envelope = catalogue.call_tool(
-                    self.session, str(request.get("tool") or ""), request.get("args") or {},
-                    client=str(request.get("client") or "live"), task_id=str(request.get("task") or ""))
+                if blocked:
+                    envelope = AgentError(
+                        "locked", hint="A live peer is editing these objects; push or wait for the unlock"
+                    ).envelope()
+                else:
+                    try:
+                        envelope = catalogue.call_tool(
+                            self.session, tool, args,
+                            client=str(request.get("client") or "live"),
+                            task_id=str(request.get("task") or ""))
+                    except Exception as ex:  # noqa: BLE001  (never leave the CLI waiting)
+                        envelope = AgentError("worker_failed", hint=f"{type(ex).__name__}: {ex}").envelope()
             finally:
                 if rebound:
                     self.session.store, self.session.stored, self.session.stored_id = before_stored
