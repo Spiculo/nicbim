@@ -245,6 +245,8 @@ killed and restarted).
 
 The auto/manual runs of 2026-12-08 used the open Mac and Windows apps through the LAN relay. **Auto:** a wall rename on each side reached the other with no push or pull. **Manual:** a held edit announced its lock; the peer's rename and property write were refused; the pushed operation stayed queued on the peer (its working IFC did not change) until Pull; both sides converged at sequence 2 after their pushes and pulls; the locks were released; a clean checkpoint committed; and a second checkpoint of the same state returned the existing commit. A model that is dirty but identical to the last version (an edit undone, a name restored) can start a session.
 
+The two-app WSS run of 2026-12-09 used two Windows app instances, a token file and a self-signed CA. App B created a wall and pushed; app A pulled and applied it in place (`last_apply: in_place`). App A deleted the wall and pushed; app B pulled and removed it in place. Both apps used manual mode and the same CA; the edit and delete directions each kept the camera and undo stack.
+
 ## Phases
 
 | Phase | Scope | Exit |
