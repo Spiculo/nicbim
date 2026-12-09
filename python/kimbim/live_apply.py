@@ -295,15 +295,32 @@ class Applier:
         return {"changed": list(dict.fromkeys(changed)), "removed": removed}
 
     def _remove_root(self, inst):
+        gid = getattr(inst, "GlobalId", "")
+
+        def gone():
+            if not gid:
+                return False
+            try:
+                self.model.by_guid(gid)
+                return False
+            except RuntimeError:
+                return True
+
         try:
             if inst.is_a("IfcProduct"):
                 import ifcopenshell.api.root
 
-                ifcopenshell.api.root.remove_product(self.model, product=inst)
+                try:
+                    ifcopenshell.api.root.remove_product(self.model, product=inst)
+                except Exception:  # noqa: BLE001  (the delta may already have cut its relationships)
+                    pass
+                if not gone():
+                    self.model.remove(inst)
             else:
                 self.model.remove(inst)
         except Exception as exc:  # noqa: BLE001
-            raise NeedsReload(f"cannot remove {inst.is_a()} #{inst.id()}: {exc}") from None
+            if not gone():
+                raise NeedsReload(f"cannot remove {inst.is_a()} #{inst.id()}: {exc}") from None
 
 
 def apply_changes(model, changes) -> dict:
