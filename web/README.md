@@ -1,6 +1,7 @@
 # nicbim.com
 
-The public NicBim website. Plain HTML, CSS and JavaScript. No build step.
+The public NicBim website. The docs and the blog are Markdown. The rest is plain HTML, CSS and
+JavaScript.
 
 ## Preview
 
@@ -10,91 +11,216 @@ From the repository root:
 pixi run site
 ```
 
-Or, without pixi:
+This renders `web/` into `build/site/` and serves it at <http://localhost:8090/>. To render without
+serving:
 
 ```bash
-python3 -m http.server 8090 --directory web
+pixi run site-build
 ```
 
-Open <http://localhost:8090/>. If that port is busy, choose another one. Use a local server, not `file://`, because the site uses root-relative links and fetches `releases.json`.
+`build/site/` is not committed. Upload that folder to the S3 bucket that sits behind the CDN. Do not
+upload `web/`: it holds the Markdown sources and the unbuilt pages.
 
 ## Pages
 
-| Path | Purpose |
+| Path | Source |
 |---|---|
-| `index.html` | Landing page |
-| `download.html` | Download and source build |
-| `releases.html` | Release status, channels and planned artifacts |
-| `blog/` | Blog index |
-| `blog/design-options-are-branches.html` | First post |
-| `404.html` | Not found page |
-| `releases.json` | Release list used by `download.html` |
-| `sitemap.xml`, `robots.txt` | Search engine files |
+| `/` | `index.html` |
+| `/download.html` | `download.html` |
+| `/releases.html` | `releases.html` |
+| `/docs/` and `/docs/<page>.html` | `docs/*.md` |
+| `/blog/` and `/blog/<post>.html` | `blog/*.md` |
+| `/blog/feed.xml`, `/sitemap.xml` | Generated from the Markdown |
+| `/404.html` | `404.html` |
+| `releases.json` | Read by `download.html` |
 
 ## Structure
 
 ```text
 web/
-  assets/
-    styles.css      # design tokens, layout and responsive rules
-    site.js         # mobile nav, year, copy buttons, release list
-    favicon.svg
+  docs/
+    index.md                  # /docs/
+    getting-started.md
+    projects-and-versions.md
+    img/                      # images used by the docs
   blog/
-    index.html
-    design-options-are-branches.html
-    feed.xml
+    design-options-are-branches.md
+    img/                      # images used by the posts
+  assets/
+    styles.css
+    site.js
+    favicon.svg
   index.html
   download.html
   releases.html
   404.html
   releases.json
   robots.txt
-  sitemap.xml
+  README.md
 ```
 
-## Add a blog post
+`tools/build_site.py` copies everything except `*.md` and the generated files, renders the Markdown
+into the same folders, and writes the blog index, the feed and the sitemap. The header and footer
+for generated pages live in that script. The hand-written pages carry their own copy.
 
-1. Copy an existing post in `blog/` and change the title, description, canonical URL, date and article body.
-2. Add a card to `blog/index.html`.
-3. Add the post to `blog/feed.xml`.
-4. Add the post to `sitemap.xml`.
+## Write a doc page
 
-Keep the same header and footer as the other pages. There is no template engine, so those blocks are duplicated on purpose.
+1. Create `web/docs/<slug>.md`.
+2. Start with a front matter block, then a single `# Title` line:
 
-## Update releases
+   ```markdown
+   ---
+   description: What the page covers, for search results and link previews.
+   order: 10
+   ---
 
-`download.html` starts with a static "no packaged release yet" message. When a release exists, add it to `releases.json`:
+   # Getting started
+   ```
 
-```json
-{
-  "releases": [
-    {
-      "name": "NicBim 0.1.0",
-      "version": "0.1.0",
-      "date": "2026-12-04",
-      "notes": "Windows x64 · unsigned",
-      "links": [
-        { "label": "Download", "href": "https://github.com/Spiculo/nicbim/releases/download/v0.1.0/NicBim-0.1.0-windows-x64.zip" },
-        { "label": "SHA-256", "href": "https://github.com/Spiculo/nicbim/releases/download/v0.1.0/SHA256SUMS" }
-      ]
-    }
-  ]
-}
-```
+3. Link to other pages with the `.md` name. The build rewrites the link to `.html`:
 
-Only add a release after the artifact exists. The page must not offer a download that is not there.
+   ```markdown
+   See [Projects and versions](projects-and-versions.md).
+   ```
+
+4. Put images in `web/docs/img/` and reference them by relative path. GitHub and the site both
+   resolve it:
+
+   ```markdown
+   ![South elevation](img/south-elevation.png)
+   ```
+
+The sidebar and the previous/next links come from `order`. Lower numbers come first. `index.md` is
+the overview and comes first.
+
+## Write a blog post
+
+1. Create `web/blog/<slug>.md`. The file name becomes the URL.
+2. Front matter:
+
+   ```markdown
+   ---
+   description: One or two sentences for the index, the feed and search results.
+   date: 2026-12-04
+   section: Versioning
+   lede: The larger line under the title.
+   more: Read the versioning design | https://github.com/Spiculo/nicbim/blob/main/docs/03-versioning.md
+   ---
+   ```
+
+   `date` is required. `section`, `lede` and `more` are optional. The reading time is computed.
+3. Start with `# Title`. Do not repeat the title in the front matter.
+4. Add the post. The blog index, the feed, the sitemap and the previous/next links update on the
+   next build. There is no list to edit by hand.
+
+## Markdown
+
+GitHub-flavoured Markdown: tables, task lists, footnotes, strikethrough and raw HTML. Relative
+images work on github.com and on the site. Bare URLs become links.
+
+Videos: GitHub removes a raw `<video>` tag, and it only plays video uploaded to its own asset store.
+For a small clip, commit the MP4 and write `<video>` with a poster image. The site plays it and
+GitHub shows a download link. For a large clip, host it outside the repository and link to it.
 
 ## Deploy
 
-The site is a folder of static files. Upload `web/` to any static host:
+`.github/workflows/site.yml` publishes the site. It only runs for changes under `web/` or in
+`tools/build_site.py`, separately from the test matrix in `ci.yml`. A pull request renders the site
+and fails on a broken internal link. A push to `main` also uploads `build/site/` to the S3 origin
+and invalidates the CDN.
 
-- Cloudflare Pages
-- GitHub Pages
-- Netlify
-- S3 + CloudFront
-- nginx on a VPS
+The workflow reads these repository variables (Settings › Secrets and variables › Actions ›
+Variables):
 
-Set the site root to `web/`. Do not put the future live gateway in this folder; it is a separate service. The planned split is:
+| Variable | Required | Use |
+|---|---|---|
+| `AWS_ROLE_ARN` | yes | The role the job assumes through GitHub OIDC |
+| `AWS_REGION` | yes | The bucket's region |
+| `S3_BUCKET` | yes | The bucket that is the origin |
+| `SITE_S3_PREFIX` | no | A key prefix, if the site is not at the bucket root |
+| `CDN_DISTRIBUTION_ID` | no | The CloudFront distribution to invalidate. Omit it to rely on the five-minute cache |
+
+No AWS keys are stored. The sync uses `--delete`, so the bucket or prefix must hold the site and
+nothing else: a page that no longer exists is removed from the origin.
+
+### One-time AWS setup
+
+1. Add GitHub as an OIDC provider in IAM (`token.actions.githubusercontent.com`, audience
+   `sts.amazonaws.com`). An account usually has one already.
+2. Create a role with this trust policy. Replace `ACCOUNT_ID`:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Principal": {
+           "Federated": "arn:aws:iam::ACCOUNT_ID:oidc-provider/token.actions.githubusercontent.com"
+         },
+         "Action": "sts:AssumeRoleWithWebIdentity",
+         "Condition": {
+           "StringEquals": {
+             "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+             "token.actions.githubusercontent.com:sub": "repo:Spiculo/nicbim:ref:refs/heads/main"
+           }
+         }
+       }
+     ]
+   }
+   ```
+
+3. Attach this policy. Replace `BUCKET` and `ACCOUNT_ID`. Drop the CloudFront statement if the CDN
+   is not CloudFront:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": "s3:ListBucket",
+         "Resource": "arn:aws:s3:::BUCKET"
+       },
+       {
+         "Effect": "Allow",
+         "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+         "Resource": "arn:aws:s3:::BUCKET/*"
+       },
+       {
+         "Effect": "Allow",
+         "Action": "cloudfront:CreateInvalidation",
+         "Resource": "arn:aws:cloudfront::ACCOUNT_ID:distribution/DISTRIBUTION_ID"
+       }
+     ]
+   }
+   ```
+
+### Caching
+
+The workflow sets the headers per file class:
+
+| Files | `Cache-Control` | Why |
+|---|---|---|
+| HTML, feed, sitemap | `public, max-age=300` | A page keeps its URL when it changes |
+| `assets/*` | `public, max-age=3600` | The file names are not content-hashed |
+| `releases.json` | `no-cache` | `download.html` fetches it at runtime |
+
+### Routing
+
+A trailing-slash URL (`/docs/`, `/blog/`) must serve that folder's `index.html`. Set it as the
+default document in the S3 website configuration or in the CDN behaviour.
+
+The build output can go to any static host. For a manual upload:
+
+```bash
+pixi run site-build
+aws s3 sync build/site/ s3://BUCKET/ --delete
+```
+
+Other hosts also work: GitHub Pages, Netlify, or nginx. Set the site root to `build/site/`.
+
+The planned host split is:
 
 ```text
 nicbim.com        static site

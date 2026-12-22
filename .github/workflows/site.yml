@@ -1,0 +1,115 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Site
+
+# Builds nicbim.com from the Markdown in web/ and publishes build/site to the S3 origin behind the
+# CDN. It is separate from ci.yml and only runs for changes under web/ or in the renderer. A pull
+# request builds and checks links; a push to main also deploys.
+#
+# One-time setup: see web/README.md. Repository variables: AWS_ROLE_ARN, AWS_REGION, S3_BUCKET,
+# optional SITE_S3_PREFIX and CDN_DISTRIBUTION_ID. No long-lived AWS keys: the job assumes a role
+# through GitHub's OIDC provider.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "!web/README.md"
+      - "tools/build_site.py"
+      - ".github/workflows/site.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "!web/README.md"
+      - "tools/build_site.py"
+      - ".github/workflows/site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      # The renderer needs three small pure-Python packages, not the BIM toolchain. Installing them
+      # directly keeps this workflow to seconds instead of restoring the multi-GB pixi environment.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install the Markdown renderer
+        run: |
+          pip install \
+            "markdown-it-py>=3,<5" \
+            "mdit-py-plugins>=0.4,<0.8" \
+            "linkify-it-py>=2,<3"
+
+      - name: Render the site
+        run: python tools/build_site.py
+
+      - name: Check the deploy settings
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          AWS_ROLE_ARN: ${{ vars.AWS_ROLE_ARN }}
+          AWS_REGION: ${{ vars.AWS_REGION }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+        run: |
+          missing=""
+          [ -n "$AWS_ROLE_ARN" ] || missing="$missing AWS_ROLE_ARN"
+          [ -n "$AWS_REGION" ] || missing="$missing AWS_REGION"
+          [ -n "$S3_BUCKET" ] || missing="$missing S3_BUCKET"
+          if [ -n "$missing" ]; then
+            echo "::error::Set these repository variables:${missing} (see web/README.md)"
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@v6
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      # The bucket (or the prefix) belongs to the site alone: --delete removes objects that are no
+      # longer built. HTML is cached for five minutes, because a page keeps its URL when it changes.
+      - name: Upload to S3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          SITE_S3_PREFIX: ${{ vars.SITE_S3_PREFIX }}
+        run: |
+          set -euo pipefail
+          prefix="${SITE_S3_PREFIX:-}"
+          prefix="${prefix#/}"
+          prefix="${prefix%/}"
+          dest="s3://${S3_BUCKET}"
+          if [ -n "$prefix" ]; then dest="${dest}/${prefix}"; fi
+
+          # Pages, feed, sitemap and the rest. Assets and releases.json have their own passes.
+          aws s3 sync build/site/ "$dest/" --delete \
+            --exclude "assets/*" --exclude "releases.json" \
+            --cache-control "public, max-age=300"
+
+          # The stylesheet and the script are not content-hashed, so they get an hour, not a year.
+          aws s3 sync build/site/assets/ "$dest/assets/" --delete \
+            --cache-control "public, max-age=3600"
+
+          # download.html fetches this at runtime; it must not be served stale.
+          aws s3 cp build/site/releases.json "$dest/releases.json" \
+            --cache-control "no-cache" --content-type "application/json"
+
+      - name: Invalidate the CDN
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.CDN_DISTRIBUTION_ID != ''
+        env:
+          CDN_DISTRIBUTION_ID: ${{ vars.CDN_DISTRIBUTION_ID }}
+        run: |
+          aws cloudfront create-invalidation \
+            --distribution-id "$CDN_DISTRIBUTION_ID" \
+            --paths "/*"
