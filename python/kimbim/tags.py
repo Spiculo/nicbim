@@ -56,13 +56,17 @@ BUILTIN = {
              "offset": [0.6, 0.6]},
     "label": {"name": "Label", "classes": [], "template": "$name$", "shape": "none", "size": 2.5, "leader": True,
               "offset": [0.8, 0.8]},
+    "material": {"name": "Material tag", "classes": [], "template": "$material$", "shape": "box", "size": 2.0,
+                 "leader": True, "offset": [0.6, 0.6]},
+    "part": {"name": "Part tag", "classes": ["IfcBuildingElementPart"], "template": "$name$", "shape": "box",
+             "size": 2.0, "leader": True, "offset": [0.6, 0.6]},
 }
 AUTO_STYLES = ("door", "window", "wall")  # what Tag all places (rooms have their stamps)
 # Template words -> schedule fields (D77); matched without case, spaces or underscores.
 _ATTRIBUTES = {"name": "Name", "mark": "Tag", "tag": "Tag", "number": "Name", "longname": "LongName",
                "description": "Description", "objecttype": "ObjectType", "predefinedtype": "PredefinedType",
                "globalid": "GlobalId"}
-_INFO = {"class": "class", "type": "type", "level": "level"}
+_INFO = {"class": "class", "type": "type", "level": "level", "material": "material"}
 _TOKEN = re.compile(r"\$([^$]+)\$")
 
 

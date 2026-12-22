@@ -38,6 +38,122 @@ def open_model(path: str) -> str:
     })
 
 
+def open_model_partial(path: str, levels_json: str = "", zones_json: str = "",
+                       kinds_json: str = "") -> str:
+    """Open an IFC with only the selected levels, zones and/or disciplines (kinds). Empty filters
+    load everything. Not undoable: it is a document open."""
+    global _model
+    try:
+        f = ifcopenshell.open(path)
+    except Exception as e:  # unreadable or not IFC: report, keep the app usable
+        return _dump({"ok": False, "error": f"{type(e).__name__}: {e}"})
+    try:
+        wanted_levels = json.loads(levels_json) if levels_json else []
+        wanted_zones = json.loads(zones_json) if zones_json else []
+        wanted_kinds = json.loads(kinds_json) if kinds_json else []
+        if not all(isinstance(v, list) for v in (wanted_levels, wanted_zones, wanted_kinds)):
+            raise ValueError
+    except ValueError:
+        return _dump({"ok": False, "error": "levels, zones and kinds must be lists"})
+    import ifcopenshell.util.element as element_api
+
+    def level_of(product):
+        node = element_api.get_container(product) or element_api.get_aggregate(product)
+        for _ in range(8):
+            if node is None:
+                return None
+            if node.is_a("IfcBuildingStorey"):
+                return node
+            node = element_api.get_container(node) or element_api.get_aggregate(node)
+        return None
+
+    storeys = []
+    if wanted_levels:
+        names = {str(value).strip().lower() for value in wanted_levels}
+        storeys = [storey for storey in f.by_type("IfcBuildingStorey")
+                   if (storey.Name or "").strip().lower() in names
+                   or storey.GlobalId.lower() in names]
+        if not storeys:
+            return _dump({"ok": False, "error": "no matching levels"})
+    keep_levels = {storey.id() for storey in storeys}
+
+    zones = []
+    zone_member_ids, zone_space_ids = set(), set()
+    if wanted_zones:
+        names = {str(value).strip().lower() for value in wanted_zones}
+        zones = [zone for zone in f.by_type("IfcZone")
+                 if (zone.Name or "").strip().lower() in names or zone.GlobalId.lower() in names]
+        if not zones:
+            return _dump({"ok": False, "error": "no matching zones"})
+        for zone in zones:
+            for rel in getattr(zone, "IsGroupedBy", ()) or ():
+                for member in rel.RelatedObjects or ():
+                    zone_member_ids.add(member.id())
+                    if member.is_a("IfcSpace"):
+                        zone_space_ids.add(member.id())
+
+    disciplines = {
+        "architecture": ("IfcWall", "IfcSlab", "IfcRoof", "IfcStair", "IfcStairFlight", "IfcRamp",
+                         "IfcRampFlight", "IfcRailing", "IfcDoor", "IfcWindow", "IfcCovering",
+                         "IfcCurtainWall", "IfcFurnishingElement", "IfcSpace", "IfcBuildingElementProxy"),
+        "structure": ("IfcColumn", "IfcBeam", "IfcMember", "IfcFooting", "IfcPlate", "IfcPile",
+                      "IfcReinforcingBar", "IfcReinforcingMesh", "IfcTendon"),
+        "mep": ("IfcDistributionElement", "IfcDistributionControlElement", "IfcDistributionFlowElement",
+                "IfcFlowTerminal", "IfcEnergyConversionDevice"),
+    }
+    kinds = [str(value).strip() for value in wanted_kinds if str(value).strip()]
+    recognized = [value for value in kinds
+                  if value.lower() in disciplines or value.startswith("Ifc")]
+    if kinds and not recognized:
+        return _dump({"ok": False, "error": "the kinds are architecture, structure, mep or IFC classes"})
+
+    def kind_ok(product):
+        for value in kinds:
+            if value.lower() in disciplines:
+                if any(product.is_a(cls) for cls in disciplines[value.lower()]):
+                    return True
+            elif value.startswith("Ifc") and product.is_a(value):
+                return True
+        return False
+
+    doomed = []
+    for product in f.by_type("IfcProduct"):
+        if product.is_a("IfcProject") or product.is_a("IfcSite") or product.is_a("IfcBuilding"):
+            continue
+        if product.is_a("IfcBuildingStorey"):
+            if wanted_levels and product.id() not in keep_levels:
+                doomed.append(product)
+            continue
+        if wanted_levels:
+            level = level_of(product)
+            if level is not None and level.id() not in keep_levels:
+                doomed.append(product)
+                continue
+        if wanted_zones:
+            container = element_api.get_container(product)
+            if product.id() not in zone_member_ids and not (
+                    container is not None and container.id() in zone_space_ids):
+                doomed.append(product)
+                continue
+        if kinds and not kind_ok(product):
+            doomed.append(product)
+    import ifcopenshell.api.root as root_api
+
+    for product in doomed:
+        try:
+            root_api.remove_product(f, product=product)
+        except Exception:  # already removed with its host or aggregate
+            pass
+    _model = f
+    _reset_history(path)
+    projects = f.by_type("IfcProject")
+    return _dump({"ok": True, "schema": f.schema_identifier,
+                  "project": (projects[0].Name or "") if projects else "",
+                  "elements": len(f.by_type("IfcElement")),
+                  "levels": [storey.Name or storey.GlobalId for storey in storeys],
+                  "zones": [zone.Name or zone.GlobalId for zone in zones], "kinds": kinds})
+
+
 def _node(e) -> dict:
     children = []
     for rel in getattr(e, "IsDecomposedBy", None) or ():
@@ -90,6 +206,10 @@ _iterator_done = True
 # Both stay in the tree and properties; spaces get a "show spaces" toggle later. Annotations are 2D
 # (drawn by the plan overlay) or drawing cameras, whose box would hide the model (D60).
 NOT_DISPLAYED = ["IfcOpeningElement", "IfcSpace", "IfcAnnotation"]
+SIMPLIFIED_EXCLUDE = ("IfcFurnishingElement", "IfcFurniture", "IfcSanitaryTerminal", "IfcElectricAppliance",
+                      "IfcLightFixture", "IfcAirTerminal", "IfcOutlet", "IfcSwitchingDevice",
+                      "IfcFireSuppressionTerminal", "IfcValve", "IfcPump", "IfcTank", "IfcFan",
+                      "IfcUnitaryEquipment", "IfcCommunicationsAppliance")
 
 
 def start_meshing(threads: int = 0) -> str:
@@ -106,7 +226,13 @@ def start_meshing(threads: int = 0) -> str:
         s = ifcopenshell.geom.settings()
         s.set("use-world-coords", True)
         n = int(threads) or multiprocessing.cpu_count()
-        it = ifcopenshell.geom.iterator(s, _model, n, exclude=NOT_DISPLAYED, geometry_library="hybrid-cgal-simple-opencascade")
+        from . import settings as S
+
+        exclude = list(NOT_DISPLAYED)
+        if S.current().get("render_lod") == "simplified":
+            exclude += list(SIMPLIFIED_EXCLUDE)
+            exclude += [str(c) for c in (S.current().get("render_lod_skip") or [])]
+        it = ifcopenshell.geom.iterator(s, _model, n, exclude=exclude, geometry_library="hybrid-cgal-simple-opencascade")
         if not it.initialize():
             return _dump({"ok": True, "total": 0})  # nothing to draw
     except Exception as e:
@@ -115,11 +241,59 @@ def start_meshing(threads: int = 0) -> str:
     return _dump({"ok": True, "total": len(_model.by_type("IfcProduct"))})
 
 
+def set_render_lod(level: str) -> str:
+    """Set the 3D display level: full or simplified (skips furniture and small MEP objects). One undo step."""
+    level = str(level or "").strip().lower()
+    if level not in ("full", "simplified"):
+        return _dump({"ok": False, "error": "the render level is full or simplified"})
+    from . import settings as S
+
+    def action():
+        result = json.loads(S.set_project_settings(json.dumps({"render_lod": level})))
+        if not result.get("ok"):
+            raise ValueError(result.get("error") or "bad render level")
+        return 0, [], []
+
+    try:
+        result = _run_settings(action)
+    except Exception as ex:
+        return _dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return _dump({**result, "render_lod": level})
+
+
+def set_render_lod_skip(classes_json: str) -> str:
+    """Choose IFC classes the simplified 3D display also skips. One undo step (a setting)."""
+    from . import settings as S
+
+    try:
+        classes = json.loads(classes_json) if classes_json else []
+        if not isinstance(classes, list):
+            raise ValueError("classes must be a list")
+        classes = [str(c).strip() for c in classes if str(c).strip()]
+    except (TypeError, ValueError) as ex:
+        return _dump({"ok": False, "error": f"bad classes: {ex}"})
+    if any(not c.startswith("Ifc") for c in classes):
+        return _dump({"ok": False, "error": "classes must be IFC class names"})
+    def action():
+        result = json.loads(S.set_project_settings(json.dumps({"render_lod_skip": classes})))
+        if not result.get("ok"):
+            raise ValueError(result.get("error") or "bad render skip list")
+        return 0, [], []
+
+    try:
+        result = _run_settings(action)
+    except Exception as ex:
+        return _dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return _dump({**result, "render_lod_skip": classes})
+
+
 def _collect_meshes(it, max_elements=None):
     """Element meshes from a geometry iterator as (meta_json, verts f32 LE, tris u32 LE, face colours
     u16 LE), chunk-local, or None without any. Stops after `max_elements` (returns done=True at the end).
     D96: each triangle has a palette index (`meta.palette`: [r, g, b, transparency] rows); 0xFFFF is
-    no surface (the app's class colour)."""
+    no surface (the app's class colour). W14.3: repeated local geometry is sent once as a representative
+    plus `meta.instances` (guid, group, 16-float world transform); MeshChunk expands them."""
+    import ifcopenshell.util.placement
     import numpy as np
 
     from . import materials
@@ -128,13 +302,14 @@ def _collect_meshes(it, max_elements=None):
 
     palette = materials.Palette()
     slice_layers = bool(settings.current().get("layers_in_3d", True))
-    guids, types, verts, tris, colours, voff, toff = [], [], [], [], [], [0], [0]
+    collected = []
     done = False
-    while max_elements is None or len(guids) < int(max_elements):
+    while max_elements is None or len(collected) < int(max_elements):
         shape = it.get()
         t = np.asarray(shape.geometry.faces, dtype=np.uint32)
         if len(t):
             v = np.asarray(shape.geometry.verts, dtype=np.float32)
+            element = None
             try:
                 element = _model.by_id(shape.id)
                 sliced = materials.layered_mesh(element, v, t, palette) if slice_layers else None  # D96
@@ -144,19 +319,53 @@ def _collect_meshes(it, max_elements=None):
                     c = materials.face_colours(element, shape.geometry, v, t, palette)
             except Exception:  # a colour problem must never stop the model from showing
                 c = np.full(len(t) // 3, materials.NO_COLOUR, dtype=np.uint32)
-            verts.append(v)
-            tris.append(t + voff[-1])
-            colours.append(c)
-            voff.append(voff[-1] + len(v) // 3)
-            toff.append(toff[-1] + len(t) // 3)
-            guids.append(shape.guid)
-            types.append(shape.type)
+            transform = None
+            if element is not None:
+                try:
+                    transform = np.array(
+                        ifcopenshell.util.placement.get_local_placement(element.ObjectPlacement), dtype=float)
+                    transform[:3, 3] *= _authoring._scale()  # model units -> metres
+                except Exception:  # a placement problem only loses the instance win
+                    transform = None
+            collected.append((shape.guid, shape.type, v, t, c, transform))
         if not it.next():
             done = True
             break
-    if not guids:
+    if not collected:
         return None, done
-    meta = _dump({"guids": guids, "types": types, "voff": voff, "toff": toff, "palette": palette.rows})
+    guids, types, verts, tris, colours, voff, toff = [], [], [], [], [], [0], [0]
+    instances, groups = [], {}
+    for guid, typ, v, t, c, transform in collected:
+        key = None
+        if transform is not None:
+            try:
+                local = (np.linalg.inv(transform)
+                         @ np.hstack([v.reshape(-1, 3), np.ones((len(v) // 3, 1))]).T).T[:, :3]
+                key = (typ, np.round(local, 5).astype(np.float32).tobytes(),
+                       np.asarray(c, dtype=np.uint32).tobytes())
+            except Exception:
+                key = None
+        if key is not None and key in groups:
+            group_index, first_transform = groups[key]
+            try:
+                matrix = transform @ np.linalg.inv(first_transform)
+                instances.append({"guid": guid, "group": group_index,
+                                  "matrix": [round(float(x), 9) for x in matrix.flatten()]})
+                continue
+            except Exception:
+                pass
+        group_index = len(guids)
+        if key is not None:
+            groups[key] = (group_index, transform)
+        verts.append(v)
+        tris.append(t + voff[-1])
+        colours.append(c)
+        voff.append(voff[-1] + len(v) // 3)
+        toff.append(toff[-1] + len(t) // 3)
+        guids.append(guid)
+        types.append(typ)
+    meta = _dump({"guids": guids, "types": types, "voff": voff, "toff": toff,
+                  "palette": palette.rows, "instances": instances})
     return (meta, np.concatenate(verts).astype("<f4").tobytes(), np.concatenate(tris).astype("<u4").tobytes(),
             np.concatenate(colours).astype("<u2").tobytes()), done
 
@@ -1148,6 +1357,7 @@ from . import curved_walls as _curved_walls  # noqa: E402
 from . import sun as _sun  # noqa: E402
 from . import worksheets as _worksheets  # noqa: E402
 from . import sketch as _sketch  # noqa: E402
+from . import wallshape as _wallshape  # noqa: E402
 from . import classifications as _classifications  # noqa: E402
 from . import typemanager as _typemanager  # noqa: E402
 from . import georef as _georef  # noqa: E402
@@ -1173,6 +1383,7 @@ _EXPORTS = {
     "authoring": (
         "add_grid_axis",
         "add_grid_system",
+        "grid_axes",
         "add_slab_opening",
         "add_storey",
         "beam_types",
@@ -1292,6 +1503,7 @@ _EXPORTS = {
         "create_3d",
         "create_detail",
         "create_drawings",
+        "create_dependent_view",
         "create_drawing_path",
         "create_elevation",
         "create_elevations",
@@ -1299,6 +1511,7 @@ _EXPORTS = {
         "create_section",
         "delete_detail",
         "delete_drawing",
+        "dependent_views",
         "detail_info",
         "drawings",
         "drawing_bounds",
@@ -1307,8 +1520,14 @@ _EXPORTS = {
         "generate_view_drawing",
         "rename_drawing",
         "set_drawing_base",
+        "set_annotation_crop",
         "set_drawing_crop",
         "set_drawing_depth",
+        "set_drawing_hidden",
+        "clear_drawing_hidden",
+        "drawing_hidden",
+        "set_drawing_detail",
+        "drawing_detail",
         "set_drawing_hlr",
         "set_drawing_path",
         "set_drawing_scale",
@@ -1344,6 +1563,7 @@ _EXPORTS = {
         "move_list",
         "move_schedule",
         "place_schedule",
+        "place_table",
         "remove_schedule",
         "title_block_templates",
         "save_title_block_template",
@@ -1369,9 +1589,11 @@ _EXPORTS = {
         "set_sheet_revision",
         "sheet_revision",
     ),
-    "areas": ("area_plan", "massing_report"),
+    "areas": ("area_plan", "massing_report", "create_area_boundary", "mark_area_boundary", "area_boundaries",
+              "delete_area_boundary", "create_area_tag", "area_color_scheme", "set_area_color_scheme"),
     "guides": ("add_guide", "clear_guides", "guides", "remove_guide"),
-    "plugins": ("load_plugins", "plugins_folder", "plugins_state"),
+    "plugins": ("load_plugins", "plugins_folder", "plugins_state", "install_plugin", "plugin_registry",
+                "set_plugin_enabled", "uninstall_plugin", "verify_plugins"),
     "costing": ("cost_estimate", "set_cost_rates"),
     "sequencing": ("assign_phase", "delete_phase", "phases", "save_phase"),
     "webshare": ("export_web", "share_html"),
@@ -1409,11 +1631,34 @@ _EXPORTS = {
         "export_room_schedule",
         "room_schedule",
         "rooms",
+        "color_scheme",
+        "set_color_scheme",
+    ),
+    "trusses": ("create_truss", "trusses", "delete_truss", "truss_joints", "add_truss_load",
+                "truss_loads", "delete_truss_load"),
+    "rebar": ("create_rebar", "create_rebar_set", "create_area_reinforcement",
+              "create_path_reinforcement", "create_stirrup", "rebar", "rebar_schedule",
+              "delete_rebar"),
+    "steel": ("create_connection", "connections", "check_connection", "delete_connection"),
+    "precast": ("set_erection_mark", "precast_schedule", "create_precast_column",
+                "create_precast_joint", "delete_precast_joint", "add_lift", "lifts",
+                "delete_lift", "split_precast", "create_precast_sheet"),
+    "foundations": (
+        "create_pad_foundation",
+        "create_strip_foundation",
+        "create_raft_foundation",
+        "foundations",
+        "foundation_schedule",
+        "reinforce_foundation",
+        "delete_foundation",
     ),
     "roofs": (
+        "add_roof_edge",
         "attach_walls_to_roof",
         "create_roof",
+        "delete_roof_edge",
         "detach_walls_from_roof",
+        "roof_edges",
         "roof_info",
     ),
     "solids": (
@@ -1459,14 +1704,26 @@ _EXPORTS = {
         "connect_network",
         "create_mep_run3d",
         "create_mep_segment3d",
+        "create_flex_run3d",
         "create_mep_system",
         "mep_catalogue",
+        "mep_families",
         "mep_network",
         "place_mep_terminal",
         "remove_mep_system",
+        "delete_mep_family",
+        "save_mep_family",
         "set_design_values",
+        "set_insulation",
+        "set_fitting_loss",
+        "fitting_tables",
+        "set_fitting_table",
+        "fitting_loss",
+        "system_browser",
     ),
     "hvac": ("size_air_system",),  # D243
+    "fire": ("place_sprinkler", "connect_sprinklers", "sprinkler_demand"),
+    "mepspaces": ("create_mep_space", "mep_spaces", "create_zone", "zones", "assign_zone_equipment"),
     "plumbing": ("size_water_system",),  # D244
     "drainage": ("create_drain_run", "size_drainage_system"),  # D245
     "electrical": (  # D246
@@ -1538,12 +1795,14 @@ _EXPORTS = {
     ),
     "schedules": (
         "delete_schedule_scheme",
+        "embedded_schedule",
         "export_schedule",
         "save_schedule_scheme",
         "schedule",
         "schedule_classes",
         "schedule_fields",
         "schedule_schemes",
+        "preview_schedule",
         "set_schedule_value",
     ),
     "documents": (
@@ -1655,6 +1914,15 @@ _EXPORTS = {
         "clear_building_pads",
         "create_terrain",
         "create_terrain_from_contours",
+        "create_subregion",
+        "split_subregion",
+        "subregions",
+        "delete_subregion",
+        "grade_to_point",
+        "grade_to_line",
+        "slope_arrow",
+        "terrain_spot_elevation",
+        "terrain_slope_at",
         "delete_terrain",
         "list_building_pads",
         "pad_cut_fill",
@@ -1711,10 +1979,16 @@ _EXPORTS = {
         "graph_to_steps",
         "save_graph",
         "steps_to_graph",
+        "custom_nodes",
+        "delete_custom_node",
         "delete_pipeline",
+        "export_node_package",
+        "import_node_package",
         "pipeline_ops",
         "pipelines",
+        "run_custom_node",
         "run_pipeline",
+        "save_custom_node",
         "save_pipeline",
     ),
     "structanalysis": (  # D247
@@ -1752,7 +2026,92 @@ _EXPORTS = {
         "create_sketch",
         "delete_sketch",
         "convert_sketch",
+        "convert_shapes",
         "sketches",
+        "update_sketch",
+        "work_planes",
+        "save_work_plane",
+        "delete_work_plane",
+        "grid_work_plane",
+        "pick_lines",
+    ),
+    "assemblies": (
+        "create_assembly",
+        "assemblies",
+        "assembly_info",
+        "delete_assembly",
+        "create_assembly_views",
+        "create_assembly_sheet",
+        "assembly_views",
+        "assembly_bom",
+        "mark_parts",
+    ),
+    "parts": (
+        "divide_parts",
+        "parts",
+        "merge_parts",
+        "set_parts_visible",
+    ),
+    "keys": (
+        "key_schedules",
+        "save_key_schedule",
+        "delete_key_schedule",
+        "apply_key",
+        "clear_key",
+    ),
+    "paint": (
+        "paint_face",
+        "split_face",
+        "painted_faces",
+        "unpaint",
+    ),
+    "facebuild": (
+        "wall_from_face",
+        "curtain_from_face",
+        "slab_from_face",
+    ),
+    "symbolic": (
+        "create_symbolic_line",
+        "symbolic_line_from_shape",
+        "symbolic_lines",
+        "delete_symbolic_line",
+    ),
+    "modellines": (
+        "create_model_line",
+        "model_line_from_shape",
+        "model_lines",
+        "delete_model_line",
+    ),
+    "scopes": (
+        "scope_boxes",
+        "create_scope_box",
+        "delete_scope_box",
+        "assign_scope_box",
+        "selection_bounds",
+    ),
+    "viewfilters": (
+        "view_filters",
+        "save_view_filter",
+        "delete_view_filter",
+        "assign_view_filter",
+        "drawing_filters",
+    ),
+    "viewplanes": (
+        "level_work_plane",
+        "set_level_work_plane",
+    ),
+    "gbxml": ("export_gbxml", "import_gbxml"),
+    "cobie": ("export_cobie", "validate_cobie"),
+    "saf": ("export_saf", "import_saf"),
+    "results": ("import_results", "results"),
+    "parcels": ("create_parcel", "parcels", "delete_parcel", "create_parcel_tag",
+                "set_site_boundary", "site_boundary", "clear_site_boundary"),
+    "matchlines": ("create_matchline", "matchlines", "delete_matchline"),
+    "legendviews": ("create_legend_view", "legend_views", "place_legend_view"),
+    "contours": ("terrain_contours", "create_site_plan", "site_spot_level", "site_spot_grid"),
+    "wallshape": (
+        "curve_wall",
+        "straighten_wall",
     ),
     "curved_walls": ("create_curved_wall",),
     "sun": ("sun_state", "sun_frames"),
@@ -1776,15 +2135,26 @@ _EXPORTS = {
         "place_picture_3d",
         "purge_materials",
     ),
+    "adaptive": ("place_on_points", "place_on_curve", "place_on_face", "place_on_surface"),
+    "voids": ("create_void", "voids", "delete_void"),
+    "sharedparams": ("shared_parameters", "save_shared_parameter", "delete_shared_parameter",
+                     "apply_shared_parameter", "remove_shared_parameter"),
+    "globalparams": ("global_parameters", "set_global_parameter", "delete_global_parameter"),
     "library": (
         "download_object",
         "library_objects",
         "library_updates",
+        "load_type_catalog",
+        "save_type_catalog",
         "object_form",
         "object_preview",
         "object_preview_error",
         "object_symbol",
         "place_object",
+        "place_object_on_wall",
+        "place_object_on_slab",
+        "place_object_on_roof",
+        "place_object_on_face",
         "set_library_paths",
         "set_object_parameter",
         "set_plan_display",
@@ -1813,6 +2183,18 @@ _EXPORTS = {
         "set_last_used",
     ),
     "updates": ("check_for_updates",),
+    "manufacturer": ("check_package", "import_package", "install_pack", "content_packs", "remove_pack"),
+    "libraryqa": ("qa",),
+    "roofopen": ("create_roof_opening", "roof_openings", "delete_roof_opening"),
+    "rebardoc": ("tag_rebars", "bending_detail", "create_rebar_sheet"),
+    "spools": ("create_fabrication_part", "create_spool", "spools", "spool_bom",
+               "spool_drawing", "delete_spool"),
+    "mullions": ("create_corner", "curtain_corners", "delete_corner",
+                 "create_mitre", "curtain_mitres", "delete_mitre"),
+    "sysdraw": ("single_line_plan", "double_line_plan", "riser_diagram", "schematic"),
+    "panelpatterns": ("apply_panel_pattern", "panel_patterns"),
+    "roofjoin": ("join_roofs", "roof_joins", "delete_roof_join"),
+    "mullionprofiles": ("set_mullion_family", "mullion_family"),
 }
 # D102 phase 2: the live session and the review bar (named apart from the catalogue's bare verbs).
 def agent_live_start() -> str:

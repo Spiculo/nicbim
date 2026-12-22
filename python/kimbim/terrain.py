@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 
 import ifcopenshell.api.geometry
 import ifcopenshell.api.pset
@@ -414,6 +415,360 @@ def list_building_pads(terrain_guid: str) -> str:
         return A._fail("not a terrain")
     data = ifcopenshell.util.element.get_pset(element, PSET) or {}
     return B._dump({"ok": True, "pads": _pads_from(data)})
+
+
+SUBREGIONS = "Subregions"
+
+
+def _subregions_from(data: dict) -> list:
+    try:
+        rows = json.loads(data.get(SUBREGIONS) or "[]")
+    except ValueError:
+        return []
+    return [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
+
+
+def create_subregion(terrain_guid: str, points_json: str, name: str = "", material: str = "",
+                     offset=0.0) -> str:
+    """A named region of a terrain with its own material and height offset. One undo step."""
+    if B._model is None:
+        return A._fail("no model open")
+    try:
+        points, polygon = _pad_polygon(points_json)
+        offset = float(offset)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    if not -100.0 <= offset <= 100.0:
+        return A._fail("the subregion offset must be between -100 and 100 m")
+    element, pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    rows = _subregions_from(ifcopenshell.util.element.get_pset(element, PSET) or {})
+    base = re.sub(r"[^a-z0-9]+", "-", (name or "").strip().lower()).strip("-") or "subregion"
+    taken = {row.get("id") for row in rows}
+    subregion_id, n = base, 2
+    while subregion_id in taken:
+        subregion_id, n = f"{base}-{n}", n + 1
+    row = {"id": subregion_id, "name": (name or "").strip() or f"Subregion {len(rows) + 1}",
+           "material": (material or "").strip(), "offset": offset,
+           "points": [[round(x, 6), round(y, 6)] for x, y in points]}
+    rows.append(row)
+
+    def action():
+        ifcopenshell.api.pset.edit_pset(B._model, pset=pset,
+                                        properties={SUBREGIONS: json.dumps(rows)})
+        return 1, [element.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "id": subregion_id, "area": round(polygon.area, 3)})
+
+
+def split_subregion(terrain_guid: str, subregion_id: str) -> str:
+    """Refine the terrain mesh along a subregion's boundary and apply its height offset.
+
+    Boundary vertices are inserted into the triangulation, then every vertex covered by the region
+    moves by the stored offset; the body is replaced in one undo step and the row is marked applied.
+    """
+    if B._model is None:
+        return A._fail("no model open")
+    element, pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    rows = _subregions_from(ifcopenshell.util.element.get_pset(element, PSET) or {})
+    row = next((candidate for candidate in rows if candidate.get("id") == subregion_id), None)
+    if row is None:
+        return A._fail("unknown subregion")
+    try:
+        outline = [(float(p[0]), float(p[1])) for p in row.get("points") or []]
+        offset = float(row.get("offset") or 0.0)
+    except (TypeError, ValueError, IndexError):
+        return A._fail("bad subregion outline")
+    if len(outline) < 3:
+        return A._fail("the subregion needs at least three points")
+    polygon = Polygon(outline).buffer(0)
+    if polygon.is_empty or polygon.area <= 1e-9:
+        return A._fail("the subregion has no area")
+    if abs(offset) < 1e-9:
+        return A._fail("the subregion offset is zero; set an offset first")
+    points, faces = _mesh_data(element)
+    boundary = []
+    for x, y in list(polygon.exterior.coords)[:-1]:
+        z, _triangle = _terrain_z(points, faces, x, y)
+        if z is not None:
+            boundary.append((x, y, z))
+    if len(boundary) < 3:
+        return A._fail("the subregion lies outside the terrain")
+    from . import console
+
+    try:
+        with console.edit():
+            refined_points, refined_faces = _triangulate([tuple(p) for p in points] + boundary)
+            adjusted = [(x, y, z + offset) if polygon.covers(Point(x, y)) else (x, y, z)
+                        for x, y, z in refined_points]
+            A._replace_body(element, _representation(adjusted, refined_faces))
+            row["applied"] = True
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset,
+                                            properties={SUBREGIONS: json.dumps(rows)})
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({"ok": True, "id": subregion_id, "offset": round(offset, 3),
+                    "triangles": len(refined_faces)})
+
+
+def subregions(terrain_guid: str) -> str:
+    """The terrain's subregions with area, elevation range and cut/fill against the offset."""
+    element, _pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    data = ifcopenshell.util.element.get_pset(element, PSET) or {}
+    points, faces = _mesh_data(element)
+    out = []
+    for row in _subregions_from(data):
+        try:
+            outline = [(float(p[0]), float(p[1])) for p in row.get("points") or []]
+        except (TypeError, ValueError, IndexError):
+            continue
+        if len(outline) < 3:
+            continue
+        polygon = Polygon(outline)
+        if not polygon.is_valid or polygon.area <= 1e-9:
+            continue
+        offset = float(row.get("offset") or 0.0)
+        zs, cut, fill = [], 0.0, 0.0
+        for face in faces:
+            corners = [points[int(i)] for i in face]
+            triangle = Polygon([(c[0], c[1]) for c in corners])
+            if not triangle.is_valid:
+                continue
+            clipped = polygon.intersection(triangle)
+            if clipped.is_empty or clipped.area <= 1e-12:
+                continue
+            average = sum(c[2] for c in corners) / 3.0
+            zs.extend(c[2] for c in corners)
+            volume = (offset - average) * clipped.area
+            if volume >= 0:
+                fill += volume
+            else:
+                cut -= volume
+        out.append({**row, "applied": bool(row.get("applied")), "area": round(polygon.area, 3),
+                    "min_z": round(min(zs), 3) if zs else None,
+                    "max_z": round(max(zs), 3) if zs else None,
+                    "cut": round(cut, 3), "fill": round(fill, 3)})
+    return B._dump({"ok": True, "subregions": out})
+
+
+def delete_subregion(terrain_guid: str, subregion_id: str) -> str:
+    """Remove a subregion. One undo step."""
+    element, pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    rows = _subregions_from(ifcopenshell.util.element.get_pset(element, PSET) or {})
+    kept = [row for row in rows if row.get("id") != subregion_id]
+    if len(kept) == len(rows):
+        return A._fail("unknown subregion")
+
+    def action():
+        ifcopenshell.api.pset.edit_pset(B._model, pset=pset,
+                                        properties={SUBREGIONS: json.dumps(kept)})
+        return 1, [element.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump(r)
+
+
+def _terrain_z(points, faces, x, y):
+    """(elevation, triangle) at a plan point on the terrain, or (None, None)."""
+    for face in faces:
+        tri = [points[int(i)] for i in face]
+        (x1, y1, z1), (x2, y2, z2), (x3, y3, z3) = tri
+        den = (y2 - y3) * (x1 - x3) + (x3 - x2) * (y1 - y3)
+        if abs(den) < _EPS:
+            continue
+        l1 = ((y2 - y3) * (x - x3) + (x3 - x2) * (y - y3)) / den
+        l2 = ((y3 - y1) * (x - x3) + (x1 - x3) * (y - y3)) / den
+        l3 = 1.0 - l1 - l2
+        if min(l1, l2, l3) >= -1e-9:
+            return l1 * z1 + l2 * z2 + l3 * z3, tri
+    return None, None
+
+
+def grade_to_point(terrain_guid: str, x, y, elevation, radius=3.0) -> str:
+    """Flatten a circular area of a terrain to an elevation (a grade). One undo step."""
+    if B._model is None:
+        return A._fail("no model open")
+    try:
+        x, y, elevation, radius = float(x), float(y), float(elevation), float(radius)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    if not 0.05 <= radius <= 1000.0:
+        return A._fail("the grade radius must be between 5 cm and 1000 m")
+    element, _pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    circle = [[x + radius * math.cos(2 * math.pi * i / 32),
+               y + radius * math.sin(2 * math.pi * i / 32)] for i in range(32)]
+    from . import console
+
+    try:
+        with console.edit():
+            points, _faces = _mesh_data(element)
+            outside = [p for p in points if math.dist(p[:2], (x, y)) > radius + 1e-6]
+            refined = outside + [(px, py, elevation) for px, py in circle] + [(x, y, elevation)]
+            refined_points, refined_faces = _triangulate(refined)
+            A._replace_body(element, _representation(refined_points, refined_faces))
+            result = json.loads(set_building_pad(terrain_guid, json.dumps(circle), elevation))
+            if not result.get("ok"):
+                raise ValueError(result.get("error") or "could not grade")
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**result, "elevation": round(elevation, 3), "radius": round(radius, 3)})
+
+
+def grade_to_line(terrain_guid: str, x1, y1, x2, y2, elevation, width=3.0) -> str:
+    """Flatten a corridor of `width` along a line to an elevation. One undo step."""
+    if B._model is None:
+        return A._fail("no model open")
+    try:
+        x1, y1, x2, y2, elevation, width = (float(v) for v in (x1, y1, x2, y2, elevation, width))
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    length = math.hypot(x2 - x1, y2 - y1)
+    if length < 0.05:
+        return A._fail("the grade line has no length")
+    if not 0.1 <= width <= 100.0:
+        return A._fail("the grade width must be between 10 cm and 100 m")
+    dx, dy = (x2 - x1) / length, (y2 - y1) / length
+    nx, ny = -dy * width / 2.0, dx * width / 2.0
+    polygon = [[x1 + nx, y1 + ny], [x2 + nx, y2 + ny], [x2 - nx, y2 - ny], [x1 - nx, y1 - ny]]
+    element, _pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    from shapely.geometry import Point, Polygon
+    from . import console
+
+    shape = Polygon(polygon)
+    try:
+        with console.edit():
+            points, _faces = _mesh_data(element)
+            outside = [p for p in points if not shape.covers(Point(p[0], p[1]))]
+            refined = outside + [(px, py, elevation) for px, py in polygon]
+            refined_points, refined_faces = _triangulate(refined)
+            A._replace_body(element, _representation(refined_points, refined_faces))
+            result = json.loads(set_building_pad(terrain_guid, json.dumps(polygon), elevation))
+            if not result.get("ok"):
+                raise ValueError(result.get("error") or "could not grade")
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**result, "elevation": round(elevation, 3), "width": round(width, 3)})
+
+
+def slope_arrow(terrain_guid: str, storey_guid: str, x, y) -> str:
+    """A downhill arrow with a slope label at a plan point on the terrain. One undo step."""
+    if B._model is None:
+        return A._fail("no model open")
+    storey = A._by_guid(storey_guid) if storey_guid else next(iter(B._model.by_type("IfcBuildingStorey")), None)
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return A._fail("the model has no level")
+    result = json.loads(terrain_slope_at(terrain_guid, x, y))
+    if not result.get("ok"):
+        return B._dump(result)
+    slope, bearing = float(result["slope"]), float(result["bearing"])
+    radians = math.radians(bearing)
+    dx, dy = math.sin(radians), math.cos(radians)
+    length = 2.0
+    try:
+        x, y = float(x), float(y)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    from . import annotations as N
+    from . import console
+    from . import drafting as D
+
+    made = {}
+    try:
+        with console.edit():
+            line = json.loads(D.add_drafting(storey.GlobalId, "line",
+                                             json.dumps([[x, y], [x + dx * length, y + dy * length]])))
+            if not line.get("ok"):
+                raise ValueError(line.get("error") or "could not draw the arrow")
+            text = json.loads(N.add_annotation(storey.GlobalId, "text",
+                                               json.dumps([[x + dx * length / 2, y + dy * length / 2]]),
+                                               f"{slope:.1f}%"))
+            if not text.get("ok"):
+                raise ValueError(text.get("error") or "could not add the label")
+            annotation = B._model.by_guid(line["guid"])
+            pset = ifcopenshell.api.pset.add_pset(B._model, product=annotation, name="KIMBIM_SlopeArrow")
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset,
+                                            properties={"IsSlopeArrow": True, "Label": text["guid"]})
+            made["guid"], made["label"] = line["guid"], text["guid"]
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({"ok": True, **made, "slope": slope, "bearing": bearing})
+
+
+def terrain_spot_elevation(terrain_guid: str, x, y, storey_guid: str = "") -> str:
+    """A spot elevation symbol at a plan point on the terrain, with the terrain's own height."""
+    if B._model is None:
+        return A._fail("no model open")
+    try:
+        x, y = float(x), float(y)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    element, _pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    points, faces = _mesh_data(element)
+    z, _tri = _terrain_z(points, faces, x, y)
+    if z is None:
+        return A._fail("the point is outside the terrain")
+    storey = A._by_guid(storey_guid) if storey_guid else next(iter(B._model.by_type("IfcBuildingStorey")), None)
+    if storey is None:
+        return A._fail("the model has no level")
+    from . import symbols
+
+    r = json.loads(symbols.add_symbol(storey.GlobalId, "spot", json.dumps([[x, y], [x + 1.0, y + 1.0]]),
+                                      json.dumps({"text": f"{z:.2f} m"})))
+    if not r.get("ok"):
+        return A._fail(r.get("error") or "could not add the spot elevation")
+    return B._dump({"ok": True, "guid": r["guid"], "elevation": round(z, 3)})
+
+
+def terrain_slope_at(terrain_guid: str, x, y) -> str:
+    """The terrain's slope (percent) and downhill bearing at a plan point."""
+    if B._model is None:
+        return A._fail("no model open")
+    try:
+        x, y = float(x), float(y)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    element, _pset = _terrain_element(terrain_guid)
+    if element is None:
+        return A._fail("not a terrain")
+    points, faces = _mesh_data(element)
+    z, tri = _terrain_z(points, faces, x, y)
+    if z is None or tri is None:
+        return A._fail("the point is outside the terrain")
+    (x1, y1, z1), (x2, y2, z2), (x3, y3, z3) = tri
+    a = np.array([x2 - x1, y2 - y1, z2 - z1], dtype=float)
+    b = np.array([x3 - x1, y3 - y1, z3 - z1], dtype=float)
+    normal = np.cross(a, b)
+    if np.linalg.norm(normal) < 1e-12:
+        return A._fail("the terrain is flat or degenerate there")
+    normal /= np.linalg.norm(normal)
+    if abs(normal[2]) < 1e-9:
+        return A._fail("the terrain is vertical there")
+    if normal[2] < 0:
+        normal = -normal
+    slope = math.hypot(normal[0], normal[1]) / abs(normal[2])
+    bearing = math.degrees(math.atan2(normal[0], normal[1])) % 360.0
+    return B._dump({"ok": True, "elevation": round(z, 3), "slope": round(slope * 100.0, 2),
+                    "bearing": round(bearing, 2)})
 
 
 def _barycentric_z(tri, p) -> float:

@@ -7,9 +7,10 @@ import json
 
 from ... import annotations as N
 from ... import drafting as D
+from ... import sketch as SK
 from ... import symbols as S
 from ... import tags as T
-from ..catalogue import AgentError, bridge, tool
+from ..catalogue import SELECTOR, AgentError, bridge, tool
 from .common import lengths, level_guid, point
 
 _POINT = {"type": "array", "items": {"type": ["number", "string"]},
@@ -62,6 +63,17 @@ def fill_from_shape(session, shape, pattern="", show_area=False):
         options["show_area"] = True
     r = bridge(D.fill_from_shape, shape, json.dumps(options))
     return {"guids": [r["guid"]] if r.get("guid") else []}
+
+
+@tool("draft.convert", {"required": ["shapes", "level", "mode"], "properties": {
+    "shapes": SELECTOR,
+    "level": _LEVEL,
+    "mode": {"type": "string", "enum": ["walls", "slab", "roof"]},
+    "height": {"type": "number", "description": "Wall height in metres (default 3)."}}}, writes=True)
+def convert(session, shapes, level, mode, height=3.0):
+    """Convert selected 2D lines to walls, or selected closed loops to a slab or a flat roof. One undo step."""
+    guids = session.resolve(shapes)
+    return bridge(SK.convert_shapes, json.dumps(guids), level_guid(level), mode, str(height))
 
 
 @tool("draft.patterns", {})

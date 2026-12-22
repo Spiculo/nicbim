@@ -499,6 +499,10 @@ bool MainWindow::draftGripClick(QPointF p, double tolerance, bool ortho, bool re
 
 void MainWindow::updateDraftPreview()
 {
+    if (m_viewport->isSketchView()) {
+        m_viewport->setPreviewBoxes({}); // a face sketch has no horizontal preview boxes yet
+        return;
+    }
     // The shape so far as thin strips on the level (the previews are boxes).
     const double z = m_levels ? m_levels->activeElevation() : 0.0;
     QVector<Viewport::PreviewBox> boxes;

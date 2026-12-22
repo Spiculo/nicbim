@@ -33,6 +33,10 @@
 #include <gp_Pnt.hxx>
 #include <gp_Vec.hxx>
 #include <gp_Trsf.hxx>
+#include <AIS_Shape.hxx>
+#include <BRep_Builder.hxx>
+#include <BRepBuilderAPI_MakeEdge.hxx>
+#include <TopoDS_Compound.hxx>
 #ifdef _WIN32
 #include <WNT_Window.hxx>
 #elif defined(__APPLE__)
@@ -184,9 +188,12 @@ Viewport::Viewport(Scene* scene, QWidget* parent)
 
 void Viewport::setPlanView(double elevation)
 {
-    const bool wasPlan = m_planView;
+    const bool wasPlan = m_planView || m_sketchView;
     m_planView = true;
+    m_sketchView = false;
     m_planElevation = elevation;
+    m_workOrigin = gp_Pnt(0.0, 0.0, elevation);
+    m_workNormal = gp_Dir(0.0, 0.0, 1.0);
     AbortViewAnimation();
     eraseViewCube(); // D76: plans have no cube
     ensureNorthArrow(); // D92: the plan north indicator
@@ -222,8 +229,10 @@ void Viewport::setPlanRotation(double radians)
 
 void Viewport::set3DView()
 {
-    const bool wasPlan = m_planView;
+    const bool wasPlan = m_planView || m_sketchView;
     m_planView = false;
+    m_sketchView = false;
+    m_workOrigin = gp_Pnt(0.0, 0.0, m_workZ);
     AbortViewAnimation();
     eraseNorthArrow(); // D92: the north indicator belongs to plans
     if (wasPlan)
@@ -262,8 +271,8 @@ bool Viewport::pointOnWorkPlane(int x, int y, gp_Pnt* out)
     const double denom = m_workNormal.X() * vx + m_workNormal.Y() * vy + m_workNormal.Z() * vz;
     if (std::abs(denom) < 1e-9)
         return false;
-    const double t = (m_workNormal.X() * (0.0 - px) + m_workNormal.Y() * (0.0 - py)
-                         + m_workNormal.Z() * (m_workZ - pz))
+    const double t = (m_workNormal.X() * (m_workOrigin.X() - px) + m_workNormal.Y() * (m_workOrigin.Y() - py)
+                         + m_workNormal.Z() * (m_workOrigin.Z() - pz))
         / denom;
     *out = gp_Pnt(px + t * vx, py + t * vy, pz + t * vz);
     return true;
@@ -285,7 +294,7 @@ void Viewport::applyNavigationPreset()
     gestures.Bind(Aspect_VKeyMouse_MiddleButton, AIS_MouseGesture_Pan);
     // Plans are not orbited (Revit/ArchiCAD): Shift+middle pans there too.
     gestures.Bind(Aspect_VKeyMouse_MiddleButton | Aspect_VKeyFlags_SHIFT,
-        m_planView ? AIS_MouseGesture_Pan : AIS_MouseGesture_RotateOrbit);
+        (m_planView || m_sketchView) ? AIS_MouseGesture_Pan : AIS_MouseGesture_RotateOrbit);
     // Left-drag draws a selection box; with Ctrl/Shift it adds/toggles like a click does.
     gestures.Bind(Aspect_VKeyMouse_LeftButton, AIS_MouseGesture_SelectRectangle);
     gestures.Bind(Aspect_VKeyMouse_LeftButton | Aspect_VKeyFlags_CTRL, AIS_MouseGesture_SelectRectangle);
@@ -1294,15 +1303,57 @@ bool Viewport::workPoint(const QPointF& widgetPos, QPointF* point, double* toler
     gp_Pnt a, b;
     if (!pointOnWorkPlane(px.x(), px.y(), &a) || !pointOnWorkPlane(px.x() + 10, px.y(), &b))
         return false;
-    *point = QPointF(a.X(), a.Y());
-    *tolerance = a.Distance(b);
+    if (m_sketchView) {
+        const gp_Vec va(m_sketchOrigin, a), vb(m_sketchOrigin, b);
+        const gp_Vec ux(m_sketchX.X(), m_sketchX.Y(), m_sketchX.Z());
+        const gp_Vec uy(m_sketchY.X(), m_sketchY.Y(), m_sketchY.Z());
+        *point = QPointF(va.Dot(ux), va.Dot(uy));
+        const double u = vb.Dot(ux), v = vb.Dot(uy);
+        *tolerance = std::hypot(point->x() - u, point->y() - v);
+    } else {
+        *point = QPointF(a.X(), a.Y());
+        *tolerance = a.Distance(b);
+    }
     return true;
+}
+
+void Viewport::setSketchPlane(const gp_Pnt& origin, const gp_Dir& x, const gp_Dir& y, const gp_Dir& normal)
+{
+    m_sketchView = true;
+    m_planView = false;
+    m_sketchOrigin = origin;
+    m_sketchX = x;
+    m_sketchY = y;
+    m_sketchNormal = normal;
+    m_workOrigin = origin;
+    m_workNormal = normal;
+    m_workZ = origin.Z();
+    AbortViewAnimation();
+    eraseViewCube();
+    eraseNorthArrow();
+    m_view->Camera()->SetProjectionType(Graphic3d_Camera::Projection_Orthographic);
+    m_view->Camera()->SetUp(y);
+    m_view->SetAt(origin.X(), origin.Y(), origin.Z());
+    const gp_Pnt eye = origin.Translated(gp_Vec(normal.X(), normal.Y(), normal.Z()) * -100.0);
+    m_view->SetEye(eye.X(), eye.Y(), eye.Z());
+    m_view->Camera()->SetScale(10.0);
+    m_view->Invalidate();
+    applyNavigationPreset();
+    displayAnnotations();
+    update();
 }
 
 void Viewport::setDrawingMode(bool on, double workPlaneZ)
 {
     m_drawingMode = on;
-    m_workZ = workPlaneZ;
+    if (m_sketchView) {
+        m_workZ = m_sketchOrigin.Z();
+        m_workOrigin = m_sketchOrigin;
+        m_workNormal = m_sketchNormal;
+    } else {
+        m_workZ = workPlaneZ;
+        m_workOrigin = gp_Pnt(0.0, 0.0, workPlaneZ);
+    }
     if (on)
         m_context->ClearDetected(false); // no hover highlight while drawing
     else
@@ -1807,13 +1858,16 @@ class AnnotationPrs : public AIS_InteractiveObject {
 public:
     // `ink`: the pen's colour and width (D73); nullopt keeps the kind's own colours (markers, rooms).
     AnnotationPrs(Viewport::Annotation a, double z, std::optional<std::pair<Quantity_Color, float>> ink = std::nullopt,
-        std::optional<Quantity_Color> background = std::nullopt, std::optional<Quantity_Color> outline = std::nullopt)
+        std::optional<Quantity_Color> background = std::nullopt, std::optional<Quantity_Color> outline = std::nullopt,
+        const gp_Trsf& plane = gp_Trsf())
         : m_a(std::move(a))
         , m_z(z)
         , m_ink(std::move(ink))
         , m_background(std::move(background))
         , m_outline(std::move(outline))
     {
+        if (plane.Form() != gp_Identity)
+            SetLocalTransformation(plane);
         SetZLayer(Graphic3d_ZLayerId_Topmost);
     }
     const QString& guid() const { return m_a.guid; }
@@ -2168,10 +2222,11 @@ int Viewport::draftingCount() const
     return n;
 }
 
-void Viewport::setAnnotations(const QVector<Annotation>& annotations, double z)
+void Viewport::setAnnotations(const QVector<Annotation>& annotations, double z, const gp_Trsf& plane)
 {
     m_annotationData = annotations;
     m_annotationZ = z;
+    m_annotationPlane = plane;
     displayAnnotations();
 }
 
@@ -2188,8 +2243,8 @@ void Viewport::displayAnnotations()
         for (const Annotation& a : *list) {
             if (m_scene->layerHidden.contains(a.guid) || g.isHidden(a.guid))
                 continue;
-            if ((a.isDrafting() || a.symbol) && !m_planView)
-                continue; // D84, D87: 2D drafting and symbols belong to the plan, as in Archicad
+            if ((a.isDrafting() || a.symbol) && !m_planView && !m_sketchView)
+                continue; // D84, D87: 2D drafting and symbols belong to the plan or a sketch
             // D73: text, dimensions, marks and leaders take their pen (or the annotations kind's pen).
             std::optional<std::pair<Quantity_Color, float>> ink;
             const bool ownColours = a.kind == QLatin1String("room") || a.kind == QLatin1String("section")
@@ -2211,7 +2266,8 @@ void Viewport::displayAnnotations()
                 const LineStyle op = g.pen(a.outlinePen);
                 outline = Quantity_Color(op.color.redF(), op.color.greenF(), op.color.blueF(), Quantity_TOC_sRGB);
             }
-            Handle(AnnotationPrs) prs = new AnnotationPrs(a, m_annotationZ + 0.02, ink, background, outline);
+            Handle(AnnotationPrs) prs = new AnnotationPrs(a, m_annotationZ + 0.02, ink, background, outline,
+                                                            m_annotationPlane);
             m_context->Display(prs, 0, m_scene->layerLocked.contains(a.guid) ? -1 : 0, false);
             keepHere(prs);
             m_annotations.insert(a.guid, prs);
@@ -2329,6 +2385,44 @@ void Viewport::setPreviewBoxes(const QVector<PreviewBox>& boxes)
         m_preview->SetZLayer(Graphic3d_ZLayerId_Top);
         m_context->Display(m_preview, 0, -1, false); // shown, never selectable
         keepHere(m_preview);
+    }
+    update();
+}
+
+void Viewport::setModelLines(const QVector<QVector<gp_Pnt>>& lines)
+{
+    if (m_context.IsNull()) {
+        m_modelLineCount = int(lines.size());
+        return;
+    }
+    if (!m_modelLines.IsNull()) {
+        m_context->Remove(m_modelLines, false);
+        m_modelLines.Nullify();
+    }
+    m_modelLineCount = int(lines.size());
+    BRep_Builder builder;
+    TopoDS_Compound compound;
+    builder.MakeCompound(compound);
+    int edges = 0;
+    for (const auto& line : lines) {
+        for (int i = 1; i < line.size(); ++i) {
+            if (line.at(i - 1).Distance(line.at(i)) < 1e-9)
+                continue;
+            BRepBuilderAPI_MakeEdge make(line.at(i - 1), line.at(i));
+            if (make.IsDone()) {
+                builder.Add(compound, make.Edge());
+                ++edges;
+            }
+        }
+    }
+    if (edges > 0) {
+        Handle(AIS_Shape) shape = new AIS_Shape(compound);
+        shape->SetColor(Quantity_Color(0.1, 0.1, 0.12, Quantity_TOC_RGB));
+        shape->SetWidth(2.0);
+        shape->SetDisplayMode(AIS_WireFrame);
+        m_modelLines = shape;
+        m_context->Display(m_modelLines, 0, -1, false); // shown, never selectable
+        keepHere(m_modelLines);
     }
     update();
 }
@@ -2482,8 +2576,11 @@ void Viewport::mousePressEvent(QMouseEvent* e)
     if (m_facePickMode && e->button() == Qt::LeftButton) { // D95: the plane of the clicked face
         gp_Pnt point;
         gp_Dir normal;
-        if (facePlaneAt(e->position(), &point, &normal))
+        QString guid;
+        if (facePlaneAt(e->position(), &point, &normal, &guid)) {
             emit facePicked(point.X(), point.Y(), point.Z(), normal.X(), normal.Y(), normal.Z());
+            emit facePickedOn(guid, point.X(), point.Y(), point.Z(), normal.X(), normal.Y(), normal.Z());
+        }
         return;
     }
     if (!m_drawingMode && e->button() == Qt::LeftButton && cutPlaneHandleAt(e->position())) {
@@ -3223,7 +3320,7 @@ void Viewport::setFacePickMode(bool on)
     setCursor(on ? Qt::CrossCursor : Qt::ArrowCursor);
 }
 
-bool Viewport::facePlaneAt(const QPointF& widgetPos, gp_Pnt* point, gp_Dir* normal)
+bool Viewport::facePlaneAt(const QPointF& widgetPos, gp_Pnt* point, gp_Dir* normal, QString* guid)
 {
     if (!ensureWindow())
         return false;
@@ -3275,6 +3372,8 @@ bool Viewport::facePlaneAt(const QPointF& widgetPos, gp_Pnt* point, gp_Dir* norm
             bestNormal.Reverse();
         *point = picked;
         *normal = bestNormal;
+        if (guid != nullptr && e < size_t(c.guids.size()))
+            *guid = c.guids.at(int(e));
         return true;
     }
     return false;

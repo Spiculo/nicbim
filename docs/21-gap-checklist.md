@@ -9,7 +9,7 @@ This checklist follows doc 14, which is Archicad-shaped. It is **not** a Revit p
 see [24](24-revit-parity-gaps.md) for Revit-only gaps (RVT/RFA exchange, families with constraints,
 worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXML/COBie and others).
 
-**Summary: 236 done, 1 deferred, 3 blocked.**
+**Summary: 238 done, 1 deferred, 3 blocked.**
 
 ## Owner-provided blockers
 
@@ -103,11 +103,13 @@ worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXM
 | 5. Input aids | Coordinate input (absolute and relative x, y; polar) | **Done** | D89: tracker beside the cursor in every point tool; Tab between boxes, `a`/`#` absolute |
 | 5. Input aids | Guide lines, temporary references, inference lines | **Done** | D89: temporary guides (rest 0.5 s on a snap point), extensions and parallels; D202: permanent guide lines kept in the project settings, added and cleared from the View menu, snapped like grid lines |
 | 5. Input aids | Snap to perpendicular, tangent, intersection, wall faces | **Done** | D89 intersections and parallels; D188 tangent snapping from the previous point to drafting circles/arcs (`snap_data.circles` + `Snap::Tangent`); wall-face snapping is the dimension option. |
-| 5. Input aids | Work planes (custom drawing planes) | **Deferred** | D219 moves the cursor and preview to a free or tilted plane, but a created model element still uses the active level. W16 first slice builds level/horizontal-face sketches through worksheets (D262); tilted/vertical planes, named planes, constraints and pick lines/faces remain |
-| 5. Input aids | Sketch on a level or horizontal face | **Done** | D262: a worksheet at a chosen height or picked horizontal face; free 2D drawing; convert lines to joined walls, arcs to curved walls, closed loops to a slab or flat roof, one undo step |
+| 5. Input aids | Work planes (custom drawing planes) | **Deferred** | D219 moves the cursor and preview to a free or tilted plane, but a normal drawing command still uses the active level. W16 adds a plane-aligned sketch view on any picked face (D262/D266); named planes, constraints and model-edge/face picking remain |
+| 5. Input aids | Sketch on a level or face | **Done** | D262/D266/D267/D268/D269/D270: a worksheet on a level, any picked face (horizontal, tilted, vertical) or a saved named work plane; the 2D tools draw in the plane; Pick Lines traces selected model elements; Update sketch rebuilds after edits; closed loops become a slab/roof, a panel, an opening through the host or a ceiling, one undo step |
 | 5. Input aids | Tool presets / favourites (saved tool settings) | **Done** | D97: the Favourites button in the tool strip, kept in the project |
 | 6. Building elements | Walls: straight, layered, L/T joins | **Done** |  |
 | 6. Building elements | Walls: curved | **Done** | D97: Wall tool › Curved (3 points), layered, doors/windows, stretch, split, fillet, mitred joins with straight and curved walls |
+| 6. Building elements | Curve/straighten a placed wall | **Done** | D264 (W16.5 first part): Model › Curve wall... by radius and side; Model › Straighten wall; keeps type, layer, properties, status and joins; openings refused for now |
+| 6. Building elements | Convert selected 2D shapes | **Done** | D265 (W16.4 first part): selected lines/polylines/arcs/circles/fills on a level or worksheet become joined walls, a slab or a flat roof, one undo step; model edges/faces remain |
 | 6. Building elements | Walls: slanted, trapezoid, custom profile | **Done** | D97: slant angle, double slant, complex profiles (Model › Save shape as wall profile) |
 | 6. Building elements | Wall flip, reference line (core / face) | **Done** | D97: six reference lines (outside face default), Model › Flip walls |
 | 6. Building elements | Junction priorities (which layers run through) | **Done** | D97: building-material priority → `IfcMaterialLayer.Priority`, used by the wall regenerator; Model › Wall junctions overrides per wall |

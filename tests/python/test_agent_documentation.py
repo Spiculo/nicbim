@@ -154,6 +154,17 @@ def test_schedule_filters_and_formatting_from_an_agent(s):
     ok(s, "schedules.delete", schedule=sid)
 
 
+def test_wall_curve_and_straighten(s):
+    level = ok(s, "levels.list")["levels"][0]["name"]
+    wall = ok(s, "create.wall", level=level, start=[0, 0], end=[5, 0])["guids"][0]
+    curved = ok(s, "walls.curve", wall=wall, radius=10, side="left")
+    assert curved["guid"] != wall and curved["sagitta"] > 0
+    straight = ok(s, "walls.straighten", wall=curved["guid"])
+    assert straight["guid"] != curved["guid"]
+    assert run(s, "walls.curve", wall=straight["guid"], radius=2)["error"]["code"] == "bridge_error"
+    assert run(s, "walls.straighten", wall=straight["guid"])["error"]["code"] == "bridge_error"
+
+
 # ---------------------------------------------------------------- walls
 
 def test_wall_options_configure_flip_and_junctions(s):
@@ -338,6 +349,30 @@ def test_sketches_are_worksheets_that_convert_to_walls(s):
     assert converted["count"] == 5 and converted["mode"] == "walls"
     ok(s, "sketch.delete", sketch="Detail sketch")
     assert ok(s, "sketch.list")["sketches"] == []
+
+
+def test_vertical_face_sketch_converts_to_a_panel(s):
+    created = ok(s, "sketch.create", name="Vertical face", z=1.0, source="face",
+                 normal=[1, 0, 0], origin=[0, 0, 1])
+    assert created["plane"]["normal"] == [1.0, 0.0, 0.0]
+    ok(s, "draft.add", level="Vertical face", kind="polyline",
+       points=[[0, 0], [2, 0], [2, 1], [0, 1]], closed=True)
+    target = ok(s, "levels.list")["levels"][0]["name"]
+    converted = ok(s, "sketch.convert", sketch="Vertical face", level=target, mode="slab")
+    assert converted["count"] == 1
+    assert run(s, "sketch.convert", sketch="Vertical face", level=target, mode="walls")["error"]["code"] == "bridge_error"
+    ok(s, "sketch.delete", sketch="Vertical face")
+
+
+def test_selected_drafting_shapes_convert_to_walls(s):
+    ok(s, "worksheets.create", name="Free lines")
+    line = ok(s, "draft.add", level="Free lines", kind="line", points=[[0, 0], [3, 0]])["guids"][0]
+    poly = ok(s, "draft.add", level="Free lines", kind="polyline",
+              points=[[3, 0], [3, 2], [0, 2], [0, 0]], closed=True)["guids"][0]
+    target = ok(s, "levels.list")["levels"][0]["name"]
+    converted = ok(s, "draft.convert", shapes=[line, poly], level=target, mode="walls")
+    assert converted["count"] == 5
+    assert run(s, "draft.convert", shapes=[line], level=target, mode="nope")["error"]["code"] == "bad_input"
 
 
 # ---------------------------------------------------------------- objects: gravity and drafts

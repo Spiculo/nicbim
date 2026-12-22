@@ -6,6 +6,11 @@ from __future__ import annotations
 import json
 
 from ... import drawings as DR
+from ... import legendviews as LV
+from ... import matchlines as ML
+from ... import scopes as SC
+from ... import viewfilters as VF
+from ... import viewplanes as VP
 from ... import schedules as SC
 from ... import sheets as SH
 from ... import sketch as SK
@@ -81,6 +86,18 @@ def drawings_set_view(session, drawing, depth=None, tilt=None, base=None, crop=N
     if crop is not None:
         guid = bridge(DR.set_drawing_crop, guid, *[float(v) for v in crop]).get("guid", guid)
     return {"guid": guid}
+
+
+@tool("drawings.annotation_crop", {"required": ["drawing", "crop"], "properties": {
+    "drawing": _DRAWING,
+    "crop": {"type": "array", "items": {"type": "number"},
+             "description": "[x0, y0, x1, y1] in paper mm crops only the annotations; [0, 0, 0, 0] clears it."}}},
+    writes=True)
+def drawings_annotation_crop(session, drawing, crop):
+    """Crop only a drawing's annotations (tags, dimensions, symbols) to a paper rectangle."""
+    if len(crop) != 4:
+        raise AgentError("bad_input", hint="crop must be [x0, y0, x1, y1] in mm")
+    return bridge(DR.set_annotation_crop, _drawing_guid(drawing), *[float(v) for v in crop])
 
 
 @tool("drawings.set_path", {"required": ["drawing", "points"], "properties": {
@@ -310,6 +327,19 @@ def sheets_place_picture(session, sheet, path, at=None, width=None):
     return {"sheet": number, "id": bridge(SH.place_sheet_image, number, path, json.dumps(options))["id"]}
 
 
+@tool("sheets.place_table", {"required": ["sheet", "title", "header", "rows"], "properties": {
+    "sheet": _SHEET, "title": {"type": "string"},
+    "header": {"type": "array", "items": {"type": "string"}, "description": "Column names."},
+    "rows": {"type": "array", "items": {"type": "array", "items": {"type": "string"}}},
+    "at": _AT, "width": _MM}}, writes=True)
+def sheets_place_table(session, sheet, title, header, rows, at=None, width=180):
+    """Place a fixed table on a sheet. One undo step."""
+    number = _sheet_number(sheet)
+    x, y = (at if at else [-1, -1])
+    return bridge(SH.place_table, number, title, json.dumps(header), json.dumps(rows),
+                  x, y, float(width))
+
+
 @tool("sheets.place_schedule", {"required": ["sheet", "schedule"], "properties": {
     "sheet": _SHEET,
     "schedule": {"type": "string", "description": "Schedule id or name (schedules.list lists them)."},
@@ -444,22 +474,82 @@ def sketch_list(session):
 @tool("sketch.create", {"required": ["name", "z"], "properties": {
     "name": {"type": "string"},
     "z": {"type": "number", "description": "Height above project zero, in metres."},
-    "source": {"type": "string", "enum": ["level", "face"], "description": "Where the plane came from."},
+    "source": {"type": "string", "enum": ["level", "face", "named"], "description": "Where the plane came from."},
     "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
-               "description": "Face normal; only a horizontal face is supported in this slice."}}}, writes=True)
-def sketch_create(session, name, z, source="level", normal=None):
-    """Create a sketch worksheet at a height: draw lines and closed loops with the 2D tools, then convert."""
-    return bridge(SK.create_sketch, name, str(z), source, json.dumps(normal) if normal else "")
+               "description": "Face normal; a tilted or vertical face is supported."},
+    "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+               "description": "Picked face point [x, y, z] in metres; omit for a level sketch."},
+    "host": {"type": "string", "description": "GlobalId of the wall/slab whose face is sketched, for an opening."},
+    "plane": {"type": "string", "description": "Named work plane id, when source is named."}}}, writes=True)
+def sketch_create(session, name, z, source="level", normal=None, origin=None, host="", plane=""):
+    """Create a sketch worksheet at a height or on a plane: draw with the 2D tools, then convert."""
+    return bridge(SK.create_sketch, name, str(z), source,
+                  json.dumps(normal) if normal else "", json.dumps(origin) if origin else "", host,
+                  "", "", plane)
+
+
+@tool("sketch.work_planes", {})
+def sketch_work_planes(session):
+    """List the named work planes: saved origins and frames for sketches and reference geometry."""
+    return bridge(SK.work_planes)
+
+
+@tool("sketch.save_plane", {"required": ["name"], "properties": {
+    "name": {"type": "string"},
+    "origin": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+               "description": "A point on the plane [x, y, z] in metres."},
+    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+               "description": "Plane normal; omit for a horizontal plane."},
+    "x_axis": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "y_axis": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "id": {"type": "string", "description": "Stable id; derived from the name when omitted."}}}, writes=True)
+def sketch_save_plane(session, name, origin=None, normal=None, x_axis=None, y_axis=None, id=""):
+    """Save a named work plane for reuse by sketches and reference geometry. One undo step."""
+    return bridge(SK.save_work_plane, name, json.dumps(origin) if origin else "",
+                  json.dumps(normal) if normal else "", json.dumps(x_axis) if x_axis else "",
+                  json.dumps(y_axis) if y_axis else "", id)
+
+
+@tool("sketch.grid_plane", {"required": ["level", "axis"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "axis": {"type": "string", "description": "Grid axis tag (A, 1...)."},
+    "name": {"type": "string", "description": "Work plane name (default: Grid <axis>)."}}}, writes=True)
+def sketch_grid_plane(session, level, axis, name=""):
+    """Save a vertical work plane along a grid axis. One undo step."""
+    return bridge(SK.grid_work_plane, level_guid(level), axis, name)
+
+
+@tool("sketch.delete_plane", {"required": ["plane"], "properties": {
+    "plane": {"type": "string", "description": "Work plane id."}}}, writes=True)
+def sketch_delete_plane(session, plane):
+    """Remove a named work plane. Sketches already made on it keep their own frame."""
+    return bridge(SK.delete_work_plane, plane)
+
+
+@tool("sketch.pick_lines", {"required": ["sketch", "elements"], "properties": {
+    "sketch": {"type": "string", "description": "Sketch name or GlobalId."},
+    "elements": {"type": "array", "items": {"type": "string"},
+                 "description": "GlobalIds of walls, slabs, roofs or other elements to trace."}}}, writes=True)
+def sketch_pick_lines(session, sketch, elements):
+    """Trace selected elements' plan edges onto the sketch as lines. One undo step."""
+    return bridge(SK.pick_lines, _sketch_guid(sketch), json.dumps(elements))
 
 
 @tool("sketch.convert", {"required": ["sketch", "level", "mode"], "properties": {
     "sketch": {"type": "string", "description": "Sketch name or GlobalId."},
     "level": {"type": "string", "description": "Target building level."},
-    "mode": {"type": "string", "enum": ["walls", "slab", "roof"]},
+    "mode": {"type": "string", "enum": ["walls", "slab", "roof", "opening", "ceiling"]},
     "height": {"type": "number", "description": "Wall height in metres (default 3)."}}}, writes=True)
 def sketch_convert(session, sketch, level, mode, height=3.0):
     """Convert a sketch's lines to walls, or its closed loops to a slab or a flat roof. One undo step."""
     return bridge(SK.convert_sketch, _sketch_guid(sketch), level_guid(level), mode, str(height))
+
+
+@tool("sketch.update", {"required": ["sketch"], "properties": {
+    "sketch": {"type": "string", "description": "Sketch name or GlobalId."}}}, writes=True)
+def sketch_update(session, sketch):
+    """Re-run a sketch's last conversion after its lines changed. One undo step."""
+    return bridge(SK.update_sketch, _sketch_guid(sketch))
 
 
 @tool("sketch.delete", {"required": ["sketch"], "properties": {
@@ -469,3 +559,147 @@ def sketch_delete(session, sketch):
     guid = _sketch_guid(sketch)
     bridge(SK.delete_sketch, guid)
     return {"guid": guid}
+
+
+# ---------------------------------------------------------------- scope boxes (W5.5)
+
+@tool("scope.list", {})
+def scope_list(session):
+    """Every scope box with its id, name and corners."""
+    return bridge(SC.scope_boxes)
+
+
+@tool("scope.create", {"required": ["name", "min", "max"], "properties": {
+    "name": {"type": "string"},
+    "min": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "max": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}, writes=True)
+def scope_create(session, name, min, max):
+    """Save a named 3D scope box from its min and max corners. One undo step."""
+    return bridge(SC.create_scope_box, name, json.dumps(min), json.dumps(max))
+
+
+@tool("scope.delete", {"required": ["scope"], "properties": {
+    "scope": {"type": "string", "description": "Scope box id."}}}, writes=True)
+def scope_delete(session, scope):
+    """Remove a scope box."""
+    return bridge(SC.delete_scope_box, scope)
+
+
+@tool("scope.assign", {"required": ["drawing"], "properties": {
+    "drawing": _DRAWING,
+    "scope": {"type": "string", "description": "Scope box id; empty clears the scope."}}}, writes=True)
+def scope_assign(session, drawing, scope=""):
+    """Scope a drawing to a box, or clear it. One undo step."""
+    return bridge(SC.assign_scope_box, _drawing_guid(drawing), scope)
+
+
+@tool("scope.selection_bounds", {"required": ["elements"], "properties": {
+    "elements": {"type": "array", "items": {"type": "string"}}}}, writes=True)
+def scope_selection_bounds(session, elements):
+    """The world bounding box of selected elements, ready for scope.create."""
+    return bridge(SC.selection_bounds, json.dumps(elements))
+
+
+# ---------------------------------------------------------------- view filters (W5.9)
+
+@tool("viewfilters.list", {})
+def viewfilters_list(session):
+    """Every view filter with its id, name and rules."""
+    return bridge(VF.view_filters)
+
+
+@tool("viewfilters.save", {"required": ["id", "name", "rules"], "properties": {
+    "id": {"type": "string", "description": "Stable filter id."},
+    "name": {"type": "string"},
+    "rules": {"type": "array", "items": {"type": "object"},
+              "description": "[{name, when, then}] in the graphics rule syntax."}}}, writes=True)
+def viewfilters_save(session, id, name, rules):
+    """Save a view filter. One undo step."""
+    return bridge(VF.save_view_filter, id, name, json.dumps(rules))
+
+
+@tool("viewfilters.delete", {"required": ["id"], "properties": {
+    "id": {"type": "string", "description": "View filter id."}}}, writes=True)
+def viewfilters_delete(session, id):
+    """Remove a view filter."""
+    return bridge(VF.delete_view_filter, id)
+
+
+@tool("viewfilters.assign", {"required": ["drawing", "filter"], "properties": {
+    "drawing": _DRAWING,
+    "filter": {"type": "string", "description": "View filter id."},
+    "enabled": {"type": "boolean", "description": "Assign (default true) or remove it."}}}, writes=True)
+def viewfilters_assign(session, drawing, filter, enabled=True):
+    """Assign or remove a view filter on a drawing. One undo step."""
+    return bridge(VF.assign_view_filter, _drawing_guid(drawing), filter, "true" if enabled else "false")
+
+
+# ---------------------------------------------------------------- per-view work planes (W16.1)
+
+@tool("view.work_plane", {"required": ["level"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."}}})
+def view_work_plane(session, level):
+    """The work plane stored on a level, or {} when it has none."""
+    return bridge(VP.level_work_plane, level_guid(level))
+
+
+@tool("view.set_work_plane", {"required": ["level"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "enabled": {"type": "boolean"},
+    "z": {"type": "number", "description": "Plane height in metres."},
+    "angle": {"type": "number", "description": "Plan rotation in radians."},
+    "tilt": {"type": "number", "description": "Tilt in degrees (0-85)."},
+    "bearing": {"type": "number", "description": "Tilt bearing in degrees."}}}, writes=True)
+def view_set_work_plane(session, level, enabled=False, z=0, angle=0, tilt=0, bearing=0):
+    """Store a work plane on a level. One undo step."""
+    return bridge(VP.set_level_work_plane, level_guid(level), "true" if enabled else "false",
+                  str(z), str(angle), str(tilt), str(bearing))
+
+
+# ---------------------------------------------------------------- matchlines (W5.6)
+
+@tool("matchline.create", {"required": ["level", "start", "end"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "start": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "end": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "label": {"type": "string"}}}, writes=True)
+def matchline_create(session, level, start, end, label="Match line"):
+    """A matchline with its label at the midpoint. One undo step."""
+    return bridge(ML.create_matchline, level_guid(level), start[0], start[1], end[0], end[1], label)
+
+
+@tool("matchline.list", {"required": ["level"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."}}})
+def matchline_list(session, level):
+    """Every matchline on a level."""
+    return bridge(ML.matchlines, level_guid(level))
+
+
+@tool("matchline.delete", {"required": ["matchline"], "properties": {
+    "matchline": {"type": "string", "description": "Matchline GlobalId."}}}, writes=True)
+def matchline_delete(session, matchline):
+    """Remove a matchline and its label. One undo step."""
+    return bridge(ML.delete_matchline, matchline)
+
+
+# ---------------------------------------------------------------- legend views (W5.7)
+
+@tool("legend.create", {"required": ["name"], "properties": {"name": {"type": "string"}}}, writes=True)
+def legend_create(session, name):
+    """A free-form legend view (a worksheet) that can be placed on sheets. One undo step."""
+    return bridge(LV.create_legend_view, name)
+
+
+@tool("legend.list", {})
+def legend_list(session):
+    """Every legend view with its worksheet and drawing."""
+    return bridge(LV.legend_views)
+
+
+@tool("legend.place", {"required": ["sheet", "legend"], "properties": {
+    "sheet": {"type": "string", "description": "Sheet number."},
+    "legend": {"type": "string", "description": "Legend view name or GlobalId."},
+    "x": {"type": "number"}, "y": {"type": "number"}, "scale": {"type": "integer"}}}, writes=True)
+def legend_place(session, sheet, legend, x=-1, y=-1, scale=100):
+    """Place a legend view's drawing on a sheet. One undo step."""
+    return bridge(LV.place_legend_view, sheet, legend, x, y, scale)

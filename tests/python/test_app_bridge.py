@@ -86,8 +86,9 @@ def test_mesh_chunks_cover_all_elements_with_geometry(tmp_path):
     assert started["ok"]
     chunks = _chunks(2)
     guids = [g for c in chunks for g in c["guids"]]
-    assert sorted(guids) == sorted(w.GlobalId for w in f.by_type("IfcWall"))  # the space has no body
-    assert [len(c["guids"]) for c in chunks] == [2, 1]
+    instances = [row["guid"] for c in chunks for row in c.get("instances", [])]
+    assert sorted(guids + instances) == sorted(w.GlobalId for w in f.by_type("IfcWall"))  # the space has no body
+    assert [len(c["guids"]) + len(c.get("instances", [])) for c in chunks] == [2, 1]
     # elements without geometry are still in the tree
     tree = json.loads(app_bridge.spatial_tree())
     assert "Room without body" in _names(tree, [])

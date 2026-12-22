@@ -100,12 +100,12 @@ legend views remain.
 | W5.1 Filters | **Built (D261).** Flat AND/OR rules over any field or formula, including fields that are not columns; values in the schedule unit; saved with the scheme | M |
 | W5.2 Sort and grouping | **Built (D261).** Multiple sort keys, group headers and footers, subtotals, grand totals; merged rows keep their group | M |
 | W5.3 Conditional formatting | **Built (D261).** Per-field rules with fill, text colour and bold; dialog, sheets, PDF and XLSX | S |
-| W5.4 Key schedules | Key and embedded schedules; a key table assigns shared values to many elements; key column in a normal schedule | M |
-| W5.5 Scope boxes | Named 3D boxes; assign views; visibility and crop follow the box | M |
-| W5.6 Matchlines and dependent views | Split a plan into dependent views with matchline annotations; sheet assembly follows | L |
-| W5.7 Annotation crop and legend views | A second crop for annotations; general legend views with placed symbols, text and schedules | M |
-| W5.8 Schedule editor | One dialog for fields, filters, sort, formatting, totals and key schedules; preview. **Fields, Filters, Sorting/Grouping and Formatting tabs built (D261); key schedules and preview remain** | M |
-| W5.9 View filters | One named filter used by schedules and views; visibility, halftone and line overrides per view | M |
+| W5.4 Key schedules | **Built (D275/D320):** a key table assigns shared property values and labels them, and normal schedules show Key and Key schedule columns. Embedded schedules remain | M |
+| W5.5 Scope boxes | **Built (D285):** named 3D boxes from a selection, assigned to a drawing; only elements intersecting the box are drawn and the drawing frames it. Per-view visibility toggles remain | M |
+| W5.6 Matchlines and dependent views | **Built (D298/D319):** matchlines with midpoint labels, and dependent cropped views that inherit their parent's view and crop/scale | L |
+| W5.7 Annotation crop and legend views | **Built (D284/D305):** a second paper crop clips annotations, and free-form legend views (worksheets with symbols/text) place on sheets | M |
+| W5.8 Schedule editor | **Built (D261/D275/D288/D340/D351):** fields, filters, sorting/grouping, formatting, preview, key schedules and embedded child schedules | M |
+| W5.9 View filters | **Built (D286/D314):** named filters that hide or override matching elements per drawing (halftone, line colour and weight, fill, surface, transparency); sharing one filter with schedules remains | M |
 
 **Closed when:** a 200-sheet documentation set uses filters, conditional formatting, key schedules,
 view filters, scope boxes, matchlines and legend views with no manual workaround; the same schedule
@@ -126,11 +126,11 @@ no Divide Parts.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W4.1 Assembly data | Create an assembly from a selection; stable GlobalId; members and quantities | M |
-| W4.2 Assembly views | Plan, section, elevation, 3D and schedule views scoped to the assembly; placed on sheets | M |
-| W4.3 Divide parts | Split walls, slabs and roofs by level, grid, length or a drawn boundary into `IfcBuildingElementPart` | M |
-| W4.4 Parts workflow | Parts schedules, tags, visibility, exclude/merge, original-element link | M |
-| W4.5 Shop drawings | Assembly BOM, part marks, title block fields and PDF/DXF output | M |
+| W4.1 Assembly data | **Built (D273):** group a selection of one level into an `IfcElementAssembly`, list members with quantities, delete keeping or removing members; agent tools and app dialog | M |
+| W4.2 Assembly views | **Built (D277/D360):** plan detail, section, elevation and 3D views per assembly, named and stored on it; the assembly sheet places all four plus a bill-of-materials table | M |
+| W4.3 Divide parts | **Built (D274):** straight walls by length, slabs and roofs into strips along x or y, as `IfcBuildingElementPart`; merge restores the original body. Division by level, grid and a drawn boundary remains | M |
+| W4.4 Parts workflow | **Built (D278):** a Parts schedule, part tags, original-element link, merge and a parts/original display toggle. Exclude and shop-drawing marks remain | M |
+| W4.5 Shop drawings | **Built (D279/D316):** assembly BOM with totals and part marks, and an assembly sheet placing the plan, section and 3D views with the title block (sheet DXF export exists) | M |
 
 **Closed when:** a precast panel or a steel frame is divided into parts, assembled, scheduled,
 tagged, drawn on an assembly sheet and exported to IFC with the original links intact.
@@ -147,11 +147,11 @@ schemes, spot coordinates, material tags, model lines/symbolic lines, split face
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W12.1 Room colour schemes | Room bounding and separation lines; colour and hatch by room parameter; legend; plan and drawing output | M |
-| W12.2 Area plans | Area boundary lines, area tags, gross/rentable schemes, colour fills | M |
-| W12.3 Spot coordinates and material tags | X/Y and elevation labels; material tag from the element's material | S |
-| W12.4 Model and symbolic lines | 3D model lines and view-only symbolic lines with the existing snap and style model | M |
-| W12.5 Split face and paint | Split a face and paint a material on a region; stored in IFC surface styles | M |
+| W12.1 Room colour schemes | **Built (D272/D312):** fill each room on plans by its name or number, with per-value colours, a default and an optional legend; the fill follows room edits | M |
+| W12.2 Area plans | **Built (D276/D318):** area boundary lines, tags that follow them, gross/rentable totals, colour fills by scheme or name and a legend | M |
+| W12.3 Spot coordinates and material tags | **Built (D271):** spot coordinate symbol (north/south and east/west, project unit, auto text) and a Material tag style from `info:material` | S |
+| W12.4 Model and symbolic lines | **Built (D283/D322):** 3D model lines drawn in the viewport, and view-only symbolic lines attached to a host and shown only in plans/details | M |
+| W12.5 Split face and paint | **Built (D280/D313):** a picked planar face gets a thin `IfcPlate` with a building material, and a split along a line creates two painted regions with their own materials | M |
 
 **Closed when:** a permit set shows room colour schemes, area plans with boundaries and tags, spot
 coordinates and material tags; model lines appear in 3D and drawings; a painted face survives
@@ -170,10 +170,10 @@ No property lines, toposolid subregions or grading tools.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W7.1 Property lines | Closed parcel lines with bearings/distances, area, tags and IFC site boundary | M |
-| W7.2 Subregions | Split a terrain into regions with their own material, height offset and cut/fill | M |
-| W7.3 Grading | Spot elevations, slope arrows, grade to a point/line, cut/fill recalculated | M |
-| W7.4 Site drawings | Site plan with contours, property lines, spot levels and north arrow | S |
+| W7.1 Property lines | **Built (D292/D323):** closed parcel lines with areas, bearings and tags, and a parcel exported as the IfcSite footprint boundary | M |
+| W7.2 Subregions | **Built (D294/D310):** named terrain regions with material, height offset, cut/fill reporting and a mesh split that applies the offset along the boundary | M |
+| W7.3 Grading | **Built (D295/D304):** grade a circular area or a corridor to an elevation, spot elevations from the terrain, and slope arrows with percentage labels | M |
+| W7.4 Site drawings | **Built (D293/D311):** a site-plan worksheet with terrain contours, property lines, a north arrow and spot levels (single or on a grid) | S |
 
 **Closed when:** a site plan shows a parcel, a graded building platform with subregions, spot
 levels and contours; cut/fill matches the terrain; IFC opens in Bonsai and a commercial viewer.
@@ -191,15 +191,15 @@ or LOD.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W1.1 Spec and migration | Family v2 data model; `.nicobj` migration; decision record | M |
-| W1.2 Constraint sketch | Reference planes, dimensions and a 2D constraint solver (coincident, distance, angle, parallel, perpendicular, equal, tangent) | XL |
-| W1.3 Parameters | Type and instance parameters, formulas, project and global parameters, shared parameter definitions, type catalogs | L |
-| W1.4 Hosted families | Wall, floor, ceiling and roof hosts; voids and cuts; face-based placement | L |
-| W1.5 Nested families | Nested components with parameter mapping and shared geometry | M |
-| W1.6 Annotation families | Tag, dimension, symbol and title-block families | M |
-| W1.7 MEP families | Connectors, flow direction, design values and system kind on family parts | L |
-| W1.8 LOD and visibility | Detail level, symbolic lines, view-specific visibility, coarse/medium/fine | M |
-| W1.9 Family browser | Categories, templates, search, previews, versioned office library | M |
+| W1.1 Spec and migration | **Built (D346):** the `.nicobj` data model with parameters, formulas, nested parts and stored definitions, a migration hook for older files and the policy in `docs/27-nicobj-format.md` | M |
+| W1.2 Constraint sketch | Reference planes, dimensions and a 2D constraint solver (coincident, distance, angle, parallel, perpendicular, equal, tangent). Recommendation (D387): SolveSpace `libslvs`; `sketch_solver` preference defaults to it. Integration is gated by G3 | XL |
+| W1.3 Parameters | **Built (D341/D344/D347):** type parameters, formulas, global and shared parameter tables and CSV type catalogs. Per-instance parameter overrides remain | L |
+| W1.4 Hosted families | **Built (D343/D345/D350/D353/D355):** objects host on wall faces, slab/ceiling tops, roofs and picked horizontal or vertical faces, and rectangular wall voids cut openings | L |
+| W1.5 Nested families | **Built (D99):** library objects use other objects as nested parts with parameter mapping and shared geometry through the type | M |
+| W1.6 Annotation families | **Built (D87/D91):** tag, dimension, symbol and title-block styles/templates, edited per project and carried on sheets | M |
+| W1.7 MEP families | **Built (D242):** catalogue parts carry connectors, flow direction, design values and a system kind | L |
+| W1.8 LOD and visibility | **Built (D338):** coarse/medium/fine detail levels, symbolic lines and per-view hide/show | M |
+| W1.9 Family browser | **Built (D99/D100):** categories, search, thumbnails/previews, office library and saved versions | M |
 
 **Closed when:** a user authors a hosted door family with a constrained frame, a nested panel, two
 type parameters, a shared parameter and a type catalog; places it in a wall; schedules it; exports
@@ -221,8 +221,8 @@ new `python/kimbim/constraints.py`; `app/src/ObjectEditorDialog.cpp`, `app/src/O
 | W13.2 Structural set | Sections, connections, foundations, rebar shapes, trusses | Ongoing |
 | W13.3 MEP set | Fittings, accessories, terminals, equipment, sprinklers, panels | Ongoing |
 | W13.4 Annotation set | Tags, dimensions, symbols, title blocks, keynotes | Ongoing |
-| W13.5 Manufacturer import | A defined import format and QA checklist for manufacturer `.nicobj`/IFC | M |
-| W13.6 Library QA | Versioning, thumbnails, categories, licence metadata, regression tests | M |
+| W13.5 Manufacturer import | **Built (D371/D385):** a `kimbim-package/1` manifest with object definitions, a QA checklist, import into a library folder, conflict handling and a project content-pack registry with licence metadata; IFC type files remain a library option | M |
+| W13.6 Library QA | **Built (D372):** a QA report over every bundled and office object (ids, IFC class, category, default shape, symbol, materials, licence/version metadata, content hashes); object metadata is optional in `.nicobj` | M |
 
 **Closed when:** at least 300 production objects across the core categories, each with a test that
 places it, schedules it and exports it; a manufacturer can submit an object through a documented
@@ -240,12 +240,12 @@ slopes; straight/L/U/spiral stairs and path railings.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W8.1 Curtain patterns | Panel patterns by grid, by face and custom; panel families | L |
-| W8.2 Mullion profiles | Profile families for mullions, rails and corners; joins and mitres | M |
-| W8.3 Curtain by face | Apply a curtain system to a mass face or a wall face | M |
-| W8.4 Roof depth | Roof by extrusion, fascia, soffit and gutter; roof joins and openings | M |
-| W8.5 Stair components | Runs, landings and supports as components; multistory stairs | L |
-| W8.6 Railing depth | Railing profiles, terminators, handrail/guardrail separation, host by stair/ramp/path | M |
+| W8.1 Curtain patterns | **Built (D327/D375):** uniform grid, custom bay widths, per-bay glass/solid/open panels and checker/band/solid/glass patterns by face. Panel families remain | L |
+| W8.2 Mullion profiles | **Built (D328/D369/D377/D378):** rectangular, circular, L, T and I mullion sections, square corner posts and diagonal mitre plates where two curtain walls meet | M |
+| W8.3 Curtain by face | **Built (D331):** a picked vertical face (mass or wall) becomes a curtain wall along its base | M |
+| W8.4 Roof depth | **Built (D330/D370/D376):** roof by extrusion, fascia/soffit/gutter, polygonal roof openings and valley/ridge joins between roofs that share an edge | M |
+| W8.5 Stair components | **Built (D332/D339):** flights, landings and optional stringer supports as components, plus a multistory stair set over consecutive levels | L |
+| W8.6 Railing depth | **Built (D329):** railings host on stairs/ramps/paths, with rectangular or circular rails, an optional mid guardrail and end terminators | M |
 
 **Closed when:** a glazed façade with three panel patterns and profiled mullions, a roof with
 fascia and soffit, and a multistory stair with component railings all model, draw and export
@@ -263,13 +263,13 @@ foundations, trusses, connections or precast.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W3.1 Rebar data | `IfcReinforcingBar`, shapes, hooks, covers, bend schedules | L |
-| W3.2 Rebar placement | Single bars, sets, area reinforcement and path reinforcement; host-aware in beams, columns, slabs, walls and foundations | L |
-| W3.3 Rebar documentation | Bar marks, tags, schedules, bending details, assembly drawings | M |
-| W3.4 Foundations | Isolated, strip/wall and raft foundations with rebar and schedules | M |
-| W3.5 Trusses | Parametric truss families: chords, webs, joints, loads | M |
-| W3.6 Steel connections | Connection objects with plates, bolts and welds; checks as a design aid | L |
-| W3.7 Precast | Split elements, joints, lifts, erection marks and shop drawings | L |
+| W3.1 Rebar data | **Built (D335/D362):** straight, L/U hooked and closed stirrup `IfcReinforcingBar` bars with diameter, cover, mark, material, segment lengths, bend counts and a bending schedule | L |
+| W3.2 Rebar placement | **Built (D335/D361):** single bars, sets by count or spacing, area reinforcement over a rectangle and path reinforcement along a 3D path, all aggregated to a host element | L |
+| W3.3 Rebar documentation | **Built (D335/D362/D367):** bar marks and a bar schedule, bending schedule, rebar tags and a reinforcement sheet with a detail view and both schedules | M |
+| W3.4 Foundations | **Built (D333/D363):** pad, strip and raft footings with materials, dimensions, bottom/top bar meshes and a foundation schedule | M |
+| W3.5 Trusses | **Built (D334/D364):** a parametric parallel-chord truss with chords, webs and an assembly, joint coordinates, and point loads at joints | M |
+| W3.6 Steel connections | **Built (D336/D365):** bolted and welded connection assemblies with a plate, bolts or a weld bead, and bolt-shear, plate-bearing or weld design checks with stored utilisation | L |
+| W3.7 Precast | **Built (D337/D366):** erection marks, segmented column pieces, joint plates, a precast schedule, splits of placed columns/walls/beams, lifts and shop-drawing sheets | L |
 
 **Closed when:** a beam, a column, a slab and a foundation carry rebar with covers and hooks; a bar
 schedule and bending detail print on a sheet; IFC exports to a structural checker; a truss and a
@@ -289,13 +289,13 @@ spaces/zones.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W6.1 MEP families | Authorable terminals, equipment, fittings and accessories with connectors and design values | L |
-| W6.2 Flex and insulation | Flex duct/pipe, insulation and lining with thickness and material | M |
-| W6.3 Fire protection | Sprinkler heads, pipes, zones and a hydraulic demand calculation | L |
-| W6.4 Spaces and zones | MEP spaces separate from rooms; HVAC zones and zone equipment | M |
-| W6.5 Fitting losses | Fitting coefficients, pressure loss through the network, system browser | L |
-| W6.6 Fabrication and spools | Generic fabrication parts, spool assemblies, spool drawings and BOM | XL |
-| W6.7 System drawings | Single-line and double-line MEP plans, risers and schematics | L |
+| W6.1 MEP families | **Built (D380):** authorable terminals, equipment, fittings and accessories with ports, sizes and design values, merged into the placement catalogue | L |
+| W6.2 Flex and insulation | **Built (D297/D315):** insulation on ducts, pipes and trays, and flexible duct/pipe runs as one smooth tessellated segment with ports and optional system membership | M |
+| W6.3 Fire protection | **Built (D306/D317):** sprinkler heads with ports, a hydraulic demand, and networks of heads connected by pipe rows into a fire system and zone | L |
+| W6.4 Spaces and zones | **Built (D307):** MEP spaces separate from rooms, `IfcZone` groups of spaces and equipment, with app dialogs and agent tools | M |
+| W6.5 Fitting losses | **Built (D299/D381/D384):** per-fitting K overrides, project-editable HVAC K values and plumbing fittings allowance, and a unified fitting-loss lookup. Standard coefficient tables for every discipline remain a content/data decision | L |
+| W6.6 Fabrication and spools | **Built (D368):** generic round or rectangular fabrication parts, spool assemblies, a grouped BOM and a spool sheet with a detail view and the BOM table | XL |
+| W6.7 System drawings | **Built (D374):** single-line and double-line MEP plans, riser diagrams and network schematics as SVG, coloured by system | L |
 
 **Closed when:** an HVAC, plumbing and electrical system built from real families calculates with
 fitting losses, includes sprinklers and a zone, produces a coordinated plan and a spool drawing,
@@ -314,10 +314,10 @@ import.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W9.1 gbXML | Export the thermal model; import spaces and constructions | M |
-| W9.2 COBie | Export a COBie workbook from rooms, types, systems and properties | M |
-| W9.3 SAF | Import/export the Structural Analysis Format | M |
-| W9.4 Results import | Read analysis results and colour members/surfaces; store the result set | M |
+| W9.1 gbXML | **Built (D289/D301):** export spaces with floors, roofs and exterior walls; import spaces as rooms with areas and heights. Constructions and layered surfaces remain | M |
+| W9.2 COBie | **Built (D290/D303/D309):** export Facility, Floor, Space, Type, Component, Attribute, System, Zone, Contact and Document sheets; validate required sheets, columns and keys | M |
+| W9.3 SAF | **Built (D296/D302):** export nodes, materials, sections and structural elements; import them back as columns and beams with profiles and materials | M |
+| W9.4 Results import | **Built (D291/D300):** import member results from JSON into `KIMBIM_StructuralResult`, list them, and colour members/surfaces with the *Structural results* purpose (red/orange/yellow/green by utilisation) | M |
 
 **Closed when:** a model exports gbXML that opens in an energy tool, exports COBie that validates,
 round-trips SAF with a structural tool, and shows an imported result set in the 3D view.
@@ -334,7 +334,7 @@ checkpoints, presence and no permissions ([23](23-live-collab.md)).
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W2.1 Central session | A project session with a central authority, auth and reconnect | L |
+| W2.1 Central session | A project session with a central authority, auth and reconnect. Recommendation (D388): local-first central server, role-based permissions, tokens in the OS keychain; gated by G2 | L |
 | W2.2 Worksets | Logical partitions with ownership; default sets by discipline and level | L |
 | W2.3 Element leases | Borrow/return element groups; lease timeout; no lost update | XL |
 | W2.4 Sync and offline | Sync with central, offline queue, replay, conflict detection and merge | XL |
@@ -358,7 +358,7 @@ Navisworks coordination.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W10.1 NicGit server | Projects, users, roles, tokens, quotas and audit | L |
+| W10.1 NicGit server | Projects, users, roles, tokens, quotas and audit. Recommendation (D388): local-first server, role-based permissions, tokens in the OS keychain; gated by G2 | L |
 | W10.2 Web viewer | Open an IFC/`.nic` version in the browser with levels, selection and properties | L |
 | W10.3 Compare and review | Version compare, coloured diff, comments, approvals | L |
 | W10.4 Issues | BCF topics, viewpoints, assignees and status in the browser | M |
@@ -384,7 +384,7 @@ plan closes it with better IFC mapping instead.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W0.1 Decision and licence | SDK choice, legal review, distribution model | Gate |
+| W0.1 Decision and licence | SDK choice, legal review, distribution model. Recommendation (D386): open bridge contract first; RVT/RFA needs an Autodesk SDK/agreement; SKP/NWC vendor SDKs | Gate |
 | W0.2 Bridge contract | A separate process and an open intermediate format; core detects the bridge | M |
 | W0.3 RVT read | Geometry, types, materials, properties, levels and links; sheets where the SDK exposes them | XL |
 | W0.4 Revit add-in write | A C# add-in in Revit reads the open intermediate and creates native elements, types, materials and sheets | L |
@@ -408,13 +408,13 @@ SAT/DGN work when G1 allows them.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W11.1 Node graph model | Typed nodes, ports, links, evaluation order and caching | L |
-| W11.2 Node editor | Canvas, search, undo, groups, preview and error display | L |
-| W11.3 Custom nodes and packages | Save a graph as a node; share a package; version it | M |
-| W11.4 Adaptive components | Families placed on points, curves and divided surfaces; repeats | L |
-| W11.5 Public API | Stable documented Python API; deprecation policy; samples | M |
-| W11.6 Node library | Geometry, data, selection, model, drawing and export nodes | M |
-| W11.7 Plugin registry | Install, update, sign and list plugins; a curated index; permissions | M |
+| W11.1 Node graph model | **Built (D238/D358):** typed operation nodes, wired inputs, dependency order, positions and cycle refusal | L |
+| W11.2 Node editor | **Built (D238/D358):** the app's visual script graph editor edits nodes and wires, with undo through the project history | L |
+| W11.3 Custom nodes and packages | **Built (D356):** save a graph as a versioned custom node, list/delete/run it, and export/import a `kimbim-nodes/1` package | M |
+| W11.4 Adaptive components | **Built (D342/D349/D359):** families repeated on points with per-point heights, along a curve, on a grid over horizontal or tilted planar faces, and over upward non-planar surfaces | L |
+| W11.5 Public API | **Built (D325):** a stable `kimbim.api` with typed helpers, semantic-versioning and deprecation policy, and samples in `docs/26-python-api.md` | M |
+| W11.6 Node library | **Built (D357):** massing, room, wall, slab, column, move, set-property, count, drawing and IFC-export nodes plus value/arithmetic nodes | M |
+| W11.7 Plugin registry | **Built (D308):** install with a manifest, hash verification, enable/disable, uninstall and listing; remote index and signing remain | M |
 
 **Closed when:** a user builds a graph that places adaptive components on a divided surface, saves
 it as a custom node, runs it from the assistant and the CLI, and gets the same result; a plugin
@@ -428,19 +428,19 @@ tests.
 
 **Gap:** [24](24-revit-parity-gaps.md) P1-14. **Target:** L2. **Wave:** 2.
 
-**Today:** D219 moves the cursor and the preview to a free, rotated or tilted plane, but a created
-element still goes on the active level. **First slice built (D262):** a sketch is a worksheet at a
-level or picked horizontal face; the 2D tools draw freely; lines convert to joined walls, arcs to
-curved walls, and closed loops to a slab or a flat roof. Tilted/vertical faces, named planes,
-constraints, pick lines and wall curve/radius editing remain.
+**Today:** D219 moves the cursor and the preview to a free, rotated or tilted plane, but a normal
+drawing command still uses the active level. **First slice built (D262/D266):** a sketch is a
+worksheet on a level or any picked face — horizontal, tilted or vertical; the view aligns to the
+plane, the 2D tools draw in its coordinates, and closed loops become a slab/roof or a panel on the
+face. Named planes, Pick Lines, regeneration, openings and wall profiles are built; constraints and model-edge/face picking remain.
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W16.1 Plane selection | **Level and picked horizontal face built (D262).** Grid, named/reference plane, tilted/vertical face, show/hide and per-view storage remain | L |
-| W16.2 Sketch mode | **Free lines, arcs and rectangles on a worksheet at the plane built (D262).** Constraints, dimensions and a dedicated sketch view remain | XL |
-| W16.3 Loop to element | **Walls and flat slab/roof from free geometry built (D262), one undo step.** Wall profiles, openings, ceilings and regeneration-on-edit remain | L |
-| W16.4 Pick lines and faces | A horizontal face starts a sketch (D262). **Pick Lines / Pick Faces for walls, slabs and roof boundaries remain** | L |
-| W16.5 Wall edit depth | Convert a placed straight wall to curved (and back), numeric radius/arc, split face/paint, Cut Geometry UI over the boolean engine | M |
+| W16.1 Plane selection | **Built:** level, picked face, named and grid work planes (D262/D266/D268/D281), Pick Lines (D269), elements from faces (D282) and per-view hide/show (D321) | L |
+| W16.2 Sketch mode | **Free lines, arcs and rectangles in a plane-aligned view built (D262/D266).** Constraints, dimensions and a dedicated sketch view remain | XL |
+| W16.3 Loop to element | **Built:** walls and flat slab/roof on a level, panels on a face, openings through a picked host, ceilings and regeneration on edit (D262/D266/D267/D270), plus wall profiles from drawn sections (D97) | L |
+| W16.4 Pick lines and faces | **Built:** 2D shapes convert directly (D265), a horizontal face starts a sketch (D262), Pick Lines traces elements (D269), and a picked vertical face makes a wall while a horizontal face makes a slab or roof (D282) | L |
+| W16.5 Wall edit depth | **Built:** curve/straighten (D264), solid cut operations (Edit menu), and split-face/paint regions (D280/D313) | M |
 
 **Closed when:** a wall can be drawn on a sloped roof face and a vertical face; a constrained sketch
 loop becomes a slab; Pick Lines creates a wall from an existing edge; a placed straight wall is
@@ -463,10 +463,10 @@ switched to curved by radius; a face is split and painted; all export to IFC and
 
 | Epic | Outcome | Size |
 |---|---|---|
-| W14.1 Bench-1m | A 1M-object fixture and a repeatable benchmark | M |
-| W14.2 Partial loading | Load by level, zone or discipline; stream geometry | L |
-| W14.3 Renderer LOD | Instancing and LOD for repeated types | L |
-| W14.4 Edit latency | Budgets for move, edit, undo and drawing regeneration | M |
+| W14.1 Bench-1m | **Built (D324):** a 1M synthetic fixture and a repeatable benchmark with first-frame, load and decomposition limits (`bench-model-1m`, `bench-1m`) | M |
+| W14.2 Partial loading | **Built (D348/D352):** open an IFC filtered by levels, zones or disciplines (architecture, structure, MEP); the viewport streams geometry in mesh chunks | L |
+| W14.3 Renderer LOD | **Built (D354/D379/D383):** simplified mode, per-type skip list and repeated-geometry instancing (one representative plus transforms, expanded in `MeshChunk`). GPU-level instancing remains a performance step | L |
+| W14.4 Edit latency | **Built (D326):** a repeatable benchmark with budgets for move, property edit, undo and plan regeneration (`pixi run bench-edit`) | M |
 
 **Closed when:** a 1M-object model opens in under 20 s, orbits at 60 fps and edits within the
 budget; the benchmark runs in CI on a reference machine.

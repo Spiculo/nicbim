@@ -43,6 +43,38 @@ private slots:
         QCOMPARE(c->verts.at(3 * 4 + 2), 1.0f); // z of vertex 4
     }
 
+    void expandsInstances()
+    {
+        const QByteArray meta = R"({"guids":["A"],"types":["IfcWall"],"voff":[0,3],"toff":[0,1],
+            "instances":[{"guid":"B","group":0,"matrix":[1,0,0,2, 0,1,0,0, 0,0,1,0, 0,0,0,1]}]})";
+        QString error;
+        auto c = kimbim::MeshChunk::parse(meta, verts().left(3 * 3 * int(sizeof(float))),
+            tris().left(3 * int(sizeof(uint32_t))), &error);
+        QVERIFY2(c.has_value(), qPrintable(error));
+        QCOMPARE(c->elementCount(), 2);
+        QCOMPARE(c->guids, QStringList({"A", "B"}));
+        QCOMPARE(c->vertexCount(), 6);
+        QCOMPARE(c->triangleCount(), 2);
+        QCOMPARE(c->voff.at(2), 6u);
+        QCOMPARE(c->toff.at(2), 2u);
+        QCOMPARE(c->verts.at(3 * 3 + 0), 2.0f); // B's first vertex is A's plus 2 m
+        QCOMPARE(c->verts.at(3 * 3 + 1), 0.0f);
+    }
+
+    void rejectsBadInstances()
+    {
+        QString error;
+        const QByteArray shortMatrix = R"({"guids":["A"],"types":["IfcWall"],"voff":[0,3],"toff":[0,1],
+            "instances":[{"guid":"B","group":0,"matrix":[1,0,0,2]}]})";
+        QVERIFY(!kimbim::MeshChunk::parse(shortMatrix, verts().left(36), tris().left(12), &error));
+        const QByteArray badGroup = R"({"guids":["A"],"types":["IfcWall"],"voff":[0,3],"toff":[0,1],
+            "instances":[{"guid":"B","group":1,"matrix":[1,0,0,2, 0,1,0,0, 0,0,1,0, 0,0,0,1]}]})";
+        QVERIFY(!kimbim::MeshChunk::parse(badGroup, verts().left(36), tris().left(12), &error));
+        const QByteArray noGuid = R"({"guids":["A"],"types":["IfcWall"],"voff":[0,3],"toff":[0,1],
+            "instances":[{"group":0,"matrix":[1,0,0,2, 0,1,0,0, 0,0,1,0, 0,0,0,1]}]})";
+        QVERIFY(!kimbim::MeshChunk::parse(noGuid, verts().left(36), tris().left(12), &error));
+    }
+
     void rejectsInconsistentData()
     {
         QString error;

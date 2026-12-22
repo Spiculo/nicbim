@@ -473,3 +473,20 @@ def test_an_element_can_override_the_view_depth_below(house):
     assert call("set_element_view_depth", json.dumps([wall.GlobalId]), -1)["ok"]
     assert drawgen.element_view_depth(wall) is None
     assert not call("set_element_view_depth", json.dumps([wall.GlobalId]), "deep")["ok"]
+
+
+def test_annotation_crop_clips_only_the_overlay(house):
+    """W5.7: a second crop clips tags and symbols without changing the model crop."""
+    assert call("create_drawings")["ok"]
+    assert call("add_annotation", house, "text", json.dumps([[2, 2]]), "Note")["ok"]
+    plan = drawings()["Level 1 Floor Plan"]
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert "kimbim-annotation-crop" not in svg
+    assert call("set_annotation_crop", plan["guid"], 10, 20, 210, 120)["ok"]
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'clip-path="url(#kimbim-annotation-crop)"' in svg
+    assert 'id="kimbim-annotation-crop"' in svg
+    assert call("set_annotation_crop", plan["guid"], 210, 120, 10, 20)["ok"]
+    assert call("set_annotation_crop", plan["guid"], 10, 10, 10, 20)["ok"] is False
+    assert call("set_annotation_crop", plan["guid"], 0, 0, 0, 0)["ok"]
+    assert "kimbim-annotation-crop" not in call("generate_drawing", plan["guid"], "")["svg"]

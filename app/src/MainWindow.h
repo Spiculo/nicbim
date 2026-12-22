@@ -226,6 +226,8 @@ public:
     double workPlaneBearing(); // D219: the tilt direction, in degrees from +X
     gp_Dir workPlaneNormal();  // D219: the upward normal for the current tilt/bearing
     void applyWorkPlane();     // D219: push height, plan rotation and normal to the viewport
+    void loadViewWorkPlane(const QString& storey); // W16.1: restore a level's own plane
+    void saveViewWorkPlane(); // W16.1: keep the plane on the active level
     void editWorkPlane();
     void editWorkPlaneRotation();
     void editWorkPlaneTilt();
@@ -357,7 +359,26 @@ public:
     // W16: a sketch is a worksheet used as a free 2D drawing surface at a height, then converted.
     void createSketchCommand();
     void convertSketchCommand();
-    bool createSketchAt(double z, const QString& name, const QString& source, const QJsonArray& normal = {});
+    void updateSketchCommand(); // W16: re-run a sketch's last conversion after its lines changed
+    void convert2DCommand();
+    void pickLinesCommand(); // W16: trace selected elements onto the active sketch
+    void modelLineFromSelectionCommand(); // W12.4: turn 2D lines into 3D model lines
+    void symbolicLineFromSelectionCommand(); // W12.4: a view-only line attached to an element
+    void matchlineFromSelectionCommand(); // W5.6: mark a line as a matchline
+    void newLegendViewCommand(); // W5.7: a free-form legend worksheet
+    void placeLegendViewCommand(); // W5.7: place it on a sheet
+    void paintFaceCommand(); // W12.5: paint a picked planar face with a material
+    void splitFaceCommand(); // W12.5: split a picked planar face into two regions
+    void faceBuildCommand(const QString& kind); // W16.4: wall, slab or roof from a picked face
+    bool createSketchAt(double z, const QString& name, const QString& source, const QJsonArray& normal = {},
+                        const QJsonArray& origin = {}, const QString& host = "",
+                        const QString& planeId = "");
+    void workPlanesCommand(); // W16: save, list and delete named work planes
+    void createAssemblyCommand(); // W4.1: group the selection into an IfcElementAssembly
+    void assembliesCommand(); // W4.1: list and delete assemblies
+    void dividePartsCommand(); // W4.3: split walls or slabs into parts
+    void mergePartsCommand(); // W4.3: restore a divided element
+    void togglePartsCommand(); // W4.4: show the parts or the original body
     bool createModel(const QString& name);
     bool placeModelAt(QPointF p, bool turned);
     bool updateModelInstances();
@@ -682,6 +703,8 @@ private:
     void gridSystemDialog(); // D98: Model > Grid system...
     void updateFromLibrary(bool all = false); // D99: selection (or every library object) from the library
     bool flipWalls(const QStringList& guids); // D97: Model > Flip walls
+    void curveWallCommand();                 // W16.5: straight wall to curved by radius
+    void straightenWallCommand();            // W16.5: curved wall back to straight
     bool setJunctions(const QString& mode);    // D97: through, butt or materials, for the selection
     void setPlanView(bool plan);
     void buildModelingToolbar();
@@ -700,6 +723,7 @@ private:
     void regenerateOpenDrawings();
     void editPurposePieces();
     void refreshAnnotations();
+    void refreshModelLines(); // W12.4: 3D model lines in the viewport
     void annotationClick(QPointF p, Qt::KeyboardModifiers modifiers = {});
     void afterCopy(const QJsonObject& result);
     void multiplyDialog();
@@ -709,6 +733,12 @@ private:
     void refreshSheets(bool changed = true); // changed: the model changed, sheets need composing again
     void georefDialog();
     void terrainDialog();
+    void parcelsCommand(); // W7.1: closed property lines with bearings and area
+    void sitePlanCommand(); // W7.4: a worksheet with contours, parcels and a north arrow
+    void subregionsCommand(); // W7.2: named terrain regions with material and cut/fill
+    void gradeToPointCommand(); // W7.3: flatten a circular terrain area to an elevation
+    void gradeToLineCommand(); // W7.3: flatten a corridor along a line
+    void slopeArrowCommand(); // W7.3: a downhill arrow with its slope
     void issuesDialog();
     void linkModelDialog();
     void linksDialog();
@@ -734,6 +764,9 @@ private:
     void keynotesDialog();
     void projectInfoDialog();
     void roomScheduleDialog();
+    void roomColorsCommand(); // W12.1: room fill scheme by name or number
+    void keySchedulesCommand(); // W5.4: named keys assigning shared property values
+    void areaBoundariesCommand(); // W12.2: area boundaries, tags and totals
     void areaPlanDialog(); // D182: gross and rentable areas
     void exportSheetDialog(bool pdf);
     void exportAllSheetsDialog();
@@ -829,6 +862,9 @@ private:
     void cropRegionDialog(); // D134: crop the active view to an X/Y rectangle
     void clearCropRegion();
     void cropDrawingDialog(); // D190: crop the active drawing to a paper rectangle
+    void annotationCropDialog(); // W5.7: crop only the drawing's annotations
+    void scopeBoxesCommand(); // W5.5: named 3D boxes that scope views
+    void viewFiltersCommand(); // W5.9: named filters that hide elements in a drawing
     void clearDrawingCrop();
     void viewRangeDialog(); // D136: the active view's top and bottom
     void clearViewRange();
@@ -838,6 +874,16 @@ private:
     QMenu* m_cutPlanesMenu = nullptr;
     QString m_pendingSketchName;  // W16: the name chosen while waiting for a face
     bool m_sketchFacePick = false; // W16: the next picked face starts a sketch
+    QString m_pendingWorkPlaneName; // W16: the name chosen while waiting for a work plane face
+    bool m_workPlaneFacePick = false; // W16: the next picked face saves a named work plane
+    QString m_pendingPaintMaterial; // W12.5: the material chosen while waiting for a face
+    bool m_paintFacePick = false; // W12.5: the next picked face is painted
+    QString m_pendingSplitMaterialA; // W12.5: the two region materials while waiting for a face
+    QString m_pendingSplitMaterialB;
+    QString m_splitAxis; // W12.5: X, Y or Z
+    bool m_splitFacePick = false; // W12.5: the next picked face is split
+    QString m_pendingFaceBuildKind; // W16.4: wall, slab or roof while waiting for a face
+    bool m_faceBuildPick = false; // W16.4: the next picked face becomes an element
 
     void applySelection(const QStringList& guids, const QString& how); // D78
     QStringList unselectableLayers() const;

@@ -291,6 +291,30 @@ def test_level_dimensions_can_measure_from_the_level_or_sea_level(flat):
     assert listed(l2)[up]["text"] == "+3.00"
 
 
+def test_a_spot_coordinate_measures_north_south_and_east_west(flat):
+    mark = call("add_symbol", flat["l1"], "coordinate", json.dumps([[2, 3], [3, 4]]), "")["guid"]
+    shown = listed(flat["l1"])[mark]
+    assert shown["text"].split("\n") == ["N 3.00", "E 2.00"]
+    assert shown["labels"][0]["text"] == "N 3.00" and shown["labels"][1]["text"] == "E 2.00"
+    assert call("set_annotation_text", mark, "N 0.00\nE 0.00")["ok"]
+    assert listed(flat["l1"])[mark]["text"] == "N 0.00\nE 0.00"  # its own text stays
+    assert call("set_project_settings", json.dumps({"length_unit": "cm"}))["ok"]
+    auto = call("add_symbol", flat["l1"], "coordinate", json.dumps([[1, 2], [3, 4]]), "")["guid"]
+    assert listed(flat["l1"])[auto]["text"].split("\n") == ["N 200.00", "E 100.00"]
+    assert call("set_project_settings", json.dumps({"length_unit": "m"}))["ok"]
+
+
+def test_a_material_tag_shows_the_elements_building_material(flat):
+    style = call("tag_styles")["styles"]["material"]
+    assert style["name"] == "Material tag" and style["template"] == "$material$"
+    t = call("add_tag", flat["walls"][0], json.dumps({"style": "material"}))
+    assert t["ok"], t
+    wall = b._model.by_guid(flat["walls"][0])
+    text = tags.text_of(wall, "$material$")
+    assert text and text != "?"
+    assert listed(flat["l1"])[t["guid"]]["text"] == text
+
+
 # ---------------------------------------------------------------- drawings, sheets, DXF
 
 def test_north_arrow_and_scale_bar_symbols_are_selectable(flat):

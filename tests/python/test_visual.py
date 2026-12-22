@@ -103,3 +103,40 @@ def test_a_node_graph_becomes_a_script_in_dependency_order():
     loop = {"nodes": [{"id": 1, "op": "add", "args": {}}, {"id": 2, "op": "add", "args": {}}],
             "links": [{"from": 1, "to": 2, "arg": "a"}, {"from": 2, "to": 1, "arg": "a"}]}
     assert not c("graph_to_steps", _json.dumps(loop))["ok"]
+
+
+def test_node_library_creates_a_wall_and_a_plan():
+    assert call("new_project", "Nodes")["ok"]
+    level = call("storeys")["storeys"][0]["guid"]
+    steps = [{"op": "wall", "args": {"x1": 0, "y1": 0, "x2": 4, "y2": 0, "height": 3}},
+             {"op": "plan", "args": {}}]
+    assert call("save_pipeline", "Wall and plan", json.dumps(steps))["ok"]
+    run = call("run_pipeline", "Wall and plan", level)
+    assert run["ok"], run
+    assert B._model.by_type("IfcWall")
+    assert any(a.ObjectType == "DRAWING" for a in B._model.by_type("IfcAnnotation"))
+    ops = {item["op"] for item in call("pipeline_ops")["ops"]}
+    assert {"wall", "slab", "column", "move", "set_property", "count", "plan", "export"} <= ops
+
+
+def test_custom_nodes_and_versioned_packages(tmp_path):
+    assert call("new_project", "Custom nodes")["ok"]
+    graph = {"nodes": [{"id": 1, "op": "massing",
+                        "args": {"x": 0, "y": 0, "width": 4, "depth": 4, "height": 3}, "x": 0, "y": 0}],
+             "links": []}
+    assert call("save_custom_node", "Massing", json.dumps(graph), "1.2", "A box")["ok"]
+    listed = call("custom_nodes")["nodes"]
+    assert listed[0]["name"] == "Massing" and listed[0]["version"] == "1.2"
+    assert call("run_custom_node", "Massing", "")["ok"]
+    assert B._model.by_type("IfcBuildingElementProxy")
+    path = tmp_path / "nodes.json"
+    assert call("export_node_package", str(path), json.dumps(["Massing"]))["ok"]
+    assert call("delete_custom_node", "Massing")["ok"]
+    assert call("custom_nodes")["nodes"] == []
+    imported = call("import_node_package", str(path))
+    assert imported["ok"] and imported["count"] == 1
+    assert call("run_custom_node", "Massing", "")["ok"]
+    bad = tmp_path / "bad.json"
+    bad.write_text("{}", encoding="utf-8")
+    assert not call("import_node_package", str(bad))["ok"]
+    assert not call("save_custom_node", "Bad", json.dumps({"nodes": [], "links": []}))["ok"]

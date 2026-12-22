@@ -30,6 +30,7 @@ from . import settings
 from . import symbols as S
 
 PSET = "KIMBIM_Annotation"
+SKETCH_PSET = "KIMBIM_Sketch"
 # Kind -> (fewest points, most points); None = no limit. A dimension is a chain: the measured points,
 # then a point the dimension line passes through. A leader: arrow tip, bends, then where the text sits.
 KINDS = {"text": (1, 1), "dimension": (3, None), "mark": (1, 1), "leader": (2, None),
@@ -42,7 +43,7 @@ KINDS = {"text": (1, 1), "dimension": (3, None), "mark": (1, 1), "leader": (2, N
          # the annotation pack (D87, module symbols): tags, north arrows, scale bars, revision clouds,
          # angle, radius, diameter, level and spot-elevation dimensions
          **S.POINTS}
-EXTRA = D.EXTRA + S.EXTRA + ("Drawing",)  # pset keys beside Kind/Text/Points/Size/Pen
+EXTRA = D.EXTRA + S.EXTRA + ("Drawing", "AreaBoundary")  # pset keys beside Kind/Text/Points/Size/Pen
 TEXT_SIZE = 2.5  # millimetres on paper (Slice 15: text size in paper units, doc 13)
 DRAWING_SCALE = 100  # 1:100 until drawings get a scale setting
 MARK_RADIUS = 0.4  # metres
@@ -395,9 +396,10 @@ def _fills(wall):
 
 
 def annotations(storey_guid: str) -> str:
-    """The annotations on a level, in world metres: [{guid, kind, text, points}]."""
+    """The annotations on a level, in world metres (or in the plane's coordinates on a tilted sketch)."""
     storey = A._by_guid(storey_guid) if B._model is not None else None
     out = []
+    plane = _sketch_plane(storey) if storey is not None else None
     if storey is not None:
         s = A._scale()
         north = S.true_north()
@@ -408,14 +410,29 @@ def annotations(storey_guid: str) -> str:
             if data is None:
                 continue
             kind, text, local, size, pen = data
-            m = ifcopenshell.util.placement.get_local_placement(a.ObjectPlacement)
-            points = []
-            for x, y in local:
-                w = m @ np.array([x / s, y / s, 0.0, 1.0])
-                points.append([round(float(w[0] * s), 6), round(float(w[1] * s), 6)])
-            if kind in ("level", "spot") and extra_of(a).get("Auto") and points:
+            if plane is not None:
+                points = [[round(float(x), 6), round(float(y), 6)] for x, y in local]
+            else:
+                m = ifcopenshell.util.placement.get_local_placement(a.ObjectPlacement)
+                points = []
+                for x, y in local:
+                    w = m @ np.array([x / s, y / s, 0.0, 1.0])
+                    points.append([round(float(w[0] * s), 6), round(float(w[1] * s), 6)])
+            if kind in ("level", "spot", "coordinate") and extra_of(a).get("Auto") and points:
                 # D92: an automatic elevation follows the project's reference without a model edit.
-                text = S.elevation_text(S.elevation_at(storey, points[0]), storey)
+                text = (S.coordinate_text(points[0][0], points[0][1]) if kind == "coordinate"
+                        else S.elevation_text(S.elevation_at(storey, points[0]), storey))
+            boundary_guid = extra_of(a).get("AreaBoundary")
+            if boundary_guid and kind == "text":  # W12.2: an area tag follows its boundary
+                boundary = A._by_guid(boundary_guid)
+                if boundary is not None:
+                    from . import areas
+
+                    boundary_points = world_points(boundary)
+                    if len(boundary_points) >= 3:
+                        data = ifcopenshell.util.element.get_pset(boundary, areas.AREA_PSET) or {}
+                        text = (f"{str(data.get('Scheme') or 'rentable').title()} "
+                                f"{areas._area_of(boundary_points):.2f} m²")
             item = {"guid": a.GlobalId, "kind": kind, "text": text, "points": points, "size": size, "pen": pen}
             if kind == "detail":  # the drawing its marker calls out (drawings.create_detail)
                 item["drawing"] = extra_of(a).get("Drawing") or ""
@@ -429,7 +446,7 @@ def annotations(storey_guid: str) -> str:
                                                         extra_of(a, effective=True), DRAWING_SCALE / 1000.0, north)))
                 item["symbol"] = True
             out.append(item)
-    return B._dump({"annotations": out})
+    return B._dump({"annotations": out, **({"plane": plane} if plane is not None else {})})
 
 
 def set_annotation_text(guid: str, text: str) -> str:
@@ -442,11 +459,13 @@ def set_annotation_text(guid: str, text: str) -> str:
     if kind == "dimension" and not text:
         text = _measure(local)  # an emptied dimension text measures again
     extra = None
-    if kind in ("level", "spot"):  # D87: emptied, it measures (and keeps measuring) again
+    if kind in ("level", "spot", "coordinate"):  # D87: emptied, it measures (and keeps measuring) again
         extra = {"Auto": not text}
         if not text:
-            text = S.elevation_text(S.elevation_at(ifcopenshell.util.element.get_container(a), world_points(a)[0]),
-                                    ifcopenshell.util.element.get_container(a))
+            storey = ifcopenshell.util.element.get_container(a)
+            point = world_points(a)[0]
+            text = (S.coordinate_text(point[0], point[1]) if kind == "coordinate"
+                    else S.elevation_text(S.elevation_at(storey, point), storey))
     if not text and kind not in ("angle", "radius", "diameter", "cloud", "tag"):
         return A._fail("type the text")
     if kind == "tag":
@@ -596,11 +615,41 @@ def shape_in_action(storey, kind: str, points, extra: dict, pen=None, name: str 
     return annotation
 
 
+def _sketch_plane(storey):
+    """A sketch's plane, or None for a level or a horizontal sketch."""
+    data = ifcopenshell.util.element.get_psets(storey).get(SKETCH_PSET, {})
+    if not data.get("IsSketch"):
+        return None
+    try:
+        plane = json.loads(data.get("Plane") or "{}")
+    except ValueError:
+        return None
+    normal = plane.get("normal") or [0.0, 0.0, 1.0]
+    return plane if len(normal) == 3 and abs(float(normal[2])) < 0.99 else None
+
+
+def _plane_matrix(plane) -> np.ndarray:
+    matrix = np.eye(4)
+    matrix[:3, 0] = plane.get("x") or [1.0, 0.0, 0.0]
+    matrix[:3, 1] = plane.get("y") or [0.0, 1.0, 0.0]
+    matrix[:3, 2] = plane.get("normal") or [0.0, 0.0, 1.0]
+    matrix[:3, 3] = plane.get("origin") or [0.0, 0.0, 0.0]
+    return matrix
+
+
 def add_shape(storey, kind: str, points, extra: dict, pen=None, text: str = "", name: str = "") -> str:
     """A drafting shape (drafting.add_drafting has checked it) or a symbol (symbols.add_symbol) on a
-    level; world metres."""
-    origin = points[0]
-    local = [(x - origin[0], y - origin[1]) for x, y in points]
+    level; world metres. On a tilted/vertical sketch the points are plane coordinates and the annotation
+    is placed with the plane's matrix."""
+    plane = _sketch_plane(storey)
+    if plane is not None:
+        local = [(x, y) for x, y in points]
+        matrix = _plane_matrix(plane)
+    else:
+        origin = points[0]
+        local = [(x - origin[0], y - origin[1]) for x, y in points]
+        matrix = np.eye(4)
+        matrix[0][3], matrix[1][3], matrix[2][3] = origin[0], origin[1], A._elevation(storey)
     made = {}
 
     def action():
@@ -609,8 +658,6 @@ def add_shape(storey, kind: str, points, extra: dict, pen=None, text: str = "", 
                                                          name=(name or kind.capitalize())[:60])
         annotation.ObjectType = kind.upper()
         ifcopenshell.api.spatial.assign_container(f, products=[annotation], relating_structure=storey)
-        matrix = np.eye(4)
-        matrix[0][3], matrix[1][3], matrix[2][3] = origin[0], origin[1], A._elevation(storey)
         ifcopenshell.api.geometry.edit_object_placement(f, product=annotation, matrix=matrix, is_si=True)
         _set(annotation, kind, text, local, pen=pen if pen is not None else settings.current().get("current_pen"),
              extra=extra)

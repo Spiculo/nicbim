@@ -9,6 +9,7 @@ import math
 from ... import app_bridge as B
 from ... import authoring as A
 from ... import levels as L
+from ... import parcels
 from ... import rooms
 from .. import messages, units
 from ..catalogue import SELECTOR, AgentError, bridge, tool
@@ -96,24 +97,36 @@ def slab(session, level, points=None, from_walls=None, type="", offset=0):
 @tool("create.curtain_wall", {"required": ["level", "start", "end"], "properties": {
     "level": _LEVEL, "start": _POINT, "end": _POINT, "height": _LENGTH,
     "spacing": {**_LENGTH, "description": "Mullion spacing (default 1.5 m)."},
-    "panel_thickness": {**_LENGTH, "description": "Glass panel thickness (default 4 cm)."}}}, writes=True)
-def curtain_wall(session, level, start, end, height=None, spacing="1.5m", panel_thickness="4cm"):
+    "panel_thickness": {**_LENGTH, "description": "Glass panel thickness (default 4 cm)."},
+    "spacings": {"type": "array", "items": _LENGTH,
+                 "description": "Custom bay widths from the wall start; the last bay takes the remainder."},
+    "mullion_profile": {"type": "string", "enum": ["rectangle", "circle"],
+                        "description": "Mullion section (default rectangle)."}}},
+    writes=True)
+def curtain_wall(session, level, start, end, height=None, spacing="1.5m", panel_thickness="4cm",
+                 spacings=None, mullion_profile="rectangle"):
     """Create an IfcCurtainWall on a level, with its glazed panel and mullion spacing."""
     storey = level_guid(level)
     x1, y1 = point(session, start, "start")
     x2, y2 = point(session, end, "end")
     h = lengths(session, height)[0] if height is not None else _level_height(_level_info(level))
     r = bridge(A.create_curtain_wall, storey, x1, y1, x2, y2, h,
-               lengths(session, spacing)[0], lengths(session, panel_thickness)[0])
+               lengths(session, spacing)[0], lengths(session, panel_thickness)[0],
+               json.dumps([lengths(session, value)[0] for value in (spacings or [])]),
+               mullion_profile)
     return {"guids": [r["guid"]], "length_m": round(math.dist((x1, y1), (x2, y2)), 6), "height_m": round(h, 6)}
 
 
 @tool("create.update_curtain_wall", {"required": ["curtain_wall"], "properties": {
     "curtain_wall": {"type": "string", "description": "GlobalId of the curtain wall."},
     "height": _LENGTH, "spacing": {**_LENGTH, "description": "Mullion spacing."},
-    "panel_thickness": {**_LENGTH, "description": "Glass panel thickness."}}}, writes=True)
-def update_curtain_wall(session, curtain_wall, height=None, spacing=None, panel_thickness=None):
-    """Change a curtain wall's height, mullion spacing or panel thickness and rebuild its members."""
+    "panel_thickness": {**_LENGTH, "description": "Glass panel thickness."},
+    "spacings": {"type": "array", "items": _LENGTH,
+                 "description": "Custom bay widths; an empty list returns to uniform spacing."},
+    "mullion_profile": {"type": "string", "enum": ["rectangle", "circle"]}}}, writes=True)
+def update_curtain_wall(session, curtain_wall, height=None, spacing=None, panel_thickness=None,
+                        spacings=None, mullion_profile=""):
+    """Change a curtain wall's height, mullion spacing, panel thickness or bay widths and rebuild it."""
     changes = {}
     if height is not None:
         changes["height"] = lengths(session, height)[0]
@@ -121,11 +134,16 @@ def update_curtain_wall(session, curtain_wall, height=None, spacing=None, panel_
         changes["spacing"] = lengths(session, spacing)[0]
     if panel_thickness is not None:
         changes["panel_thickness"] = lengths(session, panel_thickness)[0]
+    if spacings is not None:
+        changes["spacings"] = [lengths(session, value)[0] for value in spacings]
+    if mullion_profile:
+        changes["mullion_profile"] = mullion_profile
     if not changes:
-        raise AgentError("bad_input", hint="give height, spacing or panel_thickness")
+        raise AgentError("bad_input", hint="give height, spacing, panel_thickness or spacings")
     r = bridge(A.update_curtain_wall, curtain_wall, json.dumps(changes))
     return {"guids": [r["guid"]], "height_m": round(r["height"], 6), "spacing_m": round(r["spacing"], 6),
-            "panel_thickness_m": round(r["panel_thickness"], 6), "parts": r["parts"]}
+            "panel_thickness_m": round(r["panel_thickness"], 6), "spacings_m": r.get("spacings") or [],
+            "mullion_profile": r.get("mullion_profile") or "rectangle", "parts": r["parts"]}
 
 
 @tool("create.curtain_panel", {"required": ["curtain_wall", "index"], "properties": {
@@ -244,7 +262,154 @@ def room(session, level, at, name=""):
     return {"guids": [r["guid"]]}
 
 
+@tool("rooms.color_scheme", {})
+def rooms_color_scheme(session):
+    """The room colour scheme: the field, the colour per value, and every room's value and colour."""
+    return bridge(rooms.color_scheme)
+
+
+@tool("rooms.set_color_scheme", {"properties": {
+    "field": {"type": "string", "enum": ["name", "number", "longname"]},
+    "entries": {"type": "object", "description": "Room value -> #rrggbb."},
+    "default": {"type": "string", "description": "Fallback colour #rrggbb, or empty for none."}}}, writes=True)
+def rooms_set_color_scheme(session, field=None, entries=None, default=None):
+    """Change the room colour scheme; plans fill each room with its colour. One undo step."""
+    changes = {}
+    if field is not None:
+        changes["field"] = field
+    if entries is not None:
+        changes["entries"] = entries
+    if default is not None:
+        changes["default"] = default
+    return bridge(rooms.set_color_scheme, json.dumps(changes))
+
+
 @tool("areas.plan", {"required": ["level"], "properties": {"level": _LEVEL}})
 def area_plan(session, level):
     """Gross and rentable areas of a level (m2), with each room's area."""
     return bridge(B.area_plan, level_guid(level))
+
+
+@tool("areas.create_boundary", {"required": ["level", "points"], "properties": {
+    "level": _LEVEL, "points": {"type": "array", "items": _POINT,
+                               "description": "Outline, at least 3 points."},
+    "scheme": {"type": "string", "enum": ["gross", "rentable"]},
+    "name": {"type": "string"}}}, writes=True)
+def area_boundary(session, level, points, scheme="rentable", name=""):
+    """Create a closed area boundary on a level. One undo step."""
+    path = [list(point(session, p, "points")) for p in points]
+    r = bridge(areas.create_area_boundary, level_guid(level), json.dumps(path), scheme, name)
+    return {"guids": [r["guid"]] if r.get("guid") else [], "area": r.get("area")}
+
+
+@tool("areas.mark_boundary", {"required": ["element"], "properties": {
+    "element": {"type": "string", "description": "GlobalId of a closed polyline or fill."},
+    "scheme": {"type": "string", "enum": ["gross", "rentable"]},
+    "name": {"type": "string"}}}, writes=True)
+def area_mark_boundary(session, element, scheme="rentable", name=""):
+    """Mark an existing closed polyline or fill as an area boundary. One undo step."""
+    r = bridge(areas.mark_area_boundary, element, scheme, name)
+    return {"guids": [r["guid"]] if r.get("guid") else [], "area": r.get("area")}
+
+
+@tool("areas.boundaries", {"required": ["level"], "properties": {"level": _LEVEL}})
+def area_boundaries(session, level):
+    """Every area boundary on a level with its scheme, name and area."""
+    return bridge(areas.area_boundaries, level_guid(level))
+
+
+@tool("areas.delete_boundary", {"required": ["boundary"], "properties": {
+    "boundary": {"type": "string", "description": "Boundary GlobalId."}}}, writes=True)
+def area_boundary_delete(session, boundary):
+    """Remove an area boundary. One undo step."""
+    return bridge(areas.delete_area_boundary, boundary)
+
+
+@tool("areas.colors", {})
+def area_colors(session):
+    """The area colour scheme: value field, colours and every boundary's value and colour."""
+    return bridge(areas.area_color_scheme)
+
+
+@tool("areas.set_colors", {"properties": {
+    "by": {"type": "string", "enum": ["scheme", "name"]},
+    "entries": {"type": "object", "additionalProperties": {"type": "string"},
+                "description": "Area scheme or name to #rrggbb."},
+    "default": {"type": "string"}, "legend": {"type": "boolean"},
+    "legend_title": {"type": "string"}}}, writes=True)
+def area_set_colors(session, by="", entries=None, default="", legend=None, legend_title=""):
+    """Change the area colour scheme. One undo step."""
+    changes = {}
+    if by:
+        changes["by"] = by
+    if entries is not None:
+        changes["entries"] = entries
+    if default:
+        changes["default"] = default
+    if legend is not None:
+        changes["legend"] = legend
+    if legend_title:
+        changes["legend_title"] = legend_title
+    return bridge(areas.set_area_color_scheme, json.dumps(changes))
+
+
+@tool("areas.tag", {"required": ["level", "at"], "properties": {
+    "level": _LEVEL, "at": _POINT}}, writes=True)
+def area_tag(session, level, at):
+    """Tag the area boundary that contains a point; the tag follows the boundary. One undo step."""
+    x, y = point(session, at, "at")
+    r = bridge(areas.create_area_tag, level_guid(level), x, y)
+    return {"guids": [r["guid"]] if r.get("guid") else [], "text": r.get("text")}
+
+
+# ---------------------------------------------------------------- property lines (W7.1)
+
+@tool("parcel.create", {"required": ["points"], "properties": {
+    "points": {"type": "array", "minItems": 3,
+               "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+               "description": "Closed parcel outline [x, y, z] in metres."},
+    "name": {"type": "string"}}}, writes=True)
+def parcel_create(session, points, name="Parcel"):
+    """A closed property line on the site. One undo step."""
+    return bridge(parcels.create_parcel, json.dumps(points), name)
+
+
+@tool("parcel.list", {})
+def parcel_list(session):
+    """Every parcel with its area, perimeter and segment bearings."""
+    return bridge(parcels.parcels)
+
+
+@tool("parcel.delete", {"required": ["parcel"], "properties": {
+    "parcel": {"type": "string", "description": "Parcel GlobalId."}}}, writes=True)
+def parcel_delete(session, parcel):
+    """Remove a parcel. One undo step."""
+    return bridge(parcels.delete_parcel, parcel)
+
+
+@tool("parcel.set_site_boundary", {"required": ["parcel"], "properties": {
+    "parcel": {"type": "string", "description": "Parcel GlobalId."}}}, writes=True)
+def parcel_set_site_boundary(session, parcel):
+    """Use a parcel's outline as the IfcSite footprint boundary. One undo step."""
+    return bridge(parcels.set_site_boundary, parcel)
+
+
+@tool("parcel.site_boundary", {})
+def parcel_site_boundary(session):
+    """The IfcSite footprint boundary with points, area and perimeter."""
+    return bridge(parcels.site_boundary)
+
+
+@tool("parcel.clear_site_boundary", {}, writes=True)
+def parcel_clear_site_boundary(session):
+    """Remove the IfcSite footprint boundary. One undo step."""
+    return bridge(parcels.clear_site_boundary)
+
+
+@tool("parcel.tag", {"required": ["parcel", "at"], "properties": {
+    "parcel": {"type": "string", "description": "Parcel GlobalId."},
+    "at": _POINT}}, writes=True)
+def parcel_tag(session, parcel, at):
+    """Tag a parcel with its name and area. One undo step."""
+    x, y = point(session, at, "at")
+    return bridge(parcels.create_parcel_tag, parcel, x, y)

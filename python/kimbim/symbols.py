@@ -19,12 +19,15 @@ from __future__ import annotations
 import json
 import math
 
-KINDS = ("tag", "north", "scalebar", "cloud", "angle", "radius", "diameter", "level", "spot", "arc_length")
+KINDS = ("tag", "north", "scalebar", "cloud", "angle", "radius", "diameter", "level", "spot", "arc_length",
+         "coordinate")
 # Kind -> (fewest points, most points). A tag: where its text sits, then the element's anchor. An
 # angle: the vertex, a point on each ray, a point the arc passes through. A radius or diameter: the
 # centre, a point on the circle, where the text sits. A spot elevation: the point, where the text sits.
+# A spot coordinate: the point to measure, where the text sits.
 POINTS = {"tag": (2, 2), "north": (1, 1), "scalebar": (1, 1), "cloud": (3, None), "angle": (4, 4),
-          "radius": (3, 3), "diameter": (3, 3), "level": (1, 1), "spot": (2, 2), "arc_length": (4, 4)}
+          "radius": (3, 3), "diameter": (3, 3), "level": (1, 1), "spot": (2, 2), "arc_length": (4, 4),
+          "coordinate": (2, 2)}
 # Pset keys beside Kind/Text/Points/Size/Pen: a tag's style, its template and shape (empty: the
 # style's), whether it has a leader, its element (a copy of the IfcRelAssignsToProduct, for copies),
 # where its element's anchor and its text were when last updated (world metres, JSON); Auto: a level
@@ -33,7 +36,8 @@ EXTRA = ("Style", "Template", "Shape", "Leader", "Element", "Anchor", "At", "Aut
 SHAPES = ("none", "circle", "box", "hexagon")
 NAMES = {"tag": "Tag", "north": "North arrow", "scalebar": "Scale bar", "cloud": "Revision cloud",
          "angle": "Angle dimension", "radius": "Radius dimension", "diameter": "Diameter dimension",
-         "level": "Level dimension", "spot": "Spot elevation", "arc_length": "Arc length dimension"}
+         "level": "Level dimension", "spot": "Spot elevation", "arc_length": "Arc length dimension",
+         "coordinate": "Spot coordinate"}
 NORTH_RADIUS = 6.0  # mm on paper
 CLOUD_ARC = 6.0  # mm on paper: the length of each arc of a revision cloud
 SCALEBAR_LENGTH = 50.0  # mm on paper, about
@@ -283,6 +287,17 @@ def arc_length_text(points) -> str:
     return settings.format_length(length, unit=False, decimals=decimals)
 
 
+def coordinate_text(x: float, y: float) -> str:
+    """A spot coordinate: north/south on the first line, east/west on the second, in the project's
+    length unit."""
+    from . import settings
+
+    def axis(value, positive, negative):
+        return (positive if value >= 0 else negative) + " " + settings.format_length(abs(value), unit=False)
+
+    return axis(y, "N", "S") + "\n" + axis(x, "E", "W")
+
+
 def elevation_text(z: float, storey=None) -> str:
     """An elevation for a level or spot dimension. D92: the project's reference is project zero
     (default), the level itself (when `storey` is given) or sea level (project zero's `sea_level`)."""
@@ -399,6 +414,21 @@ def geometry(kind, pts, text, size, data, metres_per_mm, north=(0.0, 1.0)) -> di
         anchor = "start" if at[0] >= p[0] - 1e-9 else "end"
         out["curves"].append([at, [at[0] + (width if anchor == "start" else -width), at[1]]])
         out["labels"].append(_label(text, (at[0], at[1] + 0.7 * h), size, anchor))
+    elif kind == "coordinate" and len(pts) >= 2:
+        p, at = pts[:2]
+        w = 1.2 * metres_per_mm
+        tri = [list(p), [p[0] - w, p[1] + 2 * w], [p[0] + w, p[1] + 2 * w]]
+        out["curves"].append(tri + [tri[0]])
+        out["solids"].append(tri)
+        top = [p[0], p[1] + 2 * w]
+        if math.dist(top, at) > 1e-6:
+            out["curves"].append([top, at])
+        lines = (text or "").split("\n") or [""]
+        width = 0.6 * h * max(len(line) for line in lines)
+        anchor = "start" if at[0] >= p[0] - 1e-9 else "end"
+        out["curves"].append([at, [at[0] + (width if anchor == "start" else -width), at[1]]])
+        for i, line in enumerate(lines):
+            out["labels"].append(_label(line, (at[0], at[1] + 0.7 * h - i * 1.5 * h), size, anchor))
     return out
 
 
@@ -517,8 +547,8 @@ def true_north_angle(f=None) -> float:
     return round(math.degrees(math.atan2(-x, y)), 6)
 
 
-def _slab_top(storey, p):
-    """The elevation (metres) of the top of the highest slab on the level under p, or None."""
+def _slab_under(storey, p):
+    """(the highest slab on the level under p, its top elevation in metres), or (None, None)."""
     import ifcopenshell.util.element
     import ifcopenshell.util.placement
     import ifcopenshell.util.representation
@@ -552,8 +582,14 @@ def _slab_top(storey, p):
                 d = item.ExtrudedDirection.DirectionRatios
                 top = (m @ np.array([d[0] * item.Depth, d[1] * item.Depth, d[2] * item.Depth, 1.0]))[2] * s
                 z = max(float(world[0][2]), float(top))
-                best = z if best is None else max(best, z)
-    return best
+                if best is None or z > best[0]:
+                    best = (z, e)
+    return (best[1], best[0]) if best is not None else (None, None)
+
+
+def _slab_top(storey, p):
+    """The elevation (metres) of the top of the highest slab on the level under p, or None."""
+    return _slab_under(storey, p)[1]
 
 
 def elevation_at(storey, p) -> float:
@@ -618,10 +654,11 @@ def add_symbol(storey_guid: str, kind: str, points_json: str, options_json: str 
             return A._fail("bad scale")
         if extra["Scale"] <= 0:
             return A._fail("bad scale")
-    if kind in ("level", "spot"):
+    if kind in ("level", "spot", "coordinate"):
         extra["Auto"] = not text
         if not text:
-            text = elevation_text(elevation_at(storey, points[0]), storey)
+            text = (coordinate_text(points[0][0], points[0][1]) if kind == "coordinate"
+                    else elevation_text(elevation_at(storey, points[0]), storey))
     pen = o.get("pen")
     return N.add_shape(storey, kind, points, extra, pen=pen if isinstance(pen, int) else None, text=text,
                        name=NAMES[kind])

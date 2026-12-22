@@ -10,6 +10,8 @@ from ... import drainage as D
 from ... import electrical as El
 from ... import engsettings as E
 from ... import finishes as F
+from ... import fire as Fi
+from ... import mepspaces as MS
 from ... import hvac as H
 from ... import mep as M
 from ... import plumbing as P
@@ -38,6 +40,29 @@ def mep_systems(session):
 def mep_catalogue(session):
     """List the terminal and equipment kinds (with ports and design values) and the system kinds."""
     return bridge(M.mep_catalogue)
+
+
+@tool("mep.families", {})
+def mep_families(session):
+    """The project's authorable MEP families."""
+    return bridge(M.mep_families)
+
+
+@tool("mep.family_save", {"required": ["kind", "family"], "properties": {
+    "kind": {"type": "string",
+             "description": "Lower-case family kind, e.g. linear_diffuser."},
+    "family": {"type": "object", "additionalProperties": {},
+               "description": "label, cls, predefined, role, z, size, ports, design."}}}, writes=True)
+def mep_family_save(session, kind, family):
+    """Save an authorable terminal, equipment, fitting or accessory family. One undo step."""
+    return bridge(M.save_mep_family, kind, _json(family))
+
+
+@tool("mep.family_delete", {"required": ["kind"], "properties": {
+    "kind": {"type": "string"}}}, writes=True)
+def mep_family_delete(session, kind):
+    """Remove an authorable MEP family. One undo step."""
+    return bridge(M.delete_mep_family, kind)
 
 
 @tool("mep.create_system", {"required": ["name", "kind"], "properties": {
@@ -107,6 +132,29 @@ def mep_network(session, system):
 def mep_set_design(session, element, values):
     """Set an MEP element's design values."""
     return bridge(M.set_design_values, element, _json(values))
+
+
+@tool("mep.fitting_tables", {})
+def mep_fitting_tables(session):
+    """The project-editable fitting-loss values for each discipline."""
+    return bridge(M.fitting_tables)
+
+
+@tool("mep.fitting_table_set", {"required": ["discipline", "table"], "properties": {
+    "discipline": {"type": "string", "enum": ["hvac", "plumbing"]},
+    "table": {"type": "object", "additionalProperties": {},
+              "description": "hvac: elbow, tee_straight, tee_branch; plumbing: fittings_allowance."}}},
+      writes=True)
+def mep_fitting_table_set(session, discipline, table):
+    """Change the project-editable fitting values. One undo step."""
+    return bridge(M.set_fitting_table, discipline, _json(table))
+
+
+@tool("mep.fitting_value", {"required": ["element"], "properties": {
+    "element": {"type": "string", "description": "Duct or pipe fitting GlobalId."}}})
+def mep_fitting_value(session, element):
+    """The effective fitting loss: an element override, else the project table."""
+    return bridge(M.fitting_loss, element)
 
 
 @tool("hvac.size", {"required": ["system"], "properties": {"system": _SYSTEM}})
@@ -201,3 +249,103 @@ def engineering_settings(session, discipline):
 def engineering_set_settings(session, discipline, changes):
     """Change some of a discipline's engineering settings (codes, limits, tables)."""
     return bridge(E.set_engineering_settings, discipline, _json(changes))
+
+
+@tool("mep.insulation", {"required": ["elements", "thickness"], "properties": {
+    "elements": {"type": "array", "items": {"type": "string"}},
+    "thickness": {"type": "number", "description": "Insulation thickness in metres; 0 clears it."},
+    "material": {"type": "string"}}}, writes=True)
+def mep_insulation(session, elements, thickness, material=""):
+    """Insulation on ducts, pipes and cable trays. One undo step."""
+    return bridge(M.set_insulation, json.dumps(elements), thickness, material)
+
+
+@tool("mep.fitting_loss", {"required": ["fitting", "k"], "properties": {
+    "fitting": {"type": "string", "description": "Elbow or tee GlobalId."},
+    "k": {"type": "number", "description": "K factor (0-100)."}}}, writes=True)
+def mep_fitting_loss(session, fitting, k):
+    """Override a fitting's K factor. One undo step."""
+    return bridge(M.set_fitting_loss, fitting, k)
+
+
+@tool("mep.browser", {"required": ["system"], "properties": {
+    "system": {"type": "string", "description": "System name or GlobalId."}}})
+def mep_browser(session, system):
+    """A system's elements with design values and connections."""
+    return bridge(M.system_browser, system)
+
+
+@tool("fire.sprinkler", {"required": ["level", "at"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "z": {"type": "number", "description": "Height above the level in metres (default 2.7)."}}}, writes=True)
+def fire_sprinkler(session, level, at, z=2.7):
+    """A sprinkler head on a level. One undo step."""
+    return bridge(Fi.place_sprinkler, level_guid(level), at[0], at[1], z)
+
+
+@tool("fire.demand", {"properties": {"system": {"type": "string", "description": "Optional system name."}}})
+def fire_demand(session, system=""):
+    """Heads, design area, flow and pressure for the sprinkler system."""
+    return bridge(Fi.sprinkler_demand, system)
+
+
+@tool("mep.space", {"required": ["level", "at"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "name": {"type": "string"}}}, writes=True)
+def mep_space(session, level, at, name="MEP space"):
+    """An MEP analysis space separate from rooms. One undo step."""
+    return bridge(MS.create_mep_space, level_guid(level), at[0], at[1], name)
+
+
+@tool("mep.spaces", {"properties": {"level": {"type": "string"}}})
+def mep_spaces(session, level=""):
+    """Every MEP space, or the spaces on one level."""
+    return bridge(MS.mep_spaces, level_guid(level) if level else "")
+
+
+@tool("mep.zone", {"required": ["name"], "properties": {
+    "name": {"type": "string"},
+    "spaces": {"type": "array", "items": {"type": "string"}, "description": "Space GlobalIds."}}}, writes=True)
+def mep_zone(session, name, spaces=None):
+    """Create an IfcZone grouping spaces. One undo step."""
+    return bridge(MS.create_zone, name, json.dumps(spaces or []))
+
+
+@tool("mep.zones", {})
+def mep_zones(session):
+    """Every zone with its members."""
+    return bridge(MS.zones)
+
+
+@tool("mep.zone_equipment", {"required": ["zone", "elements"], "properties": {
+    "zone": {"type": "string", "description": "Zone GlobalId."},
+    "elements": {"type": "array", "items": {"type": "string"}}}}, writes=True)
+def mep_zone_equipment(session, zone, elements):
+    """Add equipment or spaces to a zone. One undo step."""
+    return bridge(MS.assign_zone_equipment, zone, json.dumps(elements))
+
+
+@tool("mep.flex_run", {"required": ["level", "kind", "points"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "kind": {"type": "string", "enum": ["duct", "pipe"]},
+    "points": {"type": "array", "minItems": 2, "items": {"type": "array", "items": {"type": "number"},
+                                                         "minItems": 3, "maxItems": 3},
+               "description": "[[x, y, z above the level], ...]"},
+    "diameter": {"type": "number", "description": "Diameter in metres (default 0.2)."},
+    "system": {"type": "string", "description": "System name or GlobalId."},
+    "system_kind": {"type": "string", "description": "System kind when the system is new."}}}, writes=True)
+def mep_flex_run(session, level, kind, points, diameter=0.2, system="", system_kind=""):
+    """A flexible duct or pipe through 3D points. One undo step."""
+    return bridge(ME.create_flex_run3d, level_guid(level), kind, json.dumps(points), diameter,
+                  system, system_kind)
+
+
+@tool("fire.connect", {"required": ["heads"], "properties": {
+    "heads": {"type": "array", "items": {"type": "string"}, "description": "Sprinkler head GlobalIds."},
+    "diameter": {"type": "number", "description": "Pipe diameter in metres (default 0.05)."},
+    "name": {"type": "string", "description": "Fire system name (default Sprinklers)."}}}, writes=True)
+def fire_connect(session, heads, diameter=0.05, name="Sprinklers"):
+    """Connect sprinkler heads with pipe rows, a fire system and a zone. One undo step."""
+    return bridge(Fi.connect_sprinklers, json.dumps(heads), diameter, name)

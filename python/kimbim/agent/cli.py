@@ -291,7 +291,19 @@ def _dry(envelope: dict) -> bool:
 def _sum_dimensions(envelope, args):
     n = envelope["result"]["changed"]
     what = ", ".join(f"{k} {args[k]}" for k in ("width", "height", "sill", "length") if k in args)
-    return _t("sum_dims_would" if _dry(envelope) else "sum_dims", n=n, kind=_kind_of(envelope, n), what=what)
+    selector = args.get("elements")
+    if isinstance(selector, str):
+        try:
+            selector = json.loads(selector)
+        except ValueError:
+            selector = None
+    kind = selector.get("kind") if isinstance(selector, dict) else None
+    if isinstance(kind, str) and kind.strip():  # the edit names a kind: hosts that changed too do not rename it
+        word = kind.strip().lower()
+        kind = word if word.endswith("s") else word + "s"
+    else:
+        kind = _kind_of(envelope, n)
+    return _t("sum_dims_would" if _dry(envelope) else "sum_dims", n=n, kind=kind, what=what)
 
 
 def _sum_count(code: str, key: str = "elements"):

@@ -7,6 +7,8 @@
 #include <QJsonObject>
 
 #include <algorithm>
+#include <array>
+#include <cstddef>
 #include <cstring>
 
 #include "PythonEngine.h"
@@ -108,6 +110,103 @@ std::optional<MeshChunk> MeshChunk::parse(const QByteArray& metaJson, const QByt
                 fail(error, QStringLiteral("mesh chunk: face colour %1 out of range (%2 colours)").arg(k).arg(c.palette.size()));
                 return std::nullopt;
             }
+        }
+    }
+    // W14.3: repeated local geometry arrives once per group plus per-instance world transforms. Expand
+    // the instances into the world-space arrays here, so ElementBatch, ElementOwner, picking, hiding
+    // and the section helpers keep their per-element ranges and need no special case.
+    const QJsonArray instanceRows = meta.value("instances").toArray();
+    if (!instanceRows.isEmpty()) {
+        struct InstanceSpec {
+            int group = -1;
+            QString guid;
+            std::array<double, 16> matrix{};
+        };
+        std::vector<InstanceSpec> instances;
+        for (const auto& row : instanceRows) {
+            if (!row.isObject()) {
+                fail(error, QStringLiteral("mesh chunk: an instance is not an object"));
+                return std::nullopt;
+            }
+            const QJsonObject o = row.toObject();
+            const int group = o.value("group").toInt(-1);
+            if (group < 0 || group >= int(c.guids.size())) {
+                fail(error, QStringLiteral("mesh chunk: instance group %1 out of range").arg(group));
+                return std::nullopt;
+            }
+            const QJsonArray m = o.value("matrix").toArray();
+            if (m.size() != 16) {
+                fail(error, QStringLiteral("mesh chunk: an instance matrix needs 16 numbers"));
+                return std::nullopt;
+            }
+            const QString guid = o.value("guid").toString();
+            if (guid.isEmpty()) {
+                fail(error, QStringLiteral("mesh chunk: an instance needs a guid"));
+                return std::nullopt;
+            }
+            InstanceSpec spec;
+            spec.group = group;
+            spec.guid = guid;
+            for (int k = 0; k < 16; ++k) {
+                if (!m.at(k).isDouble()) {
+                    fail(error, QStringLiteral("mesh chunk: an instance matrix needs 16 numbers"));
+                    return std::nullopt;
+                }
+                spec.matrix[size_t(k)] = m.at(k).toDouble();
+            }
+            instances.push_back(spec);
+        }
+        for (const auto& inst : instances) {
+            const size_t g = size_t(inst.group);
+            const uint32_t v0 = c.voff[g], v1 = c.voff[g + 1];
+            const uint32_t t0 = c.toff[g], t1 = c.toff[g + 1];
+            const uint32_t baseVertex = uint32_t(c.verts.size() / 3);
+            const uint32_t baseTriangle = uint32_t(c.tris.size() / 3);
+            std::vector<uint32_t> groupTris(c.tris.begin() + std::ptrdiff_t(3 * t0),
+                c.tris.begin() + std::ptrdiff_t(3 * t1));
+            const double* m = inst.matrix.data();
+            for (uint32_t v = v0; v < v1; ++v) {
+                const double x = c.verts[3 * size_t(v) + 0];
+                const double y = c.verts[3 * size_t(v) + 1];
+                const double z = c.verts[3 * size_t(v) + 2];
+                c.verts.push_back(float(m[0] * x + m[1] * y + m[2] * z + m[3]));
+                c.verts.push_back(float(m[4] * x + m[5] * y + m[6] * z + m[7]));
+                c.verts.push_back(float(m[8] * x + m[9] * y + m[10] * z + m[11]));
+            }
+            for (uint32_t idx : groupTris) {
+                if (idx < v0 || idx >= v1) {
+                    fail(error, QStringLiteral("mesh chunk: an instance triangle is outside its group"));
+                    return std::nullopt;
+                }
+                c.tris.push_back(baseVertex + (idx - v0));
+            }
+            if (!c.faceColors.empty()) {
+                c.faceColors.insert(c.faceColors.end(),
+                    c.faceColors.begin() + std::ptrdiff_t(t0),
+                    c.faceColors.begin() + std::ptrdiff_t(t1));
+            }
+            const QString type = c.types.at(int(g));
+            c.guids << inst.guid;
+            c.types << type;
+            c.voff.push_back(baseVertex + (v1 - v0));
+            c.toff.push_back(baseTriangle + (t1 - t0));
+        }
+        if (c.voff.size() != size_t(c.elementCount()) + 1
+            || c.toff.size() != size_t(c.elementCount()) + 1
+            || c.voff.back() != uint32_t(c.vertexCount())
+            || c.toff.back() != uint32_t(c.triangleCount())) {
+            fail(error, QStringLiteral("mesh chunk: instance expansion broke the element ranges"));
+            return std::nullopt;
+        }
+        for (uint32_t idx : c.tris) {
+            if (idx >= uint32_t(c.vertexCount())) {
+                fail(error, QStringLiteral("mesh chunk: instance triangle index out of range"));
+                return std::nullopt;
+            }
+        }
+        if (!c.faceColors.empty() && c.faceColors.size() != size_t(c.triangleCount())) {
+            fail(error, QStringLiteral("mesh chunk: instance face colours do not match the triangles"));
+            return std::nullopt;
         }
     }
     return c;

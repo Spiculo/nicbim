@@ -44,8 +44,8 @@ def table(sid, merge=False):
 
 def test_builtin_schemes(house):
     ids = [s["id"] for s in call("schedule_schemes")["schemes"]]
-    assert ids == ["doors", "windows", "walls", "slabs", "columns", "beams", "materials", "rooms", "ducts", "pipes",
-                   "fixtures", "electrical", "structure"]
+    assert ids == ["doors", "windows", "walls", "slabs", "columns", "beams", "materials", "rooms", "parts",
+                   "ducts", "pipes", "fixtures", "electrical", "structure"]
 
 
 def test_wall_face_lengths(house):
@@ -504,3 +504,14 @@ def test_no_model():
     b._model = None
     d = call("schedule", "doors", "false")
     assert d["ok"] and d["rows"] == [] and S.compute("nope")["ok"] is False
+
+
+def test_schedule_preview_returns_columns_and_rows(house):
+    scheme = {"name": "Preview", "classes": ["IfcWall"],
+              "fields": [{"source": "attribute", "name": "Name"},
+                         {"source": "quantity", "name": "length"}]}
+    r = call("preview_schedule", json.dumps(scheme))
+    assert r["ok"], r
+    assert [c["label"] for c in r["columns"]] == ["Name", "Length"]
+    assert r["count"] == len(r["rows"]) > 0
+    assert not call("preview_schedule", "{bad")["ok"]

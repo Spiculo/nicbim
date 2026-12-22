@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 
+from ... import adaptive as AD
 from ... import app_bridge as B
 from ... import library as Lib
 from ... import objedit as OE
@@ -12,6 +13,9 @@ from ... import objversions as OV
 from .. import messages, units
 from ..catalogue import SELECTOR, AgentError, bridge, tool
 from .common import lengths, level_guid, point
+
+_LENGTH = {"type": ["number", "string"], "description": "Project units or a string with units (\"1m\")."}
+_POINT3 = {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}
 
 
 def _definition(key: str):
@@ -48,6 +52,132 @@ def versions(session, object):
     """List the saved versions of a library object (the project's and the office's) and its default values."""
     _definition(object)
     return bridge(OV.object_versions, object)
+
+
+@tool("objects.on_wall", {"required": ["object", "level", "at"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_wall(session, object, level, at, parameters=None):
+    """Place an object with its back against the nearest wall face. One undo step."""
+    x, y = point(session, at, "at")
+    return bridge(Lib.place_object_on_wall, level_guid(level), object,
+                  json.dumps(parameters or {}), x, y)
+
+
+@tool("objects.on_slab", {"required": ["object", "level", "at"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "angle": {"type": "number", "description": "Rotation in radians."},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_slab(session, object, level, at, angle=0.0, parameters=None):
+    """Place an object on the highest slab under a point, linked to the slab. One undo step."""
+    x, y = point(session, at, "at")
+    return bridge(Lib.place_object_on_slab, level_guid(level), object,
+                  json.dumps(parameters or {}), x, y, angle)
+
+
+@tool("objects.on_face", {"required": ["object", "host", "point", "normal"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "host": {"type": "string", "description": "Host element GlobalId."},
+    "point": _POINT3, "normal": _POINT3,
+    "columns": {"type": "integer", "minimum": 1, "maximum": 50},
+    "rows": {"type": "integer", "minimum": 1, "maximum": 50},
+    "angle": {"type": "number", "description": "Rotation in radians."},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_face(session, object, host, point, normal, columns=3, rows=3, angle=0.0,
+                    parameters=None):
+    """Repeat an object on a grid over a horizontal face. One undo step."""
+    return bridge(AD.place_on_face, host, object, point[0], point[1], point[2],
+                  normal[0], normal[1], normal[2], columns, rows, angle,
+                  json.dumps(parameters or {}))
+
+
+@tool("objects.on_surface", {"required": ["object", "host"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "host": {"type": "string", "description": "Host element GlobalId."},
+    "columns": {"type": "integer", "minimum": 1, "maximum": 50},
+    "rows": {"type": "integer", "minimum": 1, "maximum": 50},
+    "angle": {"type": "number", "description": "Rotation in radians."},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_surface(session, object, host, columns=3, rows=3, angle=0.0, parameters=None):
+    """Repeat an object on a grid over an upward, possibly non-planar, surface. One undo step."""
+    return bridge(AD.place_on_surface, host, object, columns, rows, angle,
+                  json.dumps(parameters or {}))
+
+
+@tool("objects.on_roof", {"required": ["object", "level", "at"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "angle": {"type": "number", "description": "Rotation in radians."},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_roof(session, object, level, at, angle=0.0, parameters=None):
+    """Place an object on the roof under a point, linked to the roof. One undo step."""
+    x, y = point(session, at, "at")
+    return bridge(Lib.place_object_on_roof, level_guid(level), object,
+                  json.dumps(parameters or {}), x, y, angle)
+
+
+@tool("objects.on_picked_face", {"required": ["object", "host", "point", "normal"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "host": {"type": "string", "description": "Host element GlobalId."},
+    "point": _POINT3, "normal": _POINT3,
+    "angle": {"type": "number", "description": "Rotation on a horizontal face, in radians."},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_picked_face(session, object, host, point, normal, angle=0.0, parameters=None):
+    """Place an object on a picked horizontal face top or against a vertical face. One undo step."""
+    return bridge(Lib.place_object_on_face, host, object, json.dumps(parameters or {}),
+                  point[0], point[1], point[2], normal[0], normal[1], normal[2], angle)
+
+
+@tool("objects.on_points", {"required": ["object", "level", "points"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "points": {"type": "array", "minItems": 1,
+               "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+               "description": "[x, y] points in metres."},
+    "angle": {"type": "number", "description": "Rotation in radians."},
+    "parameters": {"type": "object", "additionalProperties": {},
+                   "description": "Object parameter overrides."}}}, writes=True)
+def objects_on_points(session, object, level, points, angle=0.0, parameters=None):
+    """One occurrence of a library object at each point. One undo step."""
+    return bridge(AD.place_on_points, level_guid(level), object, json.dumps(points),
+                  angle, json.dumps(parameters or {}))
+
+
+@tool("objects.on_curve", {"required": ["object", "level", "start", "end"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "start": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "end": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "spacing": _LENGTH,
+    "angle": {"type": "number", "description": "Rotation in radians."},
+    "parameters": {"type": "object", "additionalProperties": {}}}}, writes=True)
+def objects_on_curve(session, object, level, start, end, spacing="1m", angle=0.0, parameters=None):
+    """One occurrence every spacing metres from start to end, with both ends. One undo step."""
+    x1, y1 = lengths(session, *start)
+    x2, y2 = lengths(session, *end)
+    return bridge(AD.place_on_curve, level_guid(level), object, x1, y1, x2, y2,
+                  lengths(session, spacing)[0], angle, json.dumps(parameters or {}))
+
+
+@tool("objects.load_catalog", {"required": ["object", "path"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "path": {"type": "string", "description": "CSV type catalog: one row per type."}}}, writes=True)
+def load_catalog(session, object, path):
+    """Create library types from a CSV type catalog. One undo step."""
+    return bridge(Lib.load_type_catalog, object, path)
+
+
+@tool("objects.save_catalog", {"required": ["object", "path"], "properties": {
+    "object": {"type": "string", "description": "Library object id."},
+    "path": {"type": "string", "description": "CSV file to write."}}})
+def save_catalog(session, object, path):
+    """Write the object's current type sizes and defaults as a CSV type catalog."""
+    return bridge(Lib.save_type_catalog, object, path)
 
 
 @tool("objects.place", {"required": ["object", "level", "at"], "properties": {

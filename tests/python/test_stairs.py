@@ -492,3 +492,54 @@ def test_stairs_ramps_and_railings_in_an_ifc2x3_model():
         assert errors() == []
     finally:
         testing._reset_owner()
+
+
+def test_railing_profile_guardrail_and_terminator():
+    """W8.6: circular rails, a mid guardrail and larger end posts."""
+    assert call("new_project", "Railing")["ok"]
+    level = call("storeys")["storeys"][0]["guid"]
+    r = call("create_railing", level, json.dumps([[0, 0], [4, 0]]), "1.1",
+             json.dumps({"profile": "circle", "guardrail": True, "terminator": True}))
+    assert r["ok"], r
+    assert r["profile"] == "circle" and r["guardrail"] is True and r["terminator"] is True
+    railing = b._model.by_guid(r["guid"])
+    data = ifcopenshell.util.element.get_pset(railing, "KIMBIM_Railing")
+    assert data["Profile"] == "circle" and data["Guardrail"] is True and data["Terminator"] is True
+    items = [item for rep in (railing.Representation.Representations if railing.Representation else ())
+             for item in (rep.Items or ())]
+    assert any(item.is_a("IfcExtrudedAreaSolid") and item.SweptArea.is_a("IfcCircleProfileDef")
+               for item in items)
+    assert not call("create_railing", level, json.dumps([[0, 0], [4, 0]]), "1.1",
+                    json.dumps({"profile": "hexagon"}))["ok"]
+
+
+def test_stair_stringer_supports_are_components():
+    """W8.5: optional stringers under each flight, rebuilt and removed with the stair."""
+    assert call("new_project", "Stairs")["ok"]
+    level = call("storeys")["storeys"][0]["guid"]
+    r = call("create_stair", level, 0, 0, 0, 1.2, 3.0, json.dumps({"supports": True}))
+    assert r["ok"], r
+    stair = b._model.by_guid(r["guid"])
+    supports = [p for p in b._model.by_type("IfcMember") if (p.Name or "").startswith("Stringer")]
+    assert len(supports) == 2
+    assert all(any(rel.RelatingObject == stair for rel in (p.Decomposes or ())) for p in supports)
+    assert call("set_stair_params", r["guid"], json.dumps({"Supports": False}))["ok"]
+    assert not [p for p in b._model.by_type("IfcMember") if (p.Name or "").startswith("Stringer")]
+    assert call("set_stair_params", r["guid"], json.dumps({"Supports": True}))["ok"]
+    assert len([p for p in b._model.by_type("IfcMember") if (p.Name or "").startswith("Stringer")]) == 2
+
+
+def test_a_multistory_stair_makes_one_stair_per_level():
+    """W8.5: a stair set over several levels, each with its own opening."""
+    assert call("new_project", "Multistory")["ok"]
+    l1 = call("storeys")["storeys"][0]["guid"]
+    assert call("add_storey", "Level 2", 3.2)["ok"]
+    assert call("add_storey", "Level 3", 6.4)["ok"]
+    r = call("create_stair", l1, 0, 0, 0, 1.2, 3.2, json.dumps({"storeys": 2}))
+    assert r["ok"], r
+    assert len(r["guids"]) == 2
+    stairs = [b._model.by_guid(guid) for guid in r["guids"]]
+    assert all(stair.is_a("IfcStair") for stair in stairs)
+    assert {ifcopenshell.util.element.get_container(stair).Name for stair in stairs} == {"Level 1", "Level 2"}
+    assert call("undo")["ok"]
+    assert not b._model.by_type("IfcStair")

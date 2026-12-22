@@ -9,8 +9,12 @@ from __future__ import annotations
 
 import copy
 import json
+import math
+import re
 
 from . import app_bridge as B
+
+_HEX_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 DEFAULTS = {
     "plan_cut_height": 1.2,
@@ -52,6 +56,10 @@ DEFAULTS = {
     "status_for_new": "new",
     "ifc_status_default": "existing",  # D91: the status offered for unmarked elements of an opened IFC
     "schedules": {},  # schedule schemes by id: the project's own and its edited built-ins (D77)
+    "room_colors": {"field": "name", "entries": {}, "default": ""},  # W12.1: room fill scheme
+    "key_schedules": {},  # W5.4: named keys assigning shared property values
+    "scope_boxes": {},  # W5.5: named 3D boxes that scope views
+    "view_filters": {},  # W5.9: named filters used by views
     "selection_criteria": {},
     "selection_sets": {},
     "ids_files": {},  # IDS files by name: their XML, kept in the project so it is versioned (D81)
@@ -77,11 +85,14 @@ DEFAULTS = {
     "stair_riser_numbers": False,  # D92: number the risers on the plan
     "construction_grid": {"spacing": 1.0, "subdivisions": 4, "angle": 0.0, "origin": [0.0, 0.0]},  # D98
     "work_plane": {"enabled": False, "z": 0.0, "angle": 0.0, "tilt": 0.0, "bearing": 0.0},  # D219
+    "work_planes": {},  # W16: named reference planes {id: {name, origin, x, y, normal}}
     "user_origin": [0.0, 0.0],  # D232: where typed absolute x, y are measured from (plan metres)
     "phases": ["Existing", "New Construction"],  # D234: Revit-style phases, in order
     "phase_view": {"phase": "New Construction", "filter": "all"},  # D234: what the views show
     "wall_reference_line": "Outside face",
     "layers_in_3d": True,
+    "render_lod": "full",  # W14.3: full or simplified 3D display
+    "render_lod_skip": [],  # W14.3: extra IFC classes the simplified display skips
     "member_material_scope": "element",  # D97: a column's or beam's material: its own (Archicad) or its type's (Revit)
     "wall_profiles": {},
     "favourites": {},
@@ -99,7 +110,10 @@ DEFAULTS = {
                         "occupancy_hours": 2500.0},  # D222: early-stage energy/daylight inputs
     "walkthroughs": {},  # D249: camera paths by name {cameras: [{eye, target, fov}], seconds, fps, smooth, closed, size}
     "visual_scripts": {},  # D223: linear visual scripts by name {steps: [{op, args}]}
-    "mep_settings": {}, "hvac_settings": {}, "plumbing_settings": {},  # D242-D247: engineering overrides
+    "mep_families": {},  # W6.1: authorable MEP families by kind
+    "content_packs": {},  # W13: installed manufacturer content packs by path
+    "sketch_solver": "libslvs",  # W1.2: reserved for the constraint solver (libslvs or planegcs)
+    "mep_settings": {}, "hvac_settings": {}, "plumbing_settings": {}, "fire_settings": {},  # D242-D247: engineering overrides
     "drainage_settings": {}, "electrical_settings": {}, "structure_settings": {},  # (engsettings.get merges)
     "sun": {},  # D96: the sun for 3D light and shadows (sun.DEFAULT fills it in)  # D97: Archicad's Favourites, by name: {tool, fields {object name: value}, object?}  # D97: complex wall sections by name: [[across, up], ...] metres from the base line  # D96: walls and slabs show each layer on their ends and tops in 3D  # D97: where a new wall's clicked line is (Archicad default)
 }
@@ -319,7 +333,131 @@ def _error(key: str, value) -> str | None:
             v = value.get(name, 0.0)
             if not (isinstance(v, (int, float)) and not isinstance(v, bool) and lo <= v <= hi):
                 return f"the work plane's {name} must be between {lo:g} and {hi:g}"
-    if key in ("mep_settings", "hvac_settings", "plumbing_settings", "drainage_settings",
+    if key == "work_planes":  # W16: named reference planes
+        if not isinstance(value, dict):
+            return "named work planes must map ids to planes"
+        for pid, plane in value.items():
+            if not (isinstance(pid, str) and pid) or not isinstance(plane, dict):
+                return "a named work plane needs an id and an object"
+            if not isinstance(plane.get("name"), str) or not plane["name"].strip():
+                return f"named work plane {pid} needs a name"
+            for field in ("origin", "x", "y", "normal"):
+                vector = plane.get(field)
+                if not (isinstance(vector, list) and len(vector) == 3 and all(
+                        isinstance(v, (int, float)) and not isinstance(v, bool) for v in vector)):
+                    return f"named work plane {pid}: {field} must be [x, y, z]"
+    if key == "view_filters":  # W5.9: named filters used by views
+        if not isinstance(value, dict):
+            return "view filters are a table by id"
+        for fid, flt in value.items():
+            if not isinstance(fid, str) or not fid:
+                return "a view filter needs an id"
+            if not isinstance(flt, dict) or not isinstance(flt.get("name"), str) or not flt["name"].strip():
+                return f"view filter {fid} needs a name"
+            rules = flt.get("rules", [])
+            if not isinstance(rules, list):
+                return f"view filter {fid}: rules must be a list"
+            for rule in rules:
+                if not isinstance(rule, dict) or not isinstance(rule.get("when"), dict) \
+                        or not isinstance(rule.get("then"), dict):
+                    return f"view filter {fid}: each rule needs when and then objects"
+        return None
+    if key == "scope_boxes":  # W5.5: named 3D boxes that scope views
+        if not isinstance(value, dict):
+            return "scope boxes are a table by id"
+        for bid, box in value.items():
+            if not isinstance(bid, str) or not bid:
+                return "a scope box needs an id"
+            if not isinstance(box, dict) or not isinstance(box.get("name"), str) or not box["name"].strip():
+                return f"scope box {bid} needs a name"
+            for field in ("min", "max"):
+                vector = box.get(field)
+                if not (isinstance(vector, list) and len(vector) == 3 and all(
+                        isinstance(v, (int, float)) and not isinstance(v, bool) for v in vector)):
+                    return f"scope box {bid}: {field} must be [x, y, z]"
+            if any(float(box["min"][i]) >= float(box["max"][i]) for i in range(3)):
+                return f"scope box {bid}: min must be below max"
+    if key == "global_parameters":  # W1.3: named numeric values for object formulas
+        if not isinstance(value, dict):
+            return "global parameters are a table by name"
+        from . import globalparams
+
+        for name, number in value.items():
+            if not isinstance(name, str) or not globalparams._NAME.match(name) \
+                    or name.lower() in globalparams._RESERVED:
+                return f"the global parameter {name!r} needs a letter-led name"
+            if not isinstance(number, (int, float)) or isinstance(number, bool) or not math.isfinite(number):
+                return f"global parameter {name}: value must be a finite number"
+        return None
+    if key == "shared_parameters":  # W1.3: named project parameter definitions
+        if not isinstance(value, dict):
+            return "shared parameters are a table by id"
+        from . import sharedparams
+
+        for pid, entry in value.items():
+            if not isinstance(pid, str) or not pid.strip() or not isinstance(entry, dict):
+                return "each shared parameter needs an id and a table"
+            if (error := sharedparams._valid(entry)) is not None:
+                return f"shared parameter {pid}: {error}"
+        return None
+    if key == "key_schedules":  # W5.4: named keys assigning shared property values
+        if not isinstance(value, dict):
+            return "key schedules are a table by id"
+        for sid, schedule in value.items():
+            if not isinstance(sid, str) or not sid:
+                return "a key schedule needs an id"
+            if not isinstance(schedule, dict) or not isinstance(schedule.get("name"), str) \
+                    or not schedule["name"].strip():
+                return f"key schedule {sid} needs a name"
+            keys = schedule.get("keys", {})
+            if not isinstance(keys, dict):
+                return f"key schedule {sid}: keys must be a table"
+            for key, values in keys.items():
+                if not isinstance(key, str) or not key.strip() or not isinstance(values, dict):
+                    return f"key schedule {sid}: each key needs a name and a table of psets"
+                for pset, props in values.items():
+                    if not isinstance(pset, str) or not isinstance(props, dict):
+                        return f"key schedule {sid}: {key} needs pset tables"
+        return None
+    if key == "room_colors":  # W12.1: room fill scheme by name, number or long name
+        if not isinstance(value, dict):
+            return "room colours are a table: field, entries, default"
+        if value.get("field", "name") not in ("name", "number", "longname"):
+            return "the room colour field is name, number or longname"
+        entries = value.get("entries", {})
+        if not isinstance(entries, dict):
+            return "room colour entries map room values to colours"
+        for name, colour in entries.items():
+            if not isinstance(name, str):
+                return "room colour values must be text"
+            if not (isinstance(colour, str) and _HEX_COLOUR.match(colour)):
+                return f"the room colour for {name} must be #rrggbb"
+        if value.get("default") and not (isinstance(value["default"], str) and _HEX_COLOUR.match(value["default"])):
+            return "the default room colour must be #rrggbb"
+        if "legend" in value and not isinstance(value["legend"], bool):
+            return "the room colour legend flag must be true or false"
+        if "legend_title" in value and not isinstance(value["legend_title"], str):
+            return "the room colour legend title must be text"
+    if key == "area_colors":  # W12.2: area fill scheme by scheme or name
+        if not isinstance(value, dict):
+            return "area colours are a table: by, entries, default"
+        if value.get("by", "scheme") not in ("scheme", "name"):
+            return "the area colour field is scheme or name"
+        entries = value.get("entries", {})
+        if not isinstance(entries, dict):
+            return "area colour entries map area values to colours"
+        for name, colour in entries.items():
+            if not isinstance(name, str):
+                return "area colour values must be text"
+            if not (isinstance(colour, str) and _HEX_COLOUR.match(colour)):
+                return f"the area colour for {name} must be #rrggbb"
+        if value.get("default") and not (isinstance(value["default"], str) and _HEX_COLOUR.match(value["default"])):
+            return "the default area colour must be #rrggbb"
+        if "legend" in value and not isinstance(value["legend"], bool):
+            return "the area colour legend flag must be true or false"
+        if "legend_title" in value and not isinstance(value["legend_title"], str):
+            return "the area colour legend title must be text"
+    if key in ("mep_settings", "hvac_settings", "plumbing_settings", "fire_settings", "drainage_settings",
                "electrical_settings", "structure_settings"):  # D242-D247
         from . import engsettings
 
@@ -348,6 +486,99 @@ def _error(key: str, value) -> str | None:
                     return f"the visual script {name!r} has a step without an op"
                 if step.get("args") is not None and not isinstance(step.get("args"), dict):
                     return f"the visual script {name!r} has a step whose args is not a table"
+    if key == "mep_families":  # W6.1
+        if not isinstance(value, dict):
+            return "the MEP families are a table by kind"
+        from . import mep
+
+        for kind, entry in value.items():
+            if not isinstance(kind, str) or not kind or kind != kind.lower() \
+                    or not kind[0].isalpha() or not kind.replace("_", "").isalnum():
+                return "an MEP family kind is lower-case letters, digits and _"
+            if kind in mep.CATALOGUE:
+                return f"{kind} is a built-in MEP family"
+            if not isinstance(entry, dict):
+                return f"MEP family {kind}: an object"
+            for field in ("label", "cls", "predefined", "role", "z", "size", "ports", "design"):
+                if field not in entry:
+                    return f"MEP family {kind}: {field} is required"
+            if not isinstance(entry["label"], str) or not entry["label"].strip():
+                return f"MEP family {kind}: label must be text"
+            if entry["cls"] not in mep.FAMILY_CLASSES:
+                return f"MEP family {kind}: unknown IFC class"
+            if entry["role"] not in mep.FAMILY_ROLES:
+                return f"MEP family {kind}: role is {', '.join(mep.FAMILY_ROLES)}"
+            if not isinstance(entry["predefined"], str) or not entry["predefined"].strip():
+                return f"MEP family {kind}: predefined type must be text"
+            try:
+                z = float(entry["z"])
+                size = [float(v) for v in entry["size"]]
+            except (TypeError, ValueError):
+                return f"MEP family {kind}: z and size are numbers"
+            if not 0.0 <= z <= 100.0:
+                return f"MEP family {kind}: z must be 0 to 100 m"
+            if len(size) != 3 or any(not 0.001 <= v <= 20.0 for v in size):
+                return f"MEP family {kind}: size is three values from 1 mm to 20 m"
+            if not isinstance(entry["ports"], list):
+                return f"MEP family {kind}: ports is a list"
+            for index, port in enumerate(entry["ports"]):
+                if not isinstance(port, dict):
+                    return f"MEP family {kind}: port {index + 1} is an object"
+                if port.get("system") not in mep.SYSTEM_KINDS:
+                    return f"MEP family {kind}: port {index + 1} has an unknown system"
+                offset = port.get("offset")
+                if not isinstance(offset, (list, tuple)) or len(offset) != 3:
+                    return f"MEP family {kind}: port {index + 1} offset is [x, y, z]"
+                try:
+                    [float(v) for v in offset]
+                except (TypeError, ValueError):
+                    return f"MEP family {kind}: port {index + 1} offset is [x, y, z]"
+                if port.get("direction", "SINK") not in ("SINK", "SOURCE"):
+                    return f"MEP family {kind}: port {index + 1} direction is SINK or SOURCE"
+            if not isinstance(entry["design"], dict) or any(
+                    not isinstance(v, (int, float, str)) or isinstance(v, bool)
+                    for v in entry["design"].values()):
+                return f"MEP family {kind}: design values are numbers or text"
+        return None
+    if key == "content_packs":  # W13
+        if not isinstance(value, dict):
+            return "content packs are a table by path"
+        for path, entry in value.items():
+            if not isinstance(path, str) or not path.strip():
+                return "a content pack needs a path"
+            if not isinstance(entry, dict):
+                return f"content pack {path}: an object"
+            for field in ("manufacturer", "product", "version", "licence"):
+                if not isinstance(entry.get(field), str) or not entry[field].strip():
+                    return f"content pack {path}: {field} is required"
+            if "source" in entry and not isinstance(entry["source"], str):
+                return f"content pack {path}: source must be text"
+            ids = entry.get("ids")
+            if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
+                return f"content pack {path}: ids is a list of object ids"
+        return None
+    if key == "sketch_solver":  # W1.2
+        if value not in ("libslvs", "planegcs"):
+            return "the sketch solver is libslvs or planegcs"
+        return None
+    if key == "custom_nodes":  # W11.3
+        if not isinstance(value, dict):
+            return "custom nodes are a table by name"
+        from . import visual
+
+        for name, entry in value.items():
+            if not isinstance(name, str) or not name.strip():
+                return "a custom node needs a name"
+            if not isinstance(entry, dict) or not isinstance(entry.get("graph"), dict):
+                return f"custom node {name!r} needs a graph"
+            if not isinstance(entry.get("version", "1.0"), str):
+                return f"custom node {name!r}: version must be text"
+            if not isinstance(entry.get("description", ""), str):
+                return f"custom node {name!r}: description must be text"
+            parsed = json.loads(visual.graph_to_steps(json.dumps(entry["graph"])))
+            if not parsed.get("ok"):
+                return f"custom node {name!r}: {parsed.get('error')}"
+        return None
     if key == "walkthroughs":  # D249
         from . import walkthrough
 
@@ -417,6 +648,12 @@ def _error(key: str, value) -> str | None:
         return "member_material_scope must be element or type"
     if key == "layers_in_3d" and not isinstance(value, bool):
         return "layers_in_3d must be true or false"
+    if key == "render_lod" and value not in ("full", "simplified"):
+        return "render_lod must be full or simplified"
+    if key == "render_lod_skip":
+        if not isinstance(value, list) or not all(
+                isinstance(v, str) and v.startswith("Ifc") for v in value):
+            return "render_lod_skip must be a list of IFC classes"
     if key == "wall_reference_line":
         from . import configure
 

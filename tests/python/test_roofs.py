@@ -157,3 +157,27 @@ def test_attached_walls_are_found_in_ifc2x3_models():
     b._model = f
     assert roofs._attached() == [(wall, roof.GlobalId)]
     b._model = None
+
+
+def test_roof_fascia_soffit_and_gutter(level):
+    """W8.4: fascia, soffit and gutter run along every eave."""
+    r = call("create_roof", level, json.dumps(RECT), "flat", 0, 0.2, 0)
+    assert r["ok"], r
+    fascia = call("add_roof_edge", r["guid"], "fascia", 0.2, 0.3, "Timber")
+    assert fascia["ok"], fascia
+    assert fascia["count"] == 4
+    edges = call("roof_edges", r["guid"])["edges"]
+    assert len(edges) == 4 and all(edge["kind"] == "fascia" for edge in edges)
+    element = b._model.by_guid(fascia["guids"][0])
+    assert element.is_a("IfcCovering") and element.Representation is not None
+    assert ifcopenshell.util.element.get_material(element) is not None
+    assert call("add_roof_edge", r["guid"], "soffit", 0.3, 0.05)["ok"]
+    assert call("add_roof_edge", r["guid"], "gutter", 0.15, 0.15)["ok"]
+    assert len(call("roof_edges", r["guid"])["edges"]) == 12
+    assert call("delete_roof_edge", fascia["guids"][0])["ok"]
+    assert len(call("roof_edges", r["guid"])["edges"]) == 11
+    assert call("undo")["ok"]
+    assert len(call("roof_edges", r["guid"])["edges"]) == 12
+    assert not call("add_roof_edge", r["guid"], "ridge", 0.2, 0.2)["ok"]
+    assert not call("add_roof_edge", r["guid"], "fascia", 0.001, 0.2)["ok"]
+    assert not call("add_roof_edge", "missing", "fascia")["ok"]

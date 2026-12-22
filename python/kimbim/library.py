@@ -25,6 +25,7 @@ The bridge functions import app_bridge when called.
 from __future__ import annotations
 
 import copy
+import csv
 import functools
 import json
 import math
@@ -355,7 +356,8 @@ def _listing(obj) -> dict:
     return {"id": obj.ref, "name": obj.name, "name_es": obj.names["es"], "category": obj.category,
             "ifc_class": obj.ifc["IFC4"][0], "params": _param_listing(obj, values),
             "symbol": obj.shape(values).polylines(), "width": w, "depth": d,
-            "height": values.get("height", 1.0), "library": _library_of(obj)}
+            "height": values.get("height", 1.0), "library": _library_of(obj),
+            "meta": dict(getattr(obj, "meta", {}) or {})}
 
 
 def _project_listings(f) -> list:
@@ -391,6 +393,90 @@ def library_objects() -> str:
     listed += _project_listings(B._model)
     return B._dump({"categories": [{"id": k, "name": n} for k, n in CATEGORIES], "objects": listed,
                     "office": dict(_office_paths), "errors": list(_office_errors)})
+
+
+def _catalog_key(obj, name: str) -> str:
+    want = str(name or "").strip().lower()
+    for param in obj.params:
+        if param.key.lower() == want or (param.label.get("en") or "").strip().lower() == want:
+            return param.key
+    return ""
+
+
+def load_type_catalog(key: str, path: str) -> str:
+    """Create library types from a CSV type catalog (one row per type). One undo step."""
+    from . import app_bridge as B, console
+
+    if B._model is None:
+        return B._dump({"ok": False, "error": "no model open"})
+    obj = get(key)
+    if not isinstance(obj, objects.ObjectDef):
+        return B._dump({"ok": False, "error": f"no editable library object {key}"})
+    try:
+        with open(path, newline="", encoding="utf-8-sig") as handle:
+            reader = csv.DictReader(handle)
+            if not reader.fieldnames:
+                return B._dump({"ok": False, "error": "the catalog has no header row"})
+            mapping = {}
+            for name in reader.fieldnames:
+                column = _catalog_key(obj, name)
+                if not column:
+                    return B._dump({"ok": False, "error": f"unknown catalog column {name}"})
+                mapping[name] = column
+            rows = list(reader)
+    except OSError as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    if not rows:
+        return B._dump({"ok": False, "error": "the catalog has no rows"})
+    made = []
+    try:
+        with console.edit():
+            for number, row in enumerate(rows, start=2):
+                given = {mapping[name]: value for name, value in row.items()
+                         if name in mapping and value not in (None, "")}
+                try:
+                    values = obj.values(given)
+                except (ObjectError, ValueError) as ex:
+                    raise ValueError(f"row {number}: {ex}") from None
+                element_type = _type_for(obj, values)
+                made.append({"guid": element_type.GlobalId, "name": element_type.Name or "",
+                             "values": values})
+    except Exception as ex:
+        return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return B._dump({"ok": True, "types": made, "count": len(made)})
+
+
+def save_type_catalog(key: str, path: str) -> str:
+    """Write the object's current type sizes and defaults as a CSV type catalog."""
+    from . import app_bridge as B
+
+    obj = get(key)
+    if not isinstance(obj, objects.ObjectDef):
+        return B._dump({"ok": False, "error": f"no editable library object {key}"})
+    keys = [param.key for param in obj.params]
+    labels = [param.label.get("en") or param.key for param in obj.params]
+    rows = [obj.values({})]
+    if B._model is not None:
+        for element_type in _library_types(B._model):
+            info = _params_of_type(element_type)
+            if info is not None and info[0] == obj.ref:
+                rows.append(info[1])
+    unique, seen = [], set()
+    for values in rows:
+        signature = tuple(json.dumps(values.get(k), sort_keys=True) for k in keys)
+        if signature in seen:
+            continue
+        seen.add(signature)
+        unique.append(values)
+    try:
+        with open(path, "w", newline="", encoding="utf-8") as handle:
+            writer = csv.writer(handle)
+            writer.writerow(labels)
+            for values in unique:
+                writer.writerow([values.get(k, "") for k in keys])
+    except OSError as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    return B._dump({"ok": True, "path": path, "rows": len(unique)})
 
 
 def _given(params_json: str) -> dict:
@@ -947,6 +1033,218 @@ def place_object(storey_guid: str, key: str, params_json: str, x, y, angle=0.0, 
     except Exception as ex:
         return A._fail(f"{type(ex).__name__}: {ex}")
     return B._dump({**r, "guid": made["element"].GlobalId, "type": made["type"].GlobalId})
+
+
+def place_object_on_wall(storey_guid: str, key: str, params_json: str, x, y, gravity="",
+                         version="") -> str:
+    """Place an object with its back against the nearest wall face and link it with KIMBIM_Host.
+    One undo step. Fails when no straight wall face is in reach."""
+    from . import app_bridge as B, console
+
+    obj = get(key)
+    if not isinstance(obj, objects.ObjectDef):
+        return B._dump({"ok": False, "error": f"no editable library object {key}"})
+    try:
+        given = json.loads(params_json) if params_json else {}
+        x, y = float(x), float(y)
+    except (TypeError, ValueError) as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    values = obj.values(given)
+    width = float(values.get("width") or 1.0)
+    depth = float(values.get("depth") or 1.0)
+    fit = fit_to_wall(storey_guid, x, y, width, depth)
+    if fit is None:
+        return B._dump({"ok": False, "error": "no wall face is within reach"})
+    made = {}
+    try:
+        with console.edit():
+            result = json.loads(place_object(storey_guid, key, params_json, fit["origin"][0],
+                                             fit["origin"][1], math.radians(fit["angle"]),
+                                             gravity, version))
+            if not result.get("ok"):
+                raise ValueError(result.get("error") or "could not place the object")
+            import ifcopenshell.api.pset
+
+            element = B._model.by_guid(result["guid"])
+            pset = ifcopenshell.api.pset.add_pset(B._model, product=element, name="KIMBIM_Host")
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={"Host": fit["wall"]})
+            made["guid"], made["host"] = result["guid"], fit["wall"]
+    except Exception as ex:
+        return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return B._dump({"ok": True, **made, "angle": fit["angle"]})
+
+
+def place_object_on_slab(storey_guid: str, key: str, params_json: str, x, y, angle=0.0) -> str:
+    """Place an object on the top of the highest slab under (x, y) and link it with KIMBIM_Host.
+    One undo step; fails when no slab is under the point."""
+    from . import app_bridge as B, authoring as A, console, symbols
+
+    if B._model is None:
+        return B._dump({"ok": False, "error": "no model open"})
+    storey = A._by_guid(storey_guid)
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return B._dump({"ok": False, "error": "unknown level"})
+    try:
+        x, y, angle = float(x), float(y), float(angle or 0.0)
+    except (TypeError, ValueError) as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    slab, top = symbols._slab_under(storey, (x, y))
+    if slab is None:
+        return B._dump({"ok": False, "error": "no slab is under that point"})
+    made = {}
+    try:
+        with console.edit():
+            result = json.loads(place_object(storey_guid, key, params_json, x, y, angle, "1"))
+            if not result.get("ok"):
+                raise ValueError(result.get("error") or "could not place the object")
+            import ifcopenshell.api.pset
+
+            element = B._model.by_guid(result["guid"])
+            pset = ifcopenshell.api.pset.add_pset(B._model, product=element, name="KIMBIM_Host")
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={"Host": slab.GlobalId})
+            made["guid"], made["host"] = result["guid"], slab.GlobalId
+    except Exception as ex:
+        return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return B._dump({"ok": True, **made, "top": round(float(top), 6)})
+
+
+def place_object_on_roof(storey_guid: str, key: str, params_json: str, x, y, angle=0.0) -> str:
+    """Place an object on the top of the roof under (x, y) and link it with KIMBIM_Host. One undo step;
+    supports flat and pitched NicBim roofs."""
+    from . import app_bridge as B, authoring as A, console, roofs
+
+    if B._model is None:
+        return B._dump({"ok": False, "error": "no model open"})
+    storey = A._by_guid(storey_guid)
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return B._dump({"ok": False, "error": "unknown level"})
+    try:
+        x, y, angle = float(x), float(y), float(angle or 0.0)
+    except (TypeError, ValueError) as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    import ifcopenshell.util.element as element_api
+    from shapely.geometry import Point, Polygon
+
+    roof, top = None, None
+    for candidate in B._model.by_type("IfcRoof"):
+        container = element_api.get_container(candidate) or element_api.get_aggregate(candidate)
+        if container != storey:
+            continue
+        info = json.loads(roofs.roof_info(candidate.GlobalId))
+        if not info.get("ok"):
+            continue
+        outline = [(float(p[0]), float(p[1])) for p in info.get("points") or []]
+        if len(outline) < 3:
+            continue
+        polygon = Polygon(outline)
+        point = Point(x, y)
+        if not (polygon.covers(point) or polygon.contains(point)):
+            continue
+        planes = roofs._world_planes(candidate)
+        underside = roofs._underside(planes, x, y)
+        if not math.isfinite(underside):
+            continue
+        top = underside + float(info.get("thickness") or 0.0)
+        roof = candidate
+        break
+    if roof is None:
+        return B._dump({"ok": False, "error": "no NicBim roof is under that point"})
+    made = {}
+    try:
+        with console.edit():
+            result = json.loads(place_object(storey_guid, key, params_json, x, y, angle))
+            if not result.get("ok"):
+                raise ValueError(result.get("error") or "could not place the object")
+            import ifcopenshell.api.pset
+
+            element = B._model.by_guid(result["guid"])
+            pset = ifcopenshell.api.pset.add_pset(B._model, product=element, name="KIMBIM_Host")
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={"Host": roof.GlobalId})
+            offset = top - A._elevation(storey)
+            if abs(offset) > 1e-9:
+                moved = json.loads(A.move_elements(json.dumps([result["guid"]]), 0, 0, offset))
+                if not moved.get("ok"):
+                    raise ValueError(moved.get("error") or "could not raise the object")
+            made["guid"], made["host"] = result["guid"], roof.GlobalId
+    except Exception as ex:
+        return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return B._dump({"ok": True, **made, "top": round(float(top), 6)})
+
+
+def place_object_on_face(host_guid: str, key: str, params_json: str, x, y, z, nx, ny, nz,
+                         angle=0.0) -> str:
+    """Place an object on a picked horizontal face top or against a vertical face, linked to the host.
+    One undo step; tilted faces are refused."""
+    import ifcopenshell.util.element as element_api
+
+    from . import app_bridge as B, authoring as A, console
+
+    if B._model is None:
+        return B._dump({"ok": False, "error": "no model open"})
+    host = A._by_guid(host_guid)
+    if host is None or not host.is_a("IfcElement") or host.is_a("IfcOpeningElement"):
+        return B._dump({"ok": False, "error": "the face needs a host element"})
+    try:
+        x, y, z, nx, ny, nz, angle = (float(v) for v in (x, y, z, nx, ny, nz, angle or 0.0))
+    except (TypeError, ValueError) as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    norm = math.sqrt(nx * nx + ny * ny + nz * nz)
+    if norm < 1e-9:
+        return B._dump({"ok": False, "error": "the face normal has no length"})
+    nx, ny, nz = nx / norm, ny / norm, nz / norm
+    storey = None
+    node = host
+    for _ in range(8):
+        node = element_api.get_container(node) or element_api.get_aggregate(node)
+        if node is None or node.is_a("IfcBuildingStorey"):
+            storey = node
+            break
+    if storey is None:
+        return B._dump({"ok": False, "error": "the host's level is unknown"})
+    obj = get(key)
+    if not isinstance(obj, objects.ObjectDef):
+        return B._dump({"ok": False, "error": f"no editable library object {key}"})
+    try:
+        given = json.loads(params_json) if params_json else {}
+        values = obj.values(given)
+    except (ObjectError, ValueError) as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    width = float(values.get("width") or 1.0)
+    depth = float(values.get("depth") or 1.0)
+    if abs(nz) >= 0.9:  # a horizontal face: stand on its top
+        origin_x, origin_y = x, y
+        offset = z - A._elevation(storey)
+        orientation = "horizontal"
+    elif abs(nz) <= 0.5:  # a vertical face: the back against it, standing on the floor
+        uy = (-nx, -ny)  # local Y (the back) turns into the wall
+        ux = (uy[1], -uy[0])
+        origin_x = x - ux[0] * width / 2.0 - uy[0] * depth
+        origin_y = y - ux[1] * width / 2.0 - uy[1] * depth
+        angle = math.atan2(ux[1], ux[0])
+        offset = 0.0
+        orientation = "vertical"
+    else:
+        return B._dump({"ok": False, "error": "the face must be horizontal or vertical"})
+    made = {}
+    try:
+        with console.edit():
+            result = json.loads(place_object(storey.GlobalId, key, params_json, origin_x, origin_y, angle))
+            if not result.get("ok"):
+                raise ValueError(result.get("error") or "could not place the object")
+            import ifcopenshell.api.pset as pset_api
+
+            element = B._model.by_guid(result["guid"])
+            pset = pset_api.add_pset(B._model, product=element, name="KIMBIM_Host")
+            pset_api.edit_pset(B._model, pset=pset, properties={"Host": host.GlobalId})
+            if abs(offset) > 1e-9:
+                moved = json.loads(A.move_elements(json.dumps([result["guid"]]), 0, 0, offset))
+                if not moved.get("ok"):
+                    raise ValueError(moved.get("error") or "could not raise the object")
+            made["guid"], made["host"] = result["guid"], host.GlobalId
+    except Exception as ex:
+        return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return B._dump({"ok": True, **made, "orientation": orientation,
+                    "angle": round(math.degrees(angle), 6)})
 
 
 # ---------------------------------------------------------------- the settings dialog's preview (D100)

@@ -245,3 +245,40 @@ def test_curtain_panel_agent_tool_is_registered():
     assert "create.curtain_panel" in catalogue.TOOLS and catalogue.TOOLS["create.curtain_panel"].writes
     assert "create.curtain_wall_info" in catalogue.TOOLS
     assert not catalogue.TOOLS["create.curtain_wall_info"].writes
+
+
+def test_custom_curtain_bay_spacings(project):
+    """W8.1: custom bay widths override the uniform mullion spacing."""
+    r = call("create_curtain_wall", project["level"], 0, 0, 6, 0, 3.0, 1.5, 0.04,
+             json.dumps([1, 2, 3]))
+    assert r["ok"], r
+    assert r["spacings"] == [1.0, 2.0, 3.0]
+    info = call("curtain_wall_info", r["guid"])
+    assert info["spacings"] == [1.0, 2.0, 3.0]
+    assert [(p["from"], p["to"]) for p in info["panels"]] == [(0, 1), (1, 3), (3, 6)]
+    assert len(members(r["guid"])) == 6  # four mullions and two rails
+    assert call("update_curtain_wall", r["guid"], json.dumps({"spacings": [2, 2, 2]}))["ok"]
+    info = call("curtain_wall_info", r["guid"])
+    assert info["spacings"] == [2.0, 2.0, 2.0] and len(info["panels"]) == 3
+    assert not call("create_curtain_wall", project["level"], 0, 0, 6, 0, 3.0, 1.5, 0.04,
+                    json.dumps([4, 4]))["ok"]
+    assert not call("create_curtain_wall", project["level"], 0, 0, 6, 0, 3.0, 1.5, 0.04,
+                    json.dumps([0.05]))["ok"]
+    assert not call("update_curtain_wall", r["guid"], json.dumps({"spacings": [10]}))["ok"]
+
+
+def test_circular_mullion_profile(project):
+    """W8.2: mullions can use a circular section instead of the rectangular default."""
+    r = call("create_curtain_wall", project["level"], 0, 0, 6, 0, 3.0, 1.5, 0.04, "[]", "circle")
+    assert r["ok"], r
+    assert r["mullion_profile"] == "circle"
+    assert call("curtain_wall_info", r["guid"])["mullion_profile"] == "circle"
+    mullion = next(m for m in members(r["guid"]) if m.Name == "Curtain wall mullion")
+    items = [item for rep in (mullion.Representation.Representations if mullion.Representation else ())
+             for item in (rep.Items or ())]
+    assert any(item.is_a("IfcExtrudedAreaSolid") and item.SweptArea.is_a("IfcCircleProfileDef")
+               for item in items)
+    assert call("update_curtain_wall", r["guid"], json.dumps({"mullion_profile": "rectangle"}))["ok"]
+    assert call("curtain_wall_info", r["guid"])["mullion_profile"] == "rectangle"
+    assert not call("create_curtain_wall", project["level"], 0, 0, 6, 0, 3.0, 1.5, 0.04,
+                    "[]", "hexagon")["ok"]

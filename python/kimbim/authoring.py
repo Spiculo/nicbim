@@ -1007,17 +1007,71 @@ def add_slab_edge(slab_guid: str, width=0.02, depth=0.2) -> str:
 CURTAIN_PSET = "KIMBIM_CurtainWall"
 
 
+def _curtain_bounds(length: float, spacing: float, spacings=None) -> list:
+    """Cumulative bay bounds from 0 to length; custom bay widths win over the uniform spacing."""
+    if spacings:
+        bounds = [0.0]
+        for width in spacings:
+            bounds.append(bounds[-1] + float(width))
+        if bounds[-1] < length - 0.01:
+            bounds.append(length)
+        else:
+            bounds[-1] = length
+        return bounds
+    step = max(float(spacing), 0.3)
+    bounds, t = [0.0], step
+    while t < length - 0.01:
+        bounds.append(t)
+        t += step
+    bounds.append(length)
+    return bounds
+
+
+def _curtain_spacings(value, length: float) -> tuple[list, str]:
+    """(custom bay widths, error) from a JSON list of widths in metres."""
+    if value in (None, "", "[]", []):
+        return [], ""
+    try:
+        data = json.loads(value) if isinstance(value, str) else value
+        if not isinstance(data, list):
+            raise ValueError
+        widths = [float(v) for v in data]
+    except (TypeError, ValueError):
+        return [], "the custom spacings are a list of bay widths"
+    if len(widths) > 200:
+        return [], "the curtain wall allows at most 200 custom bays"
+    if any(width < 0.1 or width > 100.0 for width in widths):
+        return [], "each custom bay must be between 0.1 and 100 m"
+    if sum(widths) > length + 0.001:
+        return [], "the custom bays are longer than the curtain wall"
+    return widths, ""
+
+
+def _curtain_profile(value) -> tuple[str, str]:
+    profile = str(value or "rectangle").strip().lower()
+    if profile not in ("rectangle", "circle"):
+        return "", "the mullion profile is rectangle or circle"
+    return profile, ""
+
+
 def _curtain_members(f, wall, p1, p2, base, height, spacing, mullion_width=0.05,
-                     mullion_depth=0.05, rail_depth=0.05) -> list:
+                     mullion_depth=0.05, rail_depth=0.05, spacings=None,
+                     mullion_profile="rectangle") -> list:
     """Inside an action: mullions every `spacing` and top/bottom rails as IfcMembers of the wall."""
     length = math.dist(p1, p2)
     dx, dy = (p2[0] - p1[0]) / length, (p2[1] - p1[1]) / length
     parts = []
 
-    def member(name, along, z, length_, height_, thickness_):
+    def member(name, along, z, length_, height_, thickness_, profile="rectangle"):
         m = ifcopenshell.api.root.create_entity(f, ifc_class="IfcMember", name=name)
-        rep = ifcopenshell.api.geometry.add_wall_representation(
-            f, context=_body_context(), length=length_, height=height_, thickness=thickness_)
+        if profile == "circle":
+            origin = f.createIfcAxis2Placement2D(f.createIfcCartesianPoint((0.0, 0.0)), None)
+            circle = f.createIfcCircleProfileDef("AREA", None, origin, min(length_, thickness_) / 2.0)
+            rep = ifcopenshell.api.geometry.add_profile_representation(
+                f, context=_body_context(), profile=circle, depth=height_)
+        else:
+            rep = ifcopenshell.api.geometry.add_wall_representation(
+                f, context=_body_context(), length=length_, height=height_, thickness=thickness_)
         ifcopenshell.api.geometry.assign_representation(f, product=m, representation=rep)
         matrix = np.array([[dx, -dy, 0, p1[0] + dx * along],
                            [dy, dx, 0, p1[1] + dy * along],
@@ -1028,25 +1082,18 @@ def _curtain_members(f, wall, p1, p2, base, height, spacing, mullion_width=0.05,
         renovation.stamp_new(m)
         parts.append(m.GlobalId)
 
-    step, t = max(spacing, 0.3), 0.0
-    while t < length - 0.01:
-        member("Curtain wall mullion", t, base, mullion_width, height, mullion_depth)
-        t += step
+    for t in _curtain_bounds(length, spacing, spacings)[:-1]:
+        member("Curtain wall mullion", t, base, mullion_width, height, mullion_depth,
+               mullion_profile)
     member("Curtain wall mullion", max(length - mullion_width, 0.0), base, mullion_width, height, mullion_depth)
     member("Curtain wall bottom rail", 0.0, base, length, rail_depth, rail_depth)
     member("Curtain wall top rail", 0.0, base + height - rail_depth, length, rail_depth, rail_depth)
     return parts
 
 
-def _curtain_bays(p1, p2, spacing: float) -> list:
+def _curtain_bays(p1, p2, spacing: float, spacings=None) -> list:
     """The panel bays along a curtain wall: (from, to) distances from p1, one per mullion interval."""
-    length = math.dist(p1, p2)
-    step = max(spacing, 0.3)
-    bounds, t = [0.0], step
-    while t < length - 0.01:
-        bounds.append(t)
-        t += step
-    bounds.append(length)
+    bounds = _curtain_bounds(math.dist(p1, p2), spacing, spacings)
     return [(bounds[k], bounds[k + 1]) for k in range(len(bounds) - 1)]
 
 
@@ -1088,7 +1135,8 @@ def _panel_value(panels: dict, index: int, default_thickness: float) -> tuple[st
     return kind, thickness
 
 
-def _curtain_panel_reps(f, wall, p1, p2, base, height, spacing, default_thickness, panels) -> list:
+def _curtain_panel_reps(f, wall, p1, p2, base, height, spacing, default_thickness, panels,
+                        spacings=None) -> list:
     """One body representation with a solid item per closed bay (glass or solid); open bays get none.
 
     The wall's placement is set to p1 once; each bay's solid is shifted along the local X axis by its
@@ -1102,7 +1150,7 @@ def _curtain_panel_reps(f, wall, p1, p2, base, height, spacing, default_thicknes
     ifcopenshell.api.geometry.edit_object_placement(f, product=wall, matrix=matrix, is_si=True)
     scale = ifcopenshell.util.unit.calculate_unit_scale(f)
     items = []
-    for index, (start, end) in enumerate(_curtain_bays(p1, p2, spacing)):
+    for index, (start, end) in enumerate(_curtain_bays(p1, p2, spacing, spacings)):
         kind, thickness = _panel_value(panels, index, default_thickness)
         if kind == "open" or end - start < 0.001:
             continue
@@ -1189,7 +1237,7 @@ def _curtain_ranges(height, spacing, panel_thickness) -> str:
 
 
 def create_curtain_wall(storey_guid: str, x1, y1, x2, y2, height, spacing=1.5,
-                        panel_thickness=0.04) -> str:
+                        panel_thickness=0.04, spacings_json="[]", mullion_profile="rectangle") -> str:
     """An IfcCurtainWall from (x1, y1) to (x2, y2) with a glazed panel of `panel_thickness`; the
     mullion spacing and the axis/base used to rebuild it are kept in `KIMBIM_CurtainWall`."""
     if B._model is None:
@@ -1202,11 +1250,21 @@ def create_curtain_wall(storey_guid: str, x1, y1, x2, y2, height, spacing=1.5,
     storey = _by_guid(storey_guid)
     if storey is None or not storey.is_a("IfcBuildingStorey"):
         return _fail("unknown level")
-    if math.dist(p1, p2) < MIN_WALL_LENGTH:
+    length = math.dist(p1, p2)
+    if length < MIN_WALL_LENGTH:
         return _fail("the curtain wall needs a length")
     error = _curtain_ranges(height, spacing, panel_thickness)
     if error:
         return _fail(error)
+    mullion_profile, profile_error = _curtain_profile(mullion_profile)
+    if profile_error:
+        return _fail(profile_error)
+    spacings, spacing_error = _curtain_spacings(spacings_json, length)
+    if spacing_error:
+        return _fail(spacing_error)
+    mullion_profile, profile_error = _curtain_profile(mullion_profile)
+    if profile_error:
+        return _fail(profile_error)
     made = {}
 
     def action():
@@ -1228,8 +1286,11 @@ def create_curtain_wall(storey_guid: str, x1, y1, x2, y2, height, spacing=1.5,
         ps = ifcopenshell.api.pset.add_pset(f, product=wall, name=CURTAIN_PSET)
         ifcopenshell.api.pset.edit_pset(f, pset=ps, properties={
             "Height": height, "MullionSpacing": spacing, "PanelThickness": panel_thickness,
-            "Axis": json.dumps([p1[0], p1[1], p2[0], p2[1]]), "Base": base})
-        parts = _curtain_members(f, wall, p1, p2, base, height, spacing)
+            "Axis": json.dumps([p1[0], p1[1], p2[0], p2[1]]), "Base": base,
+            "Spacings": json.dumps(spacings) if spacings else "",
+            "MullionProfile": mullion_profile})
+        parts = _curtain_members(f, wall, p1, p2, base, height, spacing, spacings=spacings,
+                                 mullion_profile=mullion_profile)
         layers.assign_active(wall)
         renovation.stamp_new(wall)
         made["wall"] = wall
@@ -1240,7 +1301,8 @@ def create_curtain_wall(storey_guid: str, x1, y1, x2, y2, height, spacing=1.5,
         r = B._run(action)
     except Exception as ex:
         return _fail(f"{type(ex).__name__}: {ex}")
-    return B._dump({**r, "guid": made["wall"].GlobalId, "parts": made.get("parts", [])})
+    return B._dump({**r, "guid": made["wall"].GlobalId, "parts": made.get("parts", []),
+                    "spacings": spacings, "mullion_profile": mullion_profile})
 
 
 def update_curtain_wall(guid: str, changes_json: str) -> str:
@@ -1272,6 +1334,8 @@ def update_curtain_wall(guid: str, changes_json: str) -> str:
         mullion_depth = float(changes.get("mullion_depth", values.get("MullionDepth", 0.05)))
         rail_depth = float(changes.get("rail_depth", values.get("RailDepth", 0.05)))
         panel_material = str(changes.get("panel_material", values.get("PanelMaterial") or "")).strip()
+        mullion_profile = str(changes.get("mullion_profile",
+                                          values.get("MullionProfile") or "rectangle")).strip().lower()
     except (TypeError, ValueError) as ex:
         return _fail(str(ex))
     error = _curtain_ranges(height, spacing, panel_thickness)
@@ -1280,13 +1344,21 @@ def update_curtain_wall(guid: str, changes_json: str) -> str:
     if not all(0.01 <= v <= 0.5 for v in (mullion_width, mullion_depth, rail_depth)):
         return _fail("the mullion and rail sizes must be between 1 and 50 cm")
     p1, p2, base = _curtain_frame(wall, values)
-    if math.dist(p1, p2) < MIN_WALL_LENGTH:
+    length = math.dist(p1, p2)
+    if length < MIN_WALL_LENGTH:
         return _fail("the curtain wall has no length")
+    spacings, spacing_error = _curtain_spacings(values.get("Spacings"), length)
+    if spacing_error:
+        return _fail(spacing_error)
+    if changes.get("spacings") is not None:
+        spacings, spacing_error = _curtain_spacings(json.dumps(changes["spacings"]), length)
+        if spacing_error:
+            return _fail(spacing_error)
     panels = _parse_panels(values.get("Panels"))
     if changes.get("panels") is not None:
         if not isinstance(changes["panels"], dict):
             return _fail("panels must be an object keyed by bay index")
-        bays = len(_curtain_bays(p1, p2, spacing))
+        bays = len(_curtain_bays(p1, p2, spacing, spacings))
         for key, entry in changes["panels"].items():
             try:
                 index = int(key)
@@ -1320,14 +1392,15 @@ def update_curtain_wall(guid: str, changes_json: str) -> str:
             ifcopenshell.api.root.remove_product(f, product=member)
         if panels:
             _replace_bodies(wall, _curtain_panel_reps(
-                f, wall, p1, p2, base, height, spacing, panel_thickness, panels))
+                f, wall, p1, p2, base, height, spacing, panel_thickness, panels, spacings))
         else:
             representation = ifcopenshell.api.geometry.create_2pt_wall(
                 f, element=wall, context=_body_context(), p1=tuple(p1), p2=tuple(p2),
                 elevation=base, height=height, thickness=panel_thickness, is_si=True)
             _replace_body(wall, representation)
         parts = _curtain_members(f, wall, p1, p2, base, height, spacing,
-                                 mullion_width, mullion_depth, rail_depth)
+                                 mullion_width, mullion_depth, rail_depth, spacings,
+                                 mullion_profile)
         if panel_material:  # D169: the panels' building material
             from . import materials
 
@@ -1344,7 +1417,9 @@ def update_curtain_wall(guid: str, changes_json: str) -> str:
             "Height": height, "MullionSpacing": spacing, "PanelThickness": panel_thickness,
             "MullionWidth": mullion_width, "MullionDepth": mullion_depth, "RailDepth": rail_depth,
             "Panels": json.dumps(panels), "Axis": json.dumps([p1[0], p1[1], p2[0], p2[1]]),
-            "Base": base, "PanelMaterial": panel_material})
+            "Base": base, "PanelMaterial": panel_material,
+            "Spacings": json.dumps(spacings) if spacings else "",
+            "MullionProfile": mullion_profile})
         made["parts"] = parts
         return 1 + len(parts), [wall.GlobalId, *parts], [m.GlobalId for m in old_parts]
 
@@ -1355,6 +1430,7 @@ def update_curtain_wall(guid: str, changes_json: str) -> str:
     return B._dump({**r, "guid": guid, "height": height, "spacing": spacing,
                     "panel_thickness": panel_thickness, "mullion_width": mullion_width,
                     "mullion_depth": mullion_depth, "rail_depth": rail_depth,
+                    "spacings": spacings, "mullion_profile": mullion_profile,
                     "parts": len(made.get("parts", [])), "panels": len(panels)})
 
 
@@ -1367,6 +1443,7 @@ def curtain_wall_info(guid: str) -> str:
             "spacing": values.get("MullionSpacing"), "panel_thickness": values.get("PanelThickness"),
             "mullion_width": values.get("MullionWidth", 0.05),
             "mullion_depth": values.get("MullionDepth", 0.05), "rail_depth": values.get("RailDepth", 0.05),
+            "mullion_profile": values.get("MullionProfile") or "rectangle",
             "panel_material": values.get("PanelMaterial") or "",
             "material_choices": [m.Name for m in B._model.by_type("IfcMaterial") if m.Name]}
     if values:
@@ -1374,13 +1451,15 @@ def curtain_wall_info(guid: str) -> str:
         overrides = _parse_panels(values.get("Panels"))
         spacing = float(values.get("MullionSpacing") or 1.5)
         thickness = float(values.get("PanelThickness") or 0.04)
+        spacings, _spacing_error = _curtain_spacings(values.get("Spacings"), math.dist(p1, p2))
         panels = []
-        for index, (start, end) in enumerate(_curtain_bays(p1, p2, spacing)):
+        for index, (start, end) in enumerate(_curtain_bays(p1, p2, spacing, spacings)):
             kind, panel_thickness = _panel_value(overrides, index, thickness)
             panels.append({"index": index, "from": round(start, 6), "to": round(end, 6),
                            "kind": kind, "thickness": round(panel_thickness, 6),
                            "overridden": str(index) in overrides})
-        info.update({"axis": [p1[0], p1[1], p2[0], p2[1]], "base": base, "panels": panels})
+        info.update({"axis": [p1[0], p1[1], p2[0], p2[1]], "base": base,
+                     "spacings": spacings, "panels": panels})
     return B._dump(info)
 
 
@@ -1423,7 +1502,8 @@ def copy_curtain_panel(guid: str, from_index, targets_json: str) -> str:
     spacing = float(values.get("MullionSpacing") or 1.5)
     default_thickness = float(values.get("PanelThickness") or 0.04)
     p1, p2, _base = _curtain_frame(wall, values)
-    bays = len(_curtain_bays(p1, p2, spacing))
+    spacings, _spacing_error = _curtain_spacings(values.get("Spacings"), math.dist(p1, p2))
+    bays = len(_curtain_bays(p1, p2, spacing, spacings))
     if not 0 <= source < bays:
         return _fail("the source bay is outside this wall")
     kind, thickness = _panel_value(panels, source, default_thickness)
@@ -1452,7 +1532,8 @@ def swap_curtain_panels(guid: str, a, b) -> str:
     spacing = float(values.get("MullionSpacing") or 1.5)
     default_thickness = float(values.get("PanelThickness") or 0.04)
     p1, p2, _base = _curtain_frame(wall, values)
-    bays = len(_curtain_bays(p1, p2, spacing))
+    spacings, _spacing_error = _curtain_spacings(values.get("Spacings"), math.dist(p1, p2))
+    bays = len(_curtain_bays(p1, p2, spacing, spacings))
     if not (0 <= first < bays and 0 <= second < bays):
         return _fail("a panel bay is outside this wall")
     kind_a, thick_a = _panel_value(panels, first, default_thickness)
@@ -2324,6 +2405,16 @@ def _grid_lines(storey) -> list:
         out.append({"guid": grid.GlobalId, "tag": axis.AxisTag, "x1": round(float(ends[0][0]), 6), "y1": round(float(ends[0][1]), 6),
                     "x2": round(float(ends[1][0]), 6), "y2": round(float(ends[1][1]), 6)})
     return out
+
+
+def grid_axes(storey_guid: str) -> str:
+    """The level's grid axes: tag and world endpoints."""
+    if B._model is None:
+        return _fail("no model open")
+    storey = _by_guid(storey_guid)
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return _fail("unknown level")
+    return B._dump({"ok": True, "axes": _grid_lines(storey)})
 
 
 # ---------------------------------------------------------------- editing geometry (Slice 6)

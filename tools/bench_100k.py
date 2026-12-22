@@ -1,9 +1,12 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Release gate for large models: 100k objects, first frame, full load and the decomposition cache.
+"""Release gate for large models: 100k (or 1M) objects, first frame, full load and the decomposition
+cache.
 
-Run it through `pixi run bench-100k` after generating the synthetic model:
-    pixi run bench-model
+Run it through `pixi run bench-100k` or `pixi run bench-1m` after generating the synthetic model:
+    pixi run bench-model        # 100k
     pixi run bench-100k
+    pixi run bench-model-1m     # 1M (W14.1)
+    pixi run bench-1m
 
 The first frame (the first mesh batch on screen) must stay under 15 s, the target in docs/09.
 The full load and the cold decomposition are reported; the warm decomposition comes from the
@@ -26,6 +29,11 @@ sys.path.insert(0, str(ROOT / "python"))
 FIRST_FRAME_LIMIT = 15.0
 WARM_DECOMPOSE_LIMIT = 15.0
 FULL_LOAD_LIMIT = 240.0  # catches a regression, not the target
+
+
+def default_ifc(objects: int) -> pathlib.Path:
+    """The generator's output path for a given object count."""
+    return ROOT / "spikes" / "s2_geometry" / "out" / f"synth-{objects}.ifc"
 
 
 def app_binary() -> pathlib.Path:
@@ -72,8 +80,10 @@ def run_decomposition(ifc: pathlib.Path) -> tuple[float, float]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ifc", type=pathlib.Path,
-        default=ROOT / "spikes" / "s2_geometry" / "out" / "synth-100000.ifc")
+    parser.add_argument("--objects", type=int, default=100_000,
+                        help="expected wall count (default 100000; 1000000 for the 1M fixture)")
+    parser.add_argument("--ifc", type=pathlib.Path, default=None,
+                        help="the model to measure (default: the generated model for --objects)")
     parser.add_argument("--skip-decompose", action="store_true", help="only measure the viewer")
     parser.add_argument("--first-frame-limit", type=float, default=FIRST_FRAME_LIMIT)
     parser.add_argument("--full-load-limit", type=float, default=FULL_LOAD_LIMIT)
@@ -84,15 +94,16 @@ def main() -> int:
     parser.add_argument("--plan-paint-limit", type=float, default=180.0, help="seconds for the plan cut/poché paint")
     parser.add_argument("--snap-limit", type=float, default=1.0, help="seconds to dispatch snap-data loading")
     args = parser.parse_args()
-
-    ifc = args.ifc.resolve()
+    if args.objects < 1:
+        parser.error("--objects must be positive")
+    ifc = (args.ifc or default_ifc(args.objects)).resolve()
     if not ifc.exists():
-        raise SystemExit(f"{ifc} is missing; run `pixi run bench-model` first")
+        raise SystemExit(f"{ifc} is missing; run `pixi run bench-model` (or `bench-model-1m`) first")
 
     report = run_app(ifc)
     problems = []
-    if report.get("elements", 0) < 100_000:
-        problems.append(f"the model has {report.get('elements')} elements, expected 100000")
+    if report.get("elements", 0) < args.objects:
+        problems.append(f"the model has {report.get('elements')} elements, expected {args.objects}")
     first = float(report.get("first_frame_s", -1))
     if first < 0 or first > args.first_frame_limit:
         problems.append(f"first frame {first:.2f}s exceeds {args.first_frame_limit:.1f}s")

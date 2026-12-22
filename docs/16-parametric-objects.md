@@ -59,6 +59,9 @@ Object Editor writes it, so nobody needs to type it by hand.
 - `ifc` maps schema families to (type class, predefined type, element type), as `Obj.ifc` does today.
 - `origin` is the insertion point in object metres from the left front corner (D92). Front at y = 0 (Archicad).
 - Lengths are metres, angles degrees, everywhere in the file.
+- `meta` is optional: an object of text values such as `licence`, `manufacturer`, `version`, `source` and
+  `thumbnail`. The library lists it and the QA report warns when a licence or version is missing. It is data
+  only; the app never fetches or runs it.
 
 ### Parameters
 

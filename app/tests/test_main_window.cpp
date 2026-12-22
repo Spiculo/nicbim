@@ -2669,12 +2669,137 @@ private slots:
         QVERIFY(w.close());
     }
 
+    void wallCurveAndStraighten()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        QVERIFY(action(w, "actionCurveWall"));
+        QVERIFY(action(w, "actionStraightenWall"));
+        auto& py = kimbim::PythonEngine::instance();
+        QString error;
+        const QJsonObject types = py.callJson("wall_types", {}, &error).object();
+        QVERIFY2(types.value("types").isArray(), qPrintable(error));
+        const QString type = types.value("types").toArray().first().toObject().value("guid").toString();
+        const QJsonObject made = py.callJson("create_wall",
+            {w.levelsBar()->activeStorey(), type, QStringLiteral("0"), QStringLiteral("0"),
+             QStringLiteral("5"), QStringLiteral("0"), QStringLiteral("3.0")}, &error).object();
+        QVERIFY2(made.value("ok").toBool(), qPrintable(error));
+        const QJsonObject curved = py.callJson("curve_wall",
+            {made.value("guid").toString(), QStringLiteral("10"), QStringLiteral("left")}, &error).object();
+        QVERIFY2(curved.value("ok").toBool(), qPrintable(error));
+        QVERIFY(curved.value("sagitta").toDouble() > 0);
+        const QJsonObject straight = py.callJson("straighten_wall",
+            {curved.value("guid").toString()}, &error).object();
+        QVERIFY2(straight.value("ok").toBool(), qPrintable(error));
+        QVERIFY(straight.value("guid").toString() != curved.value("guid").toString());
+        QVERIFY(w.close());
+    }
+
+    void selected2DConvertsToWalls()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        QVERIFY(action(w, "actionConvert2D"));
+        auto& py = kimbim::PythonEngine::instance();
+        QString error;
+        const QJsonObject ws = py.callJson("create_worksheet", {QStringLiteral("Free lines")}, &error).object();
+        QVERIFY2(ws.value("ok").toBool(), qPrintable(error));
+        const QString guid = ws.value("guid").toString();
+        const QString line = py.callJson("add_drafting",
+            {guid, QStringLiteral("line"), QStringLiteral("[[0,0],[3,0]]")}, &error).object().value("guid").toString();
+        const QString poly = py.callJson("add_drafting",
+            {guid, QStringLiteral("polyline"), QStringLiteral("[[3,0],[3,2],[0,2],[0,0]]"),
+             QStringLiteral("{\"closed\":true}")}, &error).object().value("guid").toString();
+        QVERIFY(!line.isEmpty() && !poly.isEmpty());
+        const QStringList guids{line, poly};
+        const QJsonObject converted = py.callJson("convert_shapes",
+            {QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(guids)).toJson(QJsonDocument::Compact)),
+             w.levelsBar()->activeStorey(), QStringLiteral("walls"), QStringLiteral("3.0")}, &error).object();
+        QVERIFY2(converted.value("ok").toBool(), qPrintable(error));
+        QCOMPARE(converted.value("count").toInt(), 5);
+        QVERIFY(w.close());
+    }
+
+    void verticalSketchViewAndPanel()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        const QString target = w.levelsBar()->activeStorey();
+        auto& py = kimbim::PythonEngine::instance();
+        QString error;
+        const QJsonObject sketch = py.callJson("create_sketch",
+            {QStringLiteral("Vertical face"), QStringLiteral("1.0"), QStringLiteral("face"),
+             QStringLiteral("[1,0,0]"), QStringLiteral("[0,0,1]")}, &error).object();
+        QVERIFY2(sketch.value("ok").toBool(), qPrintable(error));
+        const QString guid = sketch.value("guid").toString();
+        const QJsonObject shape = py.callJson("add_drafting",
+            {guid, QStringLiteral("polyline"), QStringLiteral("[[0,0],[2,0],[2,1],[0,1]]"),
+             QStringLiteral("{\"closed\":true}")}, &error).object();
+        QVERIFY2(shape.value("ok").toBool(), qPrintable(error));
+        const QJsonObject storeys = py.callJson("storeys", {}, &error).object();
+        w.levelsBar()->setStoreys(storeys.value("storeys").toArray());
+        w.levelsBar()->setActive(guid);
+        kimbim::Viewport* view = w.openPlanTab(guid);
+        QVERIFY(view && view->isSketchView());
+        QVERIFY(std::abs(view->workPlaneNormal().X() - 1.0) < 1e-9);
+        QVERIFY(view->annotationCount() >= 1); // the plane's drawing is shown in the aligned view
+        const QJsonObject converted = py.callJson("convert_shapes",
+            {QString::fromUtf8(QJsonDocument(QJsonArray{shape.value("guid")}).toJson(QJsonDocument::Compact)),
+             target, QStringLiteral("slab")}, &error).object();
+        QVERIFY2(converted.value("ok").toBool(), qPrintable(error));
+        QCOMPARE(converted.value("count").toInt(), 1);
+        QVERIFY(w.close());
+    }
+
     void sketchesOnAWorksheetConvertToWalls()
     {
         kimbim::MainWindow w(nullptr, /*quiet=*/true);
         QVERIFY(w.newProject());
         QVERIFY(action(w, "actionNewSketch"));
         QVERIFY(action(w, "actionConvertSketch"));
+        QVERIFY(action(w, "actionWorkPlanes"));
+        QVERIFY(action(w, "actionPickLines"));
+        QVERIFY(action(w, "actionModelLine"));
+        QVERIFY(action(w, "actionMatchline"));
+        QVERIFY(action(w, "actionNewLegendView"));
+        QVERIFY(action(w, "actionPlaceLegendView"));
+        QVERIFY(action(w, "actionAnnotationCrop"));
+        QVERIFY(action(w, "actionScopeBoxes"));
+        QVERIFY(action(w, "actionExportGbxml"));
+        QVERIFY(action(w, "actionImportGbxml"));
+        QVERIFY(action(w, "actionExportCobie"));
+        QVERIFY(action(w, "actionValidateCobie"));
+        QVERIFY(action(w, "actionExportSaf"));
+        QVERIFY(action(w, "actionImportSaf"));
+        QVERIFY(action(w, "actionMepFittingLoss"));
+        QVERIFY(action(w, "actionSprinklerHead"));
+        QVERIFY(action(w, "actionSprinklerDemand"));
+        QVERIFY(action(w, "actionSprinklerNetwork"));
+        QVERIFY(action(w, "actionMepSpace"));
+        QVERIFY(action(w, "actionMepZones"));
+        QVERIFY(action(w, "actionFlexRun"));
+        QVERIFY(action(w, "actionParcels"));
+        QVERIFY(action(w, "actionSitePlan"));
+        QVERIFY(action(w, "actionSubregions"));
+        QVERIFY(action(w, "actionGradeToPoint"));
+        QVERIFY(action(w, "actionGradeToLine"));
+        QVERIFY(action(w, "actionSlopeArrow"));
+        QVERIFY(action(w, "actionImportResults"));
+        QVERIFY(action(w, "actionViewFilters"));
+        QVERIFY(action(w, "actionCreateAssembly"));
+        QVERIFY(action(w, "actionAssemblies"));
+        QVERIFY(action(w, "actionDivideParts"));
+        QVERIFY(action(w, "actionMergeParts"));
+        QVERIFY(action(w, "actionToggleParts"));
+        QVERIFY(action(w, "actionKeySchedules"));
+        QVERIFY(action(w, "actionAreaBoundaries"));
+        QVERIFY(action(w, "actionWallFromFace"));
+        QVERIFY(action(w, "actionCurtainFromFace"));
+        QVERIFY(action(w, "actionSlabFromFace"));
+        QVERIFY(action(w, "actionRoofFromFace"));
+        QVERIFY(action(w, "actionPaintFace"));
+        QVERIFY(action(w, "actionSplitFace"));
+        QVERIFY(action(w, "actionUpdateSketch"));
         auto& py = kimbim::PythonEngine::instance();
         QString error;
         const QJsonObject made = py.callJson("create_sketch",
@@ -3473,7 +3598,8 @@ private slots:
                  "actionImportPointCloud", "actionCropRegion", "actionClearCropRegion",
                  "actionViewRange", "actionClearViewRange", "actionCreate3DDocument",
                  "actionDrawingScale", "actionCropDrawing", "actionClearDrawingCrop",
-                 "actionExportImage", "actionWalkMode", "actionSplitView",
+                 "actionExportImage", "actionWalkMode", "actionSplitView", "actionDependentView", "actionHideInView", "actionShowAllInView", "actionSymbolicLine",
+                 "actionDetailCoarse", "actionDetailMedium", "actionDetailFine", "actionDetailAll",
                  "actionAlign", "actionMarqueeSelection", "actionCeiling",
                  "actionWallOpening", "actionOverallDimension", "actionElevate",
                  "actionLock", "actionUnlock", "actionGroup", "actionUngroup", "actionFillFromShape",

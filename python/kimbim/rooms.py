@@ -442,3 +442,57 @@ def export_room_schedule(path: str) -> str:
     except OSError as ex:
         return A._fail(str(ex))
     return B._dump({"ok": True, "path": path, "rooms": len(data["rows"])})
+
+
+# ---------------------------------------------------------------- colour schemes (W12.1)
+
+COLORS = "room_colors"
+
+
+def _colour_value(space, field: str) -> str:
+    if field == "number":
+        return space.Name or ""
+    if field == "longname":
+        return space.LongName or ""
+    return space.LongName or space.Name or ""
+
+
+def color_scheme() -> str:
+    """The room colour scheme: the room field, the colour per value, and every room's value and
+    colour (empty when the value has none)."""
+    from . import settings
+
+    scheme = settings.current().get(COLORS) or {}
+    field = scheme.get("field") or "name"
+    entries = dict(scheme.get("entries") or {})
+    default = scheme.get("default") or ""
+    out = []
+    for space in (B._model.by_type("IfcSpace") if B._model is not None else ()):
+        value = _colour_value(space, field)
+        out.append({"guid": space.GlobalId, "number": space.Name or "", "name": space.LongName or "",
+                    "value": value, "colour": entries.get(value) or default})
+    out.sort(key=lambda r: (r["value"].lower(), r["number"]))
+    return B._dump({"ok": True, "field": field, "entries": entries, "default": default,
+                    "legend": bool(scheme.get("legend")), "legend_title": scheme.get("legend_title") or "Rooms",
+                    "values": sorted({r["value"] for r in out}), "rooms": out})
+
+
+def set_color_scheme(changes_json: str) -> str:
+    """Change the room colour scheme: field (name, number, longname), entries ({value: #rrggbb}) and
+    the default colour. One undo step."""
+    from . import settings
+
+    try:
+        changes = json.loads(changes_json)
+        if not isinstance(changes, dict):
+            raise ValueError
+    except (TypeError, ValueError):
+        return A._fail("bad colour scheme")
+    scheme = dict(settings.current().get(COLORS) or {})
+    for key in ("field", "entries", "default", "legend", "legend_title"):
+        if key in changes:
+            scheme[key] = changes[key]
+    r = json.loads(settings.set_project_settings(json.dumps({COLORS: scheme})))
+    if not r.get("ok"):
+        return A._fail(r.get("error") or "could not save the colour scheme")
+    return B._dump(r)

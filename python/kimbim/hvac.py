@@ -162,7 +162,12 @@ def size_air_system(system: str, apply=False) -> str:
                      "was": [round(width, 3), round(height, 3)]})
     # fittings: elbows K x velocity pressure of the duct they feed; tees branch/straight by flow
     for g, e in mepcalc.fittings(net).items():
-        kind = (ifcopenshell.util.element.get_pset(e, mep.MEP_PSET) or {}).get("Fitting") or getattr(e, "PredefinedType", "")
+        pset = ifcopenshell.util.element.get_pset(e, mep.MEP_PSET) or {}
+        kind = pset.get("Fitting") or getattr(e, "PredefinedType", "")
+        try:
+            override = float(pset["KFactor"]) if pset.get("KFactor") not in (None, "") else None
+        except (TypeError, ValueError):
+            override = None
         kids = [c for c in net["adjacency"].get(g, []) if net["tree"].get(c) == g]
         loss = 0.0
         for c in kids:
@@ -172,11 +177,14 @@ def size_air_system(system: str, apply=False) -> str:
             pv = rho * row["velocity"] ** 2 / 2
             if kind == "JUNCTION":
                 biggest = max(kids, key=lambda k: total_q.get(k, 0.0))
-                loss = max(loss, (cfg["k_tee_straight"] if c == biggest else cfg["k_tee_branch"]) * pv)
-                dp[c] = dp.get(c, 0.0) + (cfg["k_tee_straight"] if c == biggest else cfg["k_tee_branch"]) * pv
+                k = (override if override is not None
+                     else cfg["k_tee_straight"] if c == biggest else cfg["k_tee_branch"])
+                loss = max(loss, k * pv)
+                dp[c] = dp.get(c, 0.0) + k * pv
             else:
-                loss = max(loss, cfg["k_elbow"] * pv)
-                dp[c] = dp.get(c, 0.0) + cfg["k_elbow"] * pv
+                k = override if override is not None else cfg["k_elbow"]
+                loss = max(loss, k * pv)
+                dp[c] = dp.get(c, 0.0) + k * pv
     for g in flows:
         dp[g] = dp.get(g, 0.0) + cfg["terminal_pa"]
     path = mepcalc.path_totals(net, dp)

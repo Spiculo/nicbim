@@ -19,7 +19,7 @@ FORMAT = "kimbim-object/1"
 KINDS = ("length", "angle", "count", "bool", "choice", "material")
 CATEGORIES = ("furniture", "lighting", "sanitary", "kitchen", "site", "office")
 MAX_FILE_BYTES = 1_000_000
-_FIELDS = {"format", "id", "name", "category", "ifc", "origin", "params", "materials", "parts", "components", "symbol"}
+_FIELDS = {"format", "id", "name", "category", "ifc", "origin", "params", "materials", "parts", "components", "symbol", "meta"}
 _PARAM_FIELDS = {"key", "kind", "label", "default", "min", "max", "options", "show_when", "group"}
 _RESERVED = {"i", "n", "pi", "and", "or", "not", "true", "false", "if"}
 _KEY = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -161,6 +161,14 @@ def _values(params, given) -> dict:
     falls back to the default."""
     given = given or {}
     done = {"pi": math.pi}
+    try:  # W1.3: project global parameters are available to formulas
+        from . import settings
+
+        for name, number in (settings.current().get("global_parameters") or {}).items():
+            if isinstance(number, (int, float)) and not isinstance(number, bool):
+                done[str(name)] = float(number)
+    except Exception:
+        pass
 
     def default_of(p):
         if isinstance(p.default, str) and p.kind not in ("choice", "material"):
@@ -222,6 +230,10 @@ class ObjectDef:
         self.category = data.get("category", "furniture")
         if self.category not in CATEGORIES:
             raise ObjectError(f"category: one of {', '.join(CATEGORIES)}")
+        meta = data.get("meta") or {}
+        if not isinstance(meta, dict) or any(not isinstance(v, str) for v in meta.values()):
+            raise ObjectError("meta: an object of text values (licence, manufacturer, version, source)")
+        self.meta = dict(meta)
         ifc = data.get("ifc") or {}
         if not isinstance(ifc, dict) or not all(isinstance(v, (list, tuple)) for v in ifc.values()):
             raise ObjectError("ifc: an object of schema -> [type class, predefined type, element type]")
@@ -310,6 +322,27 @@ class ObjectDef:
         return self.ifc.get("IFC2X3" if schema == "IFC2X3" else "IFC4") or self.ifc["IFC4"]
 
 
+def migrate(data: dict) -> dict:
+    """Upgrade a definition from an older format; a newer format is refused."""
+    if not isinstance(data, dict):
+        raise ObjectError("an object file holds one JSON object")
+    fmt = data.get("format")
+    if fmt == FORMAT:
+        return data
+    if fmt in (None, "", "kimbim-object/0"):
+        upgraded = dict(data)
+        upgraded["format"] = FORMAT
+        upgraded.setdefault("category", "furniture")
+        upgraded.setdefault("origin", [0.0, 0.0])
+        upgraded.setdefault("params", [])
+        upgraded.setdefault("materials", {})
+        upgraded.setdefault("parts", [])
+        upgraded.setdefault("components", [])
+        upgraded.setdefault("symbol", [])
+        return upgraded
+    raise ObjectError(f"format: {fmt!r} is not supported (current {FORMAT!r})")
+
+
 def load(data: dict, source: str = "bundled", library: str = "", check: bool = True) -> ObjectDef:
     return ObjectDef(data, source, library, check)
 
@@ -319,7 +352,7 @@ def load_file(path: str, source: str, check: bool = True) -> ObjectDef:
     try:
         if p.stat().st_size > MAX_FILE_BYTES:
             raise ObjectError(f"file too large (at most {MAX_FILE_BYTES // 1000} kB)")
-        data = json.loads(p.read_text(encoding="utf-8"))
+        data = migrate(json.loads(p.read_text(encoding="utf-8")))
         return ObjectDef(data, source, str(p), check)
     except (OSError, ValueError) as ex:
         raise ObjectError(f"{p.name}: {ex}") from None
@@ -327,7 +360,7 @@ def load_file(path: str, source: str, check: bool = True) -> ObjectDef:
 
 @functools.lru_cache(maxsize=512)
 def _from_text(text: str, source: str, library: str, ref: str) -> ObjectDef:
-    d = ObjectDef(json.loads(text), source, library, check=False)
+    d = ObjectDef(migrate(json.loads(text)), source, library, check=False)
     if ref:
         d.ref = ref
     return d

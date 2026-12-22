@@ -113,6 +113,7 @@ void MainWindow::startMarkupTool(Tool tool)
         } else {
             m_markupMode->addItem(tr("Level dimension"), QStringLiteral("level"));
             m_markupMode->addItem(tr("Spot elevation"), QStringLiteral("spot"));
+            m_markupMode->addItem(tr("Spot coordinate"), QStringLiteral("coordinate"));
         }
     }
     switch (tool) {
@@ -185,7 +186,8 @@ void MainWindow::markupPointer(QPointF p, double tolerance, bool click)
     case Tool::RadialDimension:
     case Tool::LevelDimension: {
         m_annotationPoints << at;
-        const int needed = m_tool == Tool::AngleDimension ? 4 : m_tool == Tool::RadialDimension ? 3 : mode == QLatin1String("spot") ? 2 : 1;
+        const int needed = m_tool == Tool::AngleDimension ? 4 : m_tool == Tool::RadialDimension ? 3
+            : (mode == QLatin1String("spot") || mode == QLatin1String("coordinate")) ? 2 : 1;
         if (m_annotationPoints.size() < needed) {
             static const char* const angleSteps[] = {"", QT_TR_NOOP("Angle: click a point on the first side"),
                 QT_TR_NOOP("Angle: click a point on the second side"), QT_TR_NOOP("Angle: click where the arc goes")};
@@ -197,7 +199,9 @@ void MainWindow::markupPointer(QPointF p, double tolerance, bool click)
             else if (m_tool == Tool::RadialDimension)
                 m_status->showMessage(n == 1 ? tr("Click a point on the circle") : tr("Click where the text goes"));
             else
-                m_status->showMessage(tr("Spot elevation: click where the text goes"));
+                m_status->showMessage(mode == QLatin1String("coordinate")
+                    ? tr("Spot coordinate: click where the text goes")
+                    : tr("Spot elevation: click where the text goes"));
             break;
         }
         const QVector<QPointF> pts = m_annotationPoints;

@@ -77,6 +77,26 @@ def drawn_products(f):
             if p.Representation is not None and not any(p.is_a(c) for c in NOT_DRAWN)]
 
 
+DETAIL_COARSE = {"walls", "columns", "beams", "slabs", "roofs", "stairs", "railings", "doors",
+                 "windows", "coverings", "other"}
+
+
+def detail_products(f, detail: str):
+    """The products a drawing shows at a detail level: coarse leaves out furniture and MEP, medium
+    leaves out furniture, fine shows all."""
+    from . import graphics
+
+    out = []
+    for product in drawn_products(f):
+        kind = graphics.kind_of(product)
+        if detail == "coarse" and kind not in DETAIL_COARSE:
+            continue
+        if detail == "medium" and kind == "furniture":
+            continue
+        out.append(product)
+    return out
+
+
 def placement_cache():
     """get_local_placement with memory: the same matrices (same operations, in the same order),
     each placement and axis placement worked out once. Exporters share them (Revit: one axis
@@ -283,17 +303,48 @@ def _path_world(drawing, local):
             for u, v in local if isinstance(u, (int, float)) and isinstance(v, (int, float))]
 
 
+def _filters_of(value) -> dict:
+    try:
+        data = json.loads(value or "{}")
+    except ValueError:
+        return {}
+    return {str(k): bool(v) for k, v in data.items()} if isinstance(data, dict) else {}
+
+
 def settings_of(drawing) -> dict | None:
     data = ifcopenshell.util.element.get_pset(drawing, PSET) or {}
     if data.get("Kind") not in KINDS:
         return None
+    if data.get("Parent"):  # W5.6: a dependent view inherits its parent and overrides crop/scale
+        try:
+            parent = drawing.file.by_guid(str(data["Parent"]))
+        except (RuntimeError, ValueError):
+            return None
+        base = settings_of(parent)
+        if base is None:
+            return None
+        out = json.loads(json.dumps(base))
+        out["parent"] = parent.GlobalId
+        if data.get("Crop"):
+            out["crop"] = _crop_of(data.get("Crop"))
+        if data.get("AnnotationCrop"):
+            out["annotation_crop"] = _crop_of(data.get("AnnotationCrop"))
+        if data.get("Scale"):
+            out["scale"] = int(data["Scale"])
+        if data.get("Hidden"):
+            out["hidden"] = _json_list(data.get("Hidden")) or []
+        if data.get("Detail"):
+            out["detail"] = data.get("Detail")
+        return out
     if data["Kind"] == "3d":
         direction = _json_list(data.get("Direction")) or [1.0, -1.0, -1.0]
         up = _json_list(data.get("Up")) or [0.0, 0.0, 1.0]
         return {"kind": "3d", "points": [], "look": [], "depth": None, "auto": False, "side": "",
                 "direction": [float(v) for v in direction[:3]], "up": [float(v) for v in up[:3]],
                 "scale": int(data.get("Scale") or SCALE), "bulges": [], "tilt": 0.0, "base": 0.0,
-                "crop": _crop_of(data.get("Crop"))}
+                "crop": _crop_of(data.get("Crop")), "annotation_crop": _crop_of(data.get("AnnotationCrop")),
+                "scope": data.get("Scope") or "", "filters": _filters_of(data.get("Filters")),
+                "hidden": _json_list(data.get("Hidden")) or [], "detail": data.get("Detail") or ""}
     if data["Kind"] in ("plan", "detail"):
         depth = data.get("ViewDepth")
         out = {"kind": data["Kind"], "points": [], "look": [], "depth": None, "auto": True, "side": "",
@@ -301,7 +352,9 @@ def settings_of(drawing) -> dict | None:
                "cut": float(data.get("Cut") or PLAN_CUT),
                "view_depth": None if depth is None or depth < 0 else float(depth),
                "scale": int(data.get("Scale") or SCALE), "bulges": [], "tilt": 0.0, "base": 0.0,
-               "crop": _crop_of(data.get("Crop"))}
+               "crop": _crop_of(data.get("Crop")), "annotation_crop": _crop_of(data.get("AnnotationCrop")),
+               "scope": data.get("Scope") or "", "filters": _filters_of(data.get("Filters")),
+               "hidden": _json_list(data.get("Hidden")) or [], "detail": data.get("Detail") or ""}
         if data["Kind"] == "detail":
             out["region"] = _region_of(data.get("Region"))
             out["scale"] = int(data.get("Scale") or DETAIL_SCALE)
@@ -314,6 +367,9 @@ def settings_of(drawing) -> dict | None:
     bulges = (bulges + [0.0] * max(0, len(points) - 1))[: max(0, len(points) - 1)]
     depth = data.get("Depth")
     return {"kind": data["Kind"], "points": points, "look": look,
+            "annotation_crop": _crop_of(data.get("AnnotationCrop")), "scope": data.get("Scope") or "",
+            "filters": _filters_of(data.get("Filters")),
+            "hidden": _json_list(data.get("Hidden")) or [], "detail": data.get("Detail") or "",
             "depth": None if depth is None or depth < 0 else float(depth), "auto": bool(data.get("Auto")),
             "side": data.get("Side") or "", "scale": int(data.get("Scale") or SCALE), "bulges": bulges,
             "tilt": float(data.get("Tilt") or 0.0), "base": float(data.get("Base") or 0.0),
@@ -475,8 +531,17 @@ def write_settings(f, drawing, s):
              "Tilt": float(s.get("tilt", 0.0)), "Base": float(s.get("base", 0.0)),
              "Crop": (json.dumps([round(float(v), 3) for v in s["crop"]], separators=(",", ":"))
                       if s.get("crop") else ""),
+             "AnnotationCrop": (json.dumps([round(float(v), 3) for v in s["annotation_crop"]],
+                                           separators=(",", ":")) if s.get("annotation_crop") else ""),
+             "Scope": s.get("scope") or "",
+             "Filters": (json.dumps({k: bool(v) for k, v in (s.get("filters") or {}).items()},
+                                    separators=(",", ":")) if s.get("filters") else ""),
+             "Hidden": (json.dumps([str(v) for v in (s.get("hidden") or [])], separators=(",", ":"))
+                        if s.get("hidden") else ""),
+             "Detail": s.get("detail") or "",
              "Scale": int(s.get("scale") or (DETAIL_SCALE if s["kind"] == "detail" else SCALE)),
-             **({"Side": s["side"]} if s.get("side") else {})}
+             **({"Side": s["side"]} if s.get("side") else {}),
+             **({"Parent": s["parent"]} if s.get("parent") else {})}
     if s["kind"] == "3d":
         props.update({"Direction": json.dumps([round(float(v), 9) for v in s["direction"]], separators=(",", ":")),
                       "Up": json.dumps([round(float(v), 9) for v in s["up"]], separators=(",", ":"))})
@@ -768,6 +833,40 @@ def stair_symbols_svg(storey, to_paper, cut):
                 px, py = P(x, y)
                 parts.append(_text(px, py, text, TEXT_SIZE, baseline="central"))
             out += [f'<g data-guid="{e.GlobalId}">', *parts, "</g>"]
+    return out
+
+
+def symbolic_lines(storey, to_paper, include=None) -> list:
+    """View-only lines attached to a host (W12.4), in plan and detail drawings; the host must be visible."""
+    f = storey.file
+    unit = ifcopenshell.util.unit.calculate_unit_scale(f) or 1.0
+    out = []
+    for annotation in f.by_type("IfcAnnotation"):
+        data = ifcopenshell.util.element.get_pset(annotation, "KIMBIM_Symbolic") or {}
+        if not data.get("IsSymbolicLine") or ifcopenshell.util.element.get_container(annotation) != storey:
+            continue
+        try:
+            host = f.by_guid(str(data.get("Host") or ""))
+        except (RuntimeError, ValueError):
+            continue
+        if host.ObjectPlacement is None or (include is not None and host.GlobalId not in include):
+            continue
+        try:
+            local = [[float(v) for v in point] for point in json.loads(data.get("Points") or "[]")]
+        except (TypeError, ValueError):
+            continue
+        if len(local) < 2:
+            continue
+        matrix = np.array(ifcopenshell.util.placement.get_local_placement(host.ObjectPlacement), dtype=float)
+        points = []
+        for lx, ly, lz in local:
+            point = matrix @ np.array([lx / unit, ly / unit, lz / unit, 1.0]) * unit
+            points.append(to_paper(point[0], point[1], point[2]))
+        path = "M" + " L".join(f"{x:.3f},{y:.3f}" for x, y in points)
+        pen = data.get("Pen")
+        pen_attr = f' data-pen="{int(pen)}"' if isinstance(pen, (int, float)) else ""
+        out.append(f'<g data-kind="symbolic" ifc:guid="{annotation.GlobalId}"{pen_attr}>'
+                   f'<path d="{path}" stroke="#000000" stroke-width="0.18" fill="none"/></g>')
     return out
 
 
@@ -1185,6 +1284,130 @@ def _tagged(kind: str, parts: list) -> list:
     return [f'<g data-kind="{kind}">', *parts, "</g>"] if parts else []
 
 
+def room_fills(storey, to_paper) -> list:
+    """SVG polygons filling each room with its scheme colour (W12.1), drawn behind the model."""
+    from . import settings as St
+
+    scheme = St.current().get("room_colors") or {}
+    entries = scheme.get("entries") or {}
+    default = scheme.get("default") or ""
+    if not entries and not default:
+        return []
+    field = scheme.get("field") or "name"
+    out = []
+    for space in storey.file.by_type("IfcSpace"):
+        if ifcopenshell.util.element.get_aggregate(space) != storey or space.ObjectPlacement is None:
+            continue
+        pts = _space_outline(space)
+        if len(pts) < 3:
+            continue
+        value = (space.Name if field == "number" else space.LongName) or ""
+        colour = entries.get(value) or default
+        if not colour:
+            continue
+        pairs = []
+        for x, y, z in pts:
+            px, py = to_paper(x, y, z)
+            pairs.append(f"{px:.3f},{py:.3f}")
+        out.append(f'<polygon points="{" ".join(pairs)}" fill="{colour}" stroke="none" fill-opacity="0.45"/>')
+    return out
+
+
+def _scheme_legend(svg: str, scheme: dict, default_title: str, marker: str,
+                   title_case: bool = False) -> str:
+    """A colour-scheme legend box at the plan's top-right, when the scheme's `legend` is on."""
+    from xml.sax.saxutils import escape
+
+    if not scheme.get("legend"):
+        return ""
+    entries = scheme.get("entries") or {}
+    default = scheme.get("default") or ""
+    rows = [(str(value), str(colour)) for value, colour in sorted(entries.items())]
+    if title_case:
+        rows = [(label[:1].upper() + label[1:], colour) for label, colour in rows]
+    if default:
+        rows.append(("Other", str(default)))
+    if not rows:
+        return ""
+    m = re.search(r'<svg[^>]*viewBox="([^"]+)"', svg)
+    if m is None:
+        return ""
+    try:
+        x, y, width, height = (float(v) for v in m.group(1).replace(",", " ").split())
+    except ValueError:
+        return ""
+    title = str(scheme.get("legend_title") or default_title)
+    row_height = 6.0
+    box_width = max(40.0, 20.0 + max(len(label) for label, _colour in rows) * 2.2)
+    box_height = row_height * (len(rows) + 1) + 3.0
+    left = x + width - box_width - 5.0
+    top = y + 5.0
+    parts = [f'<g data-kimbim="{marker}" font-family="sans-serif" font-size="3.2" '
+             'fill="#000000" stroke="none">',
+             f'<rect x="{left:.3f}" y="{top:.3f}" width="{box_width:.3f}" height="{box_height:.3f}" '
+             'fill="#ffffff" fill-opacity="0.9" stroke="#000000" stroke-width="0.25"/>',
+             f'<text x="{left + 3:.3f}" y="{top + 4.6:.3f}" font-weight="bold">{escape(title)}</text>']
+    for i, (label, colour) in enumerate(rows):
+        row_top = top + 3.0 + row_height * (i + 1)
+        parts.append(f'<rect x="{left + 3:.3f}" y="{row_top + 0.8:.3f}" width="8.0" height="3.6" '
+                     f'fill="{escape(colour)}" stroke="#000000" stroke-width="0.2"/>')
+        parts.append(f'<text x="{left + 14:.3f}" y="{row_top + 3.6:.3f}">{escape(label)}</text>')
+    parts.append("</g>")
+    return "\n".join(parts)
+
+
+def room_legend(svg: str) -> str:
+    """A room colour-scheme legend (W12.1), when `legend` is on."""
+    from . import settings as St
+
+    return _scheme_legend(svg, St.current().get("room_colors") or {}, "Rooms", "room-legend")
+
+
+def area_legend(svg: str) -> str:
+    """An area colour-scheme legend (W12.2), when `legend` is on."""
+    from . import settings as St
+
+    return _scheme_legend(svg, St.current().get("area_colors") or {}, "Areas", "area-legend",
+                          title_case=True)
+
+
+def area_fills(storey, to_paper) -> list:
+    """SVG polygons filling each area boundary with its scheme colour (W12.2), behind the model."""
+    from . import annotations as N
+    from . import settings as St
+
+    scheme = St.current().get("area_colors") or {}
+    entries = scheme.get("entries") or {}
+    default = scheme.get("default") or ""
+    if not entries and not default:
+        return []
+    by_name = (scheme.get("by") or "scheme") == "name"
+    out = []
+    for annotation in storey.file.by_type("IfcAnnotation"):
+        data = ifcopenshell.util.element.get_pset(annotation, "KIMBIM_Area") or {}
+        if not data.get("IsAreaBoundary") or ifcopenshell.util.element.get_container(annotation) != storey:
+            continue
+        points = N.world_points(annotation)
+        if len(points) < 3:
+            continue
+        value = (data.get("Name") or "") if by_name else (data.get("Scheme") or "rentable")
+        colour = entries.get(value) or default
+        if not colour:
+            continue
+        pairs = []
+        for x, y in points:
+            px, py = to_paper(x, y)
+            pairs.append(f"{px:.3f},{py:.3f}")
+        out.append(f'<polygon points="{" ".join(pairs)}" fill="{colour}" stroke="none" fill-opacity="0.45"/>')
+    return out
+
+
+def _under(svg: str, content: str) -> str:
+    """Insert `content` just after the SVG's opening tag, so it draws behind everything else."""
+    end = svg.find(">")
+    return svg[:end + 1] + "\n" + content + svg[end + 1:] if end >= 0 else svg
+
+
 def overlay(f, drawing, s, svg: str, include=None, plan_symbols: bool = True) -> str:
     to_paper = paper_mapping(svg)
     if to_paper is None:
@@ -1205,6 +1428,7 @@ def overlay(f, drawing, s, svg: str, include=None, plan_symbols: bool = True) ->
             parts += _tagged("stair", stair_symbols_svg(storey, to_paper, s.get("cut", PLAN_CUT)))  # D88
             parts += plan_annotations(storey, to_paper,  # tags each annotation (guid, pen) itself
                                       drawing_guid=drawing.GlobalId if s["kind"] == "detail" else None)
+            parts += symbolic_lines(storey, to_paper, include)  # W12.4: view-only host lines
             if s["kind"] == "plan" and not _is_worksheet(storey):  # D98: a worksheet shows no markers
                 parts += _tagged("marker", markers(f, to_paper, storey_elevation(storey))
                                  + detail_markers(storey, to_paper))
@@ -1213,6 +1437,14 @@ def overlay(f, drawing, s, svg: str, include=None, plan_symbols: bool = True) ->
     group = ('<g class="kimbim-overlay" fill="none" stroke="#000000" stroke-width="0.18" '
              'font-family="sans-serif">\n' + "\n".join(parts) + "\n</g>\n")
     group = group.replace("<text ", '<text fill="#000000" stroke="none" ')
+    crop = s.get("annotation_crop")
+    if crop:
+        x0, y0, x1, y1 = (float(v) for v in crop)
+        clip = (f'<clipPath id="kimbim-annotation-crop"><rect x="{x0:.3f}" y="{y0:.3f}" '
+                f'width="{x1 - x0:.3f}" height="{y1 - y0:.3f}"/></clipPath>\n')
+        group = group.replace('<g class="kimbim-overlay"',
+                              '<g clip-path="url(#kimbim-annotation-crop)" class="kimbim-overlay"', 1)
+        group = clip + group
     return svg.replace("</svg>", group + "</svg>", 1)
 
 
@@ -1295,7 +1527,7 @@ def detail_frame(f, drawing, s, svg: str) -> str:
 
 
 def generate(f, drawing, include=None, bounds=None, plan_symbols: bool = True,
-             view_depth: float = PLAN_DEPTH) -> tuple[str, dict]:
+             view_depth: float = PLAN_DEPTH, scope=None) -> tuple[str, dict]:
     """SVG of `drawing`: paper millimetres for plans, sections and elevations; for a detail, its
     content in metres framed by the region (see detail_frame). `f` may be changed (a snapshot):
     infinite ranges and template elevations are re-fitted to the model first. `include`: GlobalIds of
@@ -1323,6 +1555,14 @@ def generate(f, drawing, include=None, bounds=None, plan_symbols: bool = True,
     if include is not None:
         wanted = set(include)
         products = [p for p in products if p.GlobalId in wanted]
+    if scope is not None:  # W5.5: keep only the elements that intersect the scope box
+        x0, y0, _z0, x1, y1, _z1 = (float(v) for v in scope)
+        kept = []
+        for product in products:
+            b = _element_bounds(product)
+            if b is not None and b[0] <= x1 and b[3] >= x0 and b[1] <= y1 and b[4] >= y0:
+                kept.append(product)
+        products = kept
     gs = ifcopenshell.geom.settings(ELEMENT_HIERARCHY=True)
     # A detail or a drawing at another scale is drawn at that scale, so the page grows in mm.
     page = (f"{round(1189 * SCALE / scale)}x{round(841 * SCALE / scale)}"
@@ -1364,6 +1604,20 @@ def generate(f, drawing, include=None, bounds=None, plan_symbols: bool = True,
                  "hlr_s": round(t3 - t2, 3), "total_s": round(time.perf_counter() - t0, 3)}
 
 
+def _element_bounds(element) -> list | None:
+    """World bounding box [x0, y0, z0, x1, y1, z1] of an element, or None."""
+    try:
+        s = ifcopenshell.geom.settings()
+        s.set("use-world-coords", True)
+        shape = ifcopenshell.geom.create_shape(s, element)
+        verts = np.asarray(shape.geometry.verts, dtype=float).reshape(-1, 3)
+    except Exception:
+        return None
+    if len(verts) == 0:
+        return None
+    return verts.min(axis=0).tolist() + verts.max(axis=0).tolist()
+
+
 def _bounds_of(job) -> tuple | None:
     b = job.get("bounds") if isinstance(job, dict) else None
     return None if b is None else (np.array(b[0], dtype=float), np.array(b[1], dtype=float))
@@ -1380,7 +1634,8 @@ def _one(f, job) -> dict:
         drawing = f.by_guid(job["drawing"])
         svg, timing = _with_big_stack(lambda: generate(f, drawing, job.get("include"), _bounds_of(job),
                                                        bool(job.get("plan_symbols", True)),
-                                                       float(job.get("view_depth", PLAN_DEPTH))))
+                                                       float(job.get("view_depth", PLAN_DEPTH)),
+                                                       job.get("scope")))
         return {"ok": True, "svg": svg, "timing": timing}
     except Exception as ex:  # report, never a traceback on the app's console
         return {"ok": False, "error": f"{type(ex).__name__}: {ex}"}

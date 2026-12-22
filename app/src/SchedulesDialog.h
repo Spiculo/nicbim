@@ -48,6 +48,7 @@ public:
 
 signals:
     void selectRequested(const QStringList& guids);
+    void keySchedulesRequested(); // W5.8: open the key schedule table from the editor
     void edited(const QJsonObject& result); // a bridge edit result, for the window's afterEdit
 
 protected:
@@ -57,6 +58,7 @@ private:
     QJsonObject bridge(const char* fn, const QStringList& args = {}) const;
     void reloadSchemes(const QString& select);
     void fill(const QJsonObject& data);
+    void refreshEmbedded(const QStringList& guids); // W5.8: the child schedule for the selected rows
     void onItemChanged(QTableWidgetItem* item);
     void editScheme(bool create);
     void deleteScheme();
@@ -65,6 +67,8 @@ private:
     QComboBox* m_scheme;
     QCheckBox* m_merge;
     QTableWidget* m_table;
+    QTableWidget* m_embedded;
+    QLabel* m_embeddedLabel;
     QLabel* m_status;
     QPushButton* m_delete;
     QJsonArray m_schemes;
@@ -105,9 +109,11 @@ private:
     void loadFormatRule(int row);
     void setSwatch(QPushButton* button, const QString& colour);
     QJsonArray formattingValue() const;
+    void refreshPreview();
 
     QJsonObject m_scheme;
     QLineEdit* m_name;
+    QComboBox* m_embedded = nullptr;
     QListWidget* m_classes;
     QListWidget* m_available;
     QListWidget* m_fields;
@@ -127,6 +133,8 @@ private:
     QCheckBox* m_groupFooters = nullptr;
     QCheckBox* m_groupTotals = nullptr;
     QTableWidget* m_formatRules = nullptr;
+    QTableWidget* m_preview = nullptr;
+    int m_previewTab = -1;
     QComboBox* m_formatField = nullptr;
     QComboBox* m_formatCondition = nullptr;
     QLineEdit* m_formatValue = nullptr;

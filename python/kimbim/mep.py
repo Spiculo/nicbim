@@ -54,9 +54,10 @@ SYSTEM_KINDS: dict[str, dict] = {
     "power": {"domain": "electrical", "predefined": "ELECTRICAL", "colour": "#e67e22", "label": "Power"},
     "lighting": {"domain": "electrical", "predefined": "LIGHTING", "colour": "#f1c40f", "label": "Lighting"},
     "data": {"domain": "electrical", "predefined": "DATA", "colour": "#34495e", "label": "Data"},
+    "fire": {"domain": "fire", "predefined": "FIREPROTECTION", "colour": "#c02020", "label": "Fire protection"},
 }
-DOMAIN_PORT_TYPE = {"air": "DUCT", "water": "PIPE", "drainage": "PIPE", "electrical": "CABLE"}
-SEGMENT_DOMAINS = {"duct": ("air",), "pipe": ("water", "drainage"), "cable_tray": ("electrical",)}
+DOMAIN_PORT_TYPE = {"air": "DUCT", "water": "PIPE", "drainage": "PIPE", "electrical": "CABLE", "fire": "PIPE"}
+SEGMENT_DOMAINS = {"duct": ("air",), "pipe": ("water", "drainage", "fire"), "cable_tray": ("electrical",)}
 SEGMENT_DEFAULT_KIND = {"duct": "supply_air", "pipe": "cold_water", "cable_tray": "power"}
 SEGMENT_CLASSES = {"duct": ("IfcDuctSegment", "Duct"), "pipe": ("IfcPipeSegment", "Pipe"),
                    "cable_tray": ("IfcCableCarrierSegment", "Cable tray")}
@@ -380,6 +381,180 @@ def _segment_matrix(p1: np.ndarray, d: np.ndarray) -> np.ndarray:
     return m
 
 
+def _is_segment(element) -> bool:
+    data = ifcopenshell.util.element.get_pset(element, MEP_PSET) or {}
+    if data.get("Kind") in SEGMENT_CLASSES:
+        return True
+    return any(element.is_a(cls) for cls, _label in SEGMENT_CLASSES.values())
+
+
+def set_insulation(guids_json: str, thickness, material: str = "") -> str:
+    """Insulation on ducts, pipes and cable trays: thickness (m) and material; 0 clears it. One step."""
+    if B._model is None:
+        return _fail("no model open")
+    try:
+        elements = B._elements(guids_json)
+        thickness = float(thickness)
+    except (TypeError, ValueError) as ex:
+        return _fail(str(ex))
+    if not 0.0 <= thickness <= 1.0:
+        return _fail("the insulation thickness must be between 0 and 1 m")
+    segments = [e for e in elements if _is_segment(e)]
+    if not segments:
+        return _fail("select ducts, pipes or cable trays")
+
+    def action():
+        for segment in segments:
+            data = ifcopenshell.util.element.get_pset(segment, MEP_PSET)
+            pset = B._model.by_id(data["id"]) if data else ifcopenshell.api.pset.add_pset(
+                B._model, product=segment, name=MEP_PSET)
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={
+                "InsulationThickness": thickness,
+                "InsulationMaterial": (material or "").strip()})
+        return len(segments), [s.GlobalId for s in segments], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return _fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "count": len(segments), "thickness": thickness})
+
+
+def set_fitting_loss(guid: str, k) -> str:
+    """Override the K factor of an elbow or tee. One undo step."""
+    if B._model is None:
+        return _fail("no model open")
+    element = A._by_guid(guid)
+    if element is None or not (element.is_a("IfcFlowFitting") or element.is_a("IfcDuctFitting")
+                               or element.is_a("IfcPipeFitting")):
+        return _fail("select an elbow or tee")
+    try:
+        k = float(k)
+    except (TypeError, ValueError) as ex:
+        return _fail(str(ex))
+    if not 0.0 <= k <= 100.0:
+        return _fail("the K factor must be between 0 and 100")
+
+    def action():
+        data = ifcopenshell.util.element.get_pset(element, MEP_PSET)
+        pset = B._model.by_id(data["id"]) if data else ifcopenshell.api.pset.add_pset(
+            B._model, product=element, name=MEP_PSET)
+        ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={"KFactor": k})
+        return 1, [element.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return _fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "guid": element.GlobalId, "k": k})
+
+
+FITTING_TABLES = {
+    "hvac": {"elbow": "k_elbow", "tee_straight": "k_tee_straight", "tee_branch": "k_tee_branch"},
+    "plumbing": {"fittings_allowance": "fittings_allowance"},
+}
+
+
+def fitting_tables() -> str:
+    """The project-editable fitting-loss values for each discipline. No standard coefficient tables
+    are shipped; the project sets the values."""
+    from . import engsettings
+
+    hvac = engsettings.get("hvac_settings")
+    plumbing = engsettings.get("plumbing_settings")
+    return B._dump({"ok": True, "tables": {
+        "hvac": {"elbow": hvac.get("k_elbow"), "tee_straight": hvac.get("k_tee_straight"),
+                 "tee_branch": hvac.get("k_tee_branch")},
+        "plumbing": {"fittings_allowance": plumbing.get("fittings_allowance")},
+        "drainage": {}, "electrical": {},
+    }, "note": "Project-editable values only; no standard coefficient tables are shipped."})
+
+
+def set_fitting_table(discipline: str, table_json: str) -> str:
+    """Change the project-editable fitting values for hvac or plumbing. One undo step."""
+    from . import engsettings
+
+    if B._model is None:
+        return _fail("no model open")
+    discipline = str(discipline or "").strip().lower()
+    if discipline not in FITTING_TABLES:
+        return _fail("the fitting table is hvac or plumbing")
+    try:
+        table = json.loads(table_json) if isinstance(table_json, str) else dict(table_json)
+    except (TypeError, ValueError) as ex:
+        return _fail(f"bad fitting table: {ex}")
+    if not isinstance(table, dict) or not table:
+        return _fail("the fitting table is a non-empty object")
+    changes = {}
+    for name, value in table.items():
+        if name not in FITTING_TABLES[discipline]:
+            return _fail(f"{discipline} has no fitting value {name}")
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            return _fail(f"{name} is a number")
+        value = float(value)
+        if not 0.0 <= value <= 100.0:
+            return _fail(f"{name} is between 0 and 100")
+        changes[FITTING_TABLES[discipline][name]] = value
+    key = "hvac_settings" if discipline == "hvac" else "plumbing_settings"
+    result = json.loads(engsettings.set_engineering_settings(key, json.dumps(changes)))
+    if not result.get("ok"):
+        return B._dump(result)
+    return B._dump({**result, "discipline": discipline, "table": table})
+
+
+def fitting_loss(guid: str) -> str:
+    """The effective fitting loss: an element KFactor override, else the project's discipline table."""
+    if B._model is None:
+        return _fail("no model open")
+    element = A._by_guid(guid)
+    if element is None:
+        return _fail("unknown element")
+    data = ifcopenshell.util.element.get_pset(element, MEP_PSET) or {}
+    if "KFactor" in data:
+        try:
+            value = float(data["KFactor"])
+        except (TypeError, ValueError):
+            value = None
+        if value is not None:
+            return B._dump({"ok": True, "guid": guid, "kind": "k", "value": value,
+                            "source": "element override"})
+    tables = json.loads(fitting_tables())["tables"]
+    if element.is_a("IfcDuctFitting"):
+        name = (element.Name or "").lower()
+        predefined = str(getattr(element, "PredefinedType", "") or "").lower()
+        key = "tee_branch" if ("tee" in name or "tee" in predefined or "junction" in predefined) else "elbow"
+        return B._dump({"ok": True, "guid": guid, "kind": "k", "value": tables["hvac"][key],
+                        "source": f"hvac.{key}"})
+    if element.is_a("IfcPipeFitting"):
+        return B._dump({"ok": True, "guid": guid, "kind": "allowance",
+                        "value": tables["plumbing"]["fittings_allowance"],
+                        "source": "plumbing.fittings_allowance"})
+    return _fail("not a duct or pipe fitting")
+
+
+def system_browser(system: str) -> str:
+    """A system's elements with their design values and connections."""
+    if B._model is None:
+        return _fail("no model open")
+    group = _find_system(system)
+    if group is None:
+        return _fail(f"unknown system {system}")
+    net = network(group)
+    rows = []
+    for guid, element in net["elements"].items():
+        data = ifcopenshell.util.element.get_pset(element, MEP_PSET) or {}
+        design = ifcopenshell.util.element.get_pset(element, "KIMBIM_MEPDesign") or {}
+        rows.append({"guid": guid, "name": element.Name or "",
+                     "kind": data.get("Kind") or element.is_a(),
+                     "flow": design.get("Flow"), "velocity": design.get("Velocity"),
+                     "pressure_drop": design.get("PressureDrop"),
+                     "connections": [net["elements"][c].Name or c
+                                     for c in net["adjacency"].get(guid, []) if c in net["elements"]]})
+    return B._dump({"ok": True, "system": group.Name or "", "elements": rows,
+                    "sources": [net["elements"][g].Name or g for g in net["sources"]],
+                    "unreached": len(net["unreached"])})
+
+
 def _segment_kind(element) -> str:
     data = ifcopenshell.util.element.get_pset(element, MEP_PSET) or {}
     if data.get("Kind") in SEGMENT_CLASSES:
@@ -663,6 +838,142 @@ def create_mep_run3d(storey_guid: str, kind: str, points_json: str, width=0.3, h
     return _run3d(storey_guid, kind, points_json, width, height, system, system_kind)
 
 
+def _smooth(points, iterations=2):
+    """Chaikin corner cutting: a smooth polyline through the same start and end."""
+    pts = [np.asarray(p, dtype=float) for p in points]
+    for _ in range(iterations):
+        if len(pts) < 3:
+            break
+        out = [pts[0]]
+        for a, b in zip(pts, pts[1:]):
+            out.append(a * 0.75 + b * 0.25)
+            out.append(a * 0.25 + b * 0.75)
+        out.append(pts[-1])
+        pts = out
+    return pts
+
+
+def _tube(points, radius, segments=12):
+    """Vertices and quad faces of a closed tube through `points` (world metres)."""
+    pts = [np.asarray(p, dtype=float) for p in points]
+    n = len(pts)
+    tangents = []
+    for i in range(n):
+        if i == 0:
+            tangent = pts[1] - pts[0]
+        elif i == n - 1:
+            tangent = pts[-1] - pts[-2]
+        else:
+            tangent = pts[i + 1] - pts[i - 1]
+        length = np.linalg.norm(tangent)
+        tangents.append(tangent / length if length > 1e-12 else np.array([1.0, 0.0, 0.0]))
+    reference = np.array([0.0, 0.0, 1.0]) if abs(tangents[0][2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+    normal = np.cross(tangents[0], reference)
+    normal /= np.linalg.norm(normal)
+    vertices = []
+    for i, point in enumerate(pts):
+        if i > 0:
+            normal = normal - tangents[i] * float(np.dot(normal, tangents[i]))
+            if np.linalg.norm(normal) < 1e-9:
+                reference = np.array([0.0, 0.0, 1.0]) if abs(tangents[i][2]) < 0.9 else np.array([1.0, 0.0, 0.0])
+                normal = np.cross(tangents[i], reference)
+            normal /= np.linalg.norm(normal)
+        binormal = np.cross(tangents[i], normal)
+        for j in range(segments):
+            angle = 2.0 * math.pi * j / segments
+            vertices.append(point + radius * (math.cos(angle) * normal + math.sin(angle) * binormal))
+    faces = []
+    for i in range(n - 1):
+        for j in range(segments):
+            j2 = (j + 1) % segments
+            faces.append([i * segments + j, i * segments + j2,
+                          (i + 1) * segments + j2, (i + 1) * segments + j])
+    start = len(vertices)
+    vertices.append(pts[0])
+    for j in range(segments):
+        faces.append([start, (j + 1) % segments, j])
+    end = len(vertices)
+    vertices.append(pts[-1])
+    base = (n - 1) * segments
+    for j in range(segments):
+        faces.append([end, base + j, base + (j + 1) % segments])
+    return vertices, faces
+
+
+def create_flex_run3d(storey_guid: str, kind: str, points_json: str, diameter=0.2, system: str = "",
+                      system_kind_name: str = "") -> str:
+    """A flexible duct or pipe through 3D points (z above the level): one smooth tessellated body,
+    with ports at both ends and optional system membership. One undo step."""
+    if B._model is None:
+        return _fail("no model open")
+    kind = str(kind or "").strip().lower()
+    if kind not in ("duct", "pipe"):
+        return _fail("a flex run is a duct or a pipe")
+    try:
+        pts = [tuple(float(v) for v in p) for p in json.loads(points_json)]
+        diameter = float(diameter)
+    except (TypeError, ValueError) as ex:
+        return _fail(str(ex))
+    if any(len(p) != 3 for p in pts):
+        return _fail("each point is [x, y, z]")
+    storey, level = _storey_and_level(storey_guid)
+    if storey is None:
+        return _fail("unknown level")
+    pts = [np.array([x, y, level + z]) for x, y, z in pts]
+    pts = [p for i, p in enumerate(pts) if i == 0 or np.linalg.norm(p - pts[i - 1]) > 0.01]
+    if len(pts) < 2:
+        return _fail("the flex run needs two different points")
+    if not 0.01 <= diameter <= 5.0:
+        return _fail("the flex run's diameter is out of range")
+    sk = (system_kind_name or "").strip()
+    if sk and sk not in SYSTEM_KINDS:
+        return _fail(f"unknown system kind {sk}")
+    if sk and SYSTEM_KINDS[sk]["domain"] not in SEGMENT_DOMAINS[kind]:
+        return _fail(f"a {kind} cannot carry {SYSTEM_KINDS[sk]['label'].lower()}")
+    group = _find_system(system) if system else None
+    if system and group is None:
+        return _fail(f"unknown system {system}")
+    smooth = _smooth(pts)
+    length = sum(float(np.linalg.norm(b - a)) for a, b in zip(smooth, smooth[1:]))
+    made = {}
+
+    def action():
+        f = B._model
+        ifc_class, label = SEGMENT_CLASSES[kind]
+        segment = ifcopenshell.api.root.create_entity(f, ifc_class=_schema_class(ifc_class),
+                                                      name=f"Flexible {label.lower()}")
+        _set_predefined(segment, "FLEXIBLESEGMENT")
+        vertices, faces = _tube(smooth, diameter / 2.0)
+        representation = ifcopenshell.api.geometry.add_mesh_representation(
+            f, context=A._body_context(), vertices=[vertices], faces=[faces])
+        ifcopenshell.api.geometry.assign_representation(f, product=segment, representation=representation)
+        ifcopenshell.api.geometry.edit_object_placement(f, product=segment, matrix=np.eye(4), is_si=True)
+        ifcopenshell.api.spatial.assign_container(f, products=[segment], relating_structure=storey)
+        pset = ifcopenshell.api.pset.add_pset(f, product=segment, name=MEP_PSET)
+        ifcopenshell.api.pset.edit_pset(f, pset=pset, properties={
+            "Kind": kind, "Width": diameter, "Height": diameter, "Flex": True,
+            "Length": round(length, 6), "Points": json.dumps(
+                [[round(float(v), 6) for v in p] for p in pts])})
+        system_kind = sk or SEGMENT_DEFAULT_KIND[kind]
+        add_ports(segment, [{"point": pts[0], "direction": "SINK", "system": system_kind},
+                            {"point": pts[-1], "direction": "SOURCE", "system": system_kind}])
+        from . import layers, renovation
+
+        layers.assign_active(segment)
+        renovation.stamp_new(segment)
+        if group is not None:
+            _join(group, [segment])
+        made["guid"] = segment.GlobalId
+        return 1, [segment.GlobalId], []
+
+    try:
+        r = B._run(action, affects_drawings=False)
+    except Exception as ex:  # noqa: BLE001
+        return _fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "guid": made["guid"], "length": round(length, 6),
+                    "points": len(smooth)})
+
+
 def _run3d(storey_guid: str, kind: str, points_json: str, width=0.3, height=0.2, system: str = "",
            system_kind_name: str = "") -> str:
     """A run of segments through 3D points [[x, y, z above the level], ...] with an elbow at each bend,
@@ -749,16 +1060,92 @@ def _run3d(storey_guid: str, kind: str, points_json: str, width=0.3, height=0.2,
 
 # ---------------------------------------------------------------- terminals and equipment
 
+FAMILY_CLASSES = sorted({entry["cls"] for entry in CATALOGUE.values()})
+FAMILY_ROLES = ("inline", "source", "terminal")
+
+
 def catalogue() -> dict:
-    """The catalogue with the project's design-value overrides (mep_settings.catalogue)."""
+    """The catalogue with the project's design-value overrides (mep_settings.catalogue) and its
+    authorable families (mep_families)."""
     from . import engsettings
+    from . import settings
 
     over = engsettings.get("mep_settings").get("catalogue") or {}
     out = copy.deepcopy(CATALOGUE)
     for kind, values in over.items():
         if kind in out and isinstance(values, dict):
             out[kind]["design"].update(values)
+    for kind, entry in (settings.current().get("mep_families") or {}).items():
+        if kind not in out and isinstance(entry, dict):
+            out[kind] = copy.deepcopy(entry)
     return out
+
+
+def mep_families() -> str:
+    """The authorable MEP families stored in the project."""
+    from . import settings
+
+    out = []
+    for kind, entry in sorted((settings.current().get("mep_families") or {}).items()):
+        out.append({"kind": kind, "label": entry.get("label") or kind,
+                    "class": entry.get("cls") or "", "role": entry.get("role") or "",
+                    "z": entry.get("z"), "size": entry.get("size") or [],
+                    "ports": entry.get("ports") or [], "design": entry.get("design") or {}})
+    return B._dump({"ok": True, "families": out, "count": len(out)})
+
+
+def save_mep_family(kind: str, family_json: str) -> str:
+    """Save an authorable terminal, equipment, fitting or accessory family. One undo step."""
+    if B._model is None:
+        return _fail("no model open")
+    kind = str(kind or "").strip().lower()
+    try:
+        entry = json.loads(family_json) if isinstance(family_json, str) else dict(family_json)
+    except (TypeError, ValueError) as ex:
+        return _fail(f"bad family: {ex}")
+    if not isinstance(entry, dict):
+        return _fail("the family is an object")
+    from . import settings as S
+
+    families = dict(S.current().get("mep_families") or {})
+    families[kind] = entry
+
+    def action():
+        result = json.loads(S.set_project_settings(json.dumps({"mep_families": families})))
+        if not result.get("ok"):
+            raise ValueError(result.get("error") or "bad MEP family")
+        return 0, [], []
+
+    try:
+        r = B._run_settings(action)
+    except Exception as ex:
+        return _fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "kind": kind, "family": entry})
+
+
+def delete_mep_family(kind: str) -> str:
+    """Remove an authorable MEP family. One undo step."""
+    if B._model is None:
+        return _fail("no model open")
+    kind = str(kind or "").strip().lower()
+    from . import settings as S
+
+    families = dict(S.current().get("mep_families") or {})
+    if kind not in families:
+        return _fail("no such MEP family")
+    families.pop(kind)
+
+    def action():
+        result = json.loads(S.set_project_settings(json.dumps({"mep_families": families})))
+        if not result.get("ok"):
+            raise ValueError(result.get("error") or "bad MEP families")
+        return 0, [], []
+
+    try:
+        r = B._run_settings(action)
+    except Exception as ex:
+        return _fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "kind": kind})
 
 
 def mep_catalogue() -> str:
@@ -815,7 +1202,7 @@ def place_mep_terminal(kind: str, storey_guid: str, x, y, z="", rotation=0.0, sy
     if B._model is None:
         return _fail("no model open")
     kind = str(kind or "").strip()
-    if kind not in CATALOGUE:
+    if kind not in catalogue():
         return _fail(f"unknown MEP kind {kind}")
     storey, _level = _storey_and_level(storey_guid)
     if storey is None:

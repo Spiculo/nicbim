@@ -156,6 +156,21 @@ _BUILTINS = {
              "then": {"pen": 27, "surface": "#5080e0"}}]},
         "Highlight by layer": {"rules": [
             {"name": "A-Highlight layer", "when": {"layer": "A-Highlight"}, "then": {"pen": 26}, "enabled": False}]},
+        # W9.4: colour members by their imported structural utilisation
+        "Structural results": {"rules": [
+            {"name": "Over capacity",
+             "when": {"property": "KIMBIM_StructuralResult.MaxUtilisation", "op": "more", "value": 1.0},
+             "then": {"pen": 26, "surface": "#c02020"}},
+            {"name": "Near capacity",
+             "when": {"property": "KIMBIM_StructuralResult.MaxUtilisation", "op": "more", "value": 0.9},
+             "then": {"pen": 27, "surface": "#e08020"}},
+            {"name": "Working",
+             "when": {"property": "KIMBIM_StructuralResult.MaxUtilisation", "op": "more", "value": 0.75},
+             "then": {"pen": 28, "surface": "#e0c020"}},
+            {"name": "Light",
+             "when": {"property": "KIMBIM_StructuralResult.MaxUtilisation", "op": "exists"},
+             "then": {"pen": 29, "surface": "#40a040"}},
+        ]},
     },
     "layer_combinations": {"All visible": {"hidden": [], "locked": []}},
     "purposes": {
@@ -175,6 +190,9 @@ _BUILTINS = {
                        "renovation": "Demolition plan"},
         "New construction": {"pen_set": "Permit", "visibility": "Architectural", "overrides": "None", "layers": None,
                              "renovation": "New plan"},
+        "Structural results": {"pen_set": "Working", "visibility": "Everything",
+                               "overrides": "Structural results", "layers": None,
+                               "renovation": "Everything"},
     },
     # D74, Archicad's built-in renovation filters: each status shown as is, hidden or overridden.
     # D91/D93: Temporary and Auxiliary always show their own look, so they stay recognisable. An

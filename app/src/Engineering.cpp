@@ -27,6 +27,7 @@
 #include <QJsonObject>
 #include <QLabel>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMenu>
 #include <QMenuBar>
 #include <QPlainTextEdit>
@@ -192,6 +193,181 @@ void MainWindow::buildEngineeringMenu()
         moveHere(mepMenu, name);
     add(mepMenu, tr("&Drain run..."), "actionDrainRun", tr("A drain pipe through clicked points falling at a slope"),
         [this] { drainRunCommand(); });
+    add(mepMenu, tr("&Insulation..."), "actionMepInsulation",
+        tr("Insulation thickness and material on selected ducts, pipes and trays"), [this] {
+            if (m_selection.isEmpty()) {
+                m_status->showMessage(tr("Select ducts, pipes or trays first"));
+                return;
+            }
+            bool ok = false;
+            const double thickness = QInputDialog::getDouble(this, tr("Insulation"), tr("Thickness:"),
+                0.05, 0.0, 1.0, 3, &ok);
+            if (!ok)
+                return;
+            const QString material = QInputDialog::getText(this, tr("Insulation"), tr("Material:"),
+                QLineEdit::Normal, QString(), &ok).trimmed();
+            if (!ok)
+                return;
+            QJsonArray selected;
+            for (const QString& guid : m_selection)
+                selected.append(guid);
+            const QJsonObject r = bridge("set_insulation",
+                {QString::fromUtf8(QJsonDocument(selected).toJson(QJsonDocument::Compact)),
+                 QString::number(thickness, 'g', 17), material});
+            if (!r.value("ok").toBool())
+                return showError(tr("Insulation"), r.value("error").toString());
+            afterEdit(r);
+            m_status->showMessage(tr("Insulation set on %n element(s)", nullptr, r.value("count").toInt()));
+        });
+    add(mepMenu, tr("Fitting &loss..."), "actionMepFittingLoss",
+        tr("Override the K factor of selected elbows and tees"), [this] {
+            if (m_selection.isEmpty()) {
+                m_status->showMessage(tr("Select an elbow or tee first"));
+                return;
+            }
+            bool ok = false;
+            const double k = QInputDialog::getDouble(this, tr("Fitting loss"), tr("K factor:"),
+                1.0, 0.0, 100.0, 2, &ok);
+            if (!ok)
+                return;
+            int changed = 0;
+            QString error;
+            for (const QString& guid : m_selection) {
+                const QJsonObject r = bridge("set_fitting_loss", {guid, QString::number(k, 'g', 17)});
+                if (!r.value("ok").toBool()) {
+                    error = r.value("error").toString();
+                    continue;
+                }
+                afterEdit(r);
+                ++changed;
+            }
+            if (!error.isEmpty())
+                showError(tr("Fitting loss"), error);
+            m_status->showMessage(tr("Fitting loss set on %n fitting(s)", nullptr, changed));
+        });
+    add(mepMenu, tr("MEP &space..."), "actionMepSpace",
+        tr("Place an MEP analysis space on the active level"), [this] {
+            QDialog dialog(this);
+            dialog.setWindowTitle(tr("MEP space"));
+            auto* form = new QFormLayout(&dialog);
+            auto* name = new QLineEdit(tr("MEP space"), &dialog);
+            auto* x = new LengthSpinBox(&dialog);
+            x->setRange(-1e6, 1e6);
+            auto* y = new LengthSpinBox(&dialog);
+            y->setRange(-1e6, 1e6);
+            form->addRow(tr("Name:"), name);
+            form->addRow(tr("X:"), x);
+            form->addRow(tr("Y:"), y);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+            form->addRow(buttons);
+            connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+            connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            if (dialog.exec() != QDialog::Accepted)
+                return;
+            const QJsonObject r = bridge("create_mep_space",
+                {m_levels->activeStorey(), QString::number(x->value(), 'g', 17),
+                 QString::number(y->value(), 'g', 17), name->text().trimmed()});
+            if (!r.value("ok").toBool())
+                return showError(tr("MEP space"), r.value("error").toString());
+            afterEdit(r);
+            m_status->showMessage(tr("MEP space placed"));
+        });
+    add(mepMenu, tr("&Zones..."), "actionMepZones",
+        tr("Zone groups of spaces and equipment"), [this] {
+            QDialog dialog(this);
+            dialog.setWindowTitle(tr("Zones"));
+            auto* layout = new QVBoxLayout(&dialog);
+            auto* list = new QListWidget(&dialog);
+            list->setObjectName(QStringLiteral("zoneList"));
+            layout->addWidget(list);
+            auto refresh = [this, list] {
+                list->clear();
+                for (const QJsonValue& v : bridge("zones").value("zones").toArray()) {
+                    const QJsonObject z = v.toObject();
+                    auto* item = new QListWidgetItem(tr("%1  (%2 members)").arg(z.value("name").toString())
+                        .arg(z.value("members").toArray().size()), list);
+                    item->setData(Qt::UserRole, z.value("guid").toString());
+                }
+            };
+            refresh();
+            auto* addZone = new QPushButton(tr("New zone..."), &dialog);
+            addZone->setObjectName(QStringLiteral("zoneNew"));
+            layout->addWidget(addZone);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+            layout->addWidget(buttons);
+            connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            connect(addZone, &QPushButton::clicked, &dialog, [this, refresh] {
+                bool ok = false;
+                const QString name = QInputDialog::getText(this, tr("New zone"), tr("Zone name:"),
+                    QLineEdit::Normal, tr("Zone"), &ok).trimmed();
+                if (!ok || name.isEmpty())
+                    return;
+                QJsonArray spaces;
+                for (const QString& guid : m_selection)
+                    spaces.append(guid);
+                const QJsonObject r = bridge("create_zone",
+                    {name, QString::fromUtf8(QJsonDocument(spaces).toJson(QJsonDocument::Compact))});
+                if (!r.value("ok").toBool())
+                    return showError(tr("New zone"), r.value("error").toString());
+                afterEdit(r);
+                refresh();
+            });
+            dialog.exec();
+        });
+    add(mepMenu, tr("&Flexible run..."), "actionFlexRun",
+        tr("A flexible duct or pipe through start, sag and end points"), [this] {
+            QDialog dialog(this);
+            dialog.setWindowTitle(tr("Flexible run"));
+            auto* form = new QFormLayout(&dialog);
+            auto* kind = new QComboBox(&dialog);
+            kind->addItem(tr("Flexible duct"), QStringLiteral("duct"));
+            kind->addItem(tr("Flexible pipe"), QStringLiteral("pipe"));
+            auto* diameter = new LengthSpinBox(&dialog);
+            diameter->setRange(0.01, 5.0);
+            diameter->setValue(0.2);
+            auto make = [&](double value, double low, double high) {
+                auto* box = new LengthSpinBox(&dialog);
+                box->setRange(low, high);
+                box->setValue(value);
+                return box;
+            };
+            auto* x1 = make(0.0, -1e6, 1e6);
+            auto* y1 = make(0.0, -1e6, 1e6);
+            auto* z1 = make(2.5, -1000.0, 1000.0);
+            auto* x2 = make(3.0, -1e6, 1e6);
+            auto* y2 = make(0.0, -1e6, 1e6);
+            auto* z2 = make(2.5, -1000.0, 1000.0);
+            auto* sag = make(0.3, -10.0, 10.0);
+            form->addRow(tr("Kind:"), kind);
+            form->addRow(tr("Diameter:"), diameter);
+            form->addRow(tr("Start X:"), x1);
+            form->addRow(tr("Start Y:"), y1);
+            form->addRow(tr("Start Z:"), z1);
+            form->addRow(tr("End X:"), x2);
+            form->addRow(tr("End Y:"), y2);
+            form->addRow(tr("End Z:"), z2);
+            form->addRow(tr("Sag:"), sag);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+            form->addRow(buttons);
+            connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+            connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            if (dialog.exec() != QDialog::Accepted)
+                return;
+            QJsonArray points{
+                QJsonArray{x1->value(), y1->value(), z1->value()},
+                QJsonArray{(x1->value() + x2->value()) / 2.0,
+                           (y1->value() + y2->value()) / 2.0,
+                           (z1->value() + z2->value()) / 2.0 + sag->value()},
+                QJsonArray{x2->value(), y2->value(), z2->value()}};
+            const QJsonObject r = bridge("create_flex_run3d",
+                {m_levels->activeStorey(), kind->currentData().toString(),
+                 QString::fromUtf8(QJsonDocument(points).toJson(QJsonDocument::Compact)),
+                 QString::number(diameter->value(), 'g', 17)});
+            if (!r.value("ok").toBool())
+                return showError(tr("Flexible run"), r.value("error").toString());
+            afterEdit(r);
+            m_status->showMessage(tr("Flexible run created"));
+        });
     add(mepMenu, tr("&Connect touching ports"), "actionConnectNetwork",
         tr("Join every pair of free MEP ports that touch"), [this] {
             const QJsonObject r = bridge("connect_network", {QString()});
@@ -199,6 +375,82 @@ void MainWindow::buildEngineeringMenu()
                 return showError(tr("Connect touching ports"), r.value("error").toString());
             afterEdit(r);
             m_status->showMessage(tr("%n connection(s) made", nullptr, r.value("connected").toInt()));
+        });
+
+    // fire protection (W6.3)
+    QMenu* fireMenu = menu->addMenu(tr("&Fire protection"));
+    fireMenu->setObjectName(QStringLiteral("engineeringMenuFire"));
+    add(fireMenu, tr("&Sprinkler head..."), "actionSprinklerHead",
+        tr("Place a sprinkler head on the active level"), [this] {
+            QDialog dialog(this);
+            dialog.setWindowTitle(tr("Sprinkler head"));
+            auto* form = new QFormLayout(&dialog);
+            auto* x = new LengthSpinBox(&dialog);
+            x->setRange(-1e6, 1e6);
+            auto* y = new LengthSpinBox(&dialog);
+            y->setRange(-1e6, 1e6);
+            auto* z = new LengthSpinBox(&dialog);
+            z->setRange(0.0, 50.0);
+            z->setValue(2.7);
+            form->addRow(tr("X:"), x);
+            form->addRow(tr("Y:"), y);
+            form->addRow(tr("Height:"), z);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+            form->addRow(buttons);
+            connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+            connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            if (dialog.exec() != QDialog::Accepted)
+                return;
+            const QJsonObject r = bridge("place_sprinkler",
+                {m_levels->activeStorey(), QString::number(x->value(), 'g', 17),
+                 QString::number(y->value(), 'g', 17), QString::number(z->value(), 'g', 17)});
+            if (!r.value("ok").toBool())
+                return showError(tr("Sprinkler head"), r.value("error").toString());
+            afterEdit(r);
+            m_status->showMessage(tr("Sprinkler head placed"));
+        });
+    add(fireMenu, tr("&Connect sprinklers..."), "actionSprinklerNetwork",
+        tr("Connect selected sprinkler heads with pipe rows, a system and a zone"), [this] {
+            if (m_selection.isEmpty()) {
+                m_status->showMessage(tr("Select sprinkler heads first"));
+                return;
+            }
+            QDialog dialog(this);
+            dialog.setWindowTitle(tr("Connect sprinklers"));
+            auto* form = new QFormLayout(&dialog);
+            auto* diameter = new LengthSpinBox(&dialog);
+            diameter->setRange(0.02, 0.3);
+            diameter->setValue(0.05);
+            auto* name = new QLineEdit(tr("Sprinklers"), &dialog);
+            form->addRow(tr("Pipe diameter:"), diameter);
+            form->addRow(tr("System name:"), name);
+            auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+            form->addRow(buttons);
+            connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+            connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+            if (dialog.exec() != QDialog::Accepted)
+                return;
+            QJsonArray heads;
+            for (const QString& guid : m_selection)
+                heads.append(guid);
+            const QJsonObject r = bridge("connect_sprinklers",
+                {QString::fromUtf8(QJsonDocument(heads).toJson(QJsonDocument::Compact)),
+                 QString::number(diameter->value(), 'g', 17), name->text().trimmed()});
+            if (!r.value("ok").toBool())
+                return showError(tr("Connect sprinklers"), r.value("error").toString());
+            afterEdit(r);
+            m_status->showMessage(tr("Connected %1 sprinkler heads in %2 pipe rows")
+                .arg(r.value("heads").toInt()).arg(r.value("rows").toInt()));
+        });
+    add(fireMenu, tr("S&prinkler demand..."), "actionSprinklerDemand",
+        tr("Heads, design area, flow and pressure for the sprinkler system"), [this] {
+            const QJsonObject r = bridge("sprinkler_demand", {QString()});
+            if (!r.value("ok").toBool())
+                return showError(tr("Sprinkler demand"), r.value("error").toString());
+            m_status->showMessage(tr("Sprinklers: %1 heads, %2 L/min at %3 bar")
+                .arg(r.value("heads").toInt())
+                .arg(QString::number(r.value("flow_l_min").toDouble(), 'f', 1))
+                .arg(QString::number(r.value("pressure_bar").toDouble(), 'f', 2)));
         });
 
     // calculations

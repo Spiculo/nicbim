@@ -43,6 +43,7 @@
 
 #include <QElapsedTimer>
 #include <QInputDialog>
+#include <QColorDialog>
 #include <QToolTip>
 #include <QHBoxLayout>
 #include <QSlider>
@@ -417,26 +418,110 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
     });
     onEachView([this](Viewport* v) { connect(v, &Viewport::facePicked, this,
         [this](double x, double y, double z, double nx, double ny, double nz) {
-            if (m_sketchFacePick) { // W16: a horizontal face starts the pending sketch
-                m_sketchFacePick = false;
-                if (m_viewport)
-                    m_viewport->setFacePickMode(false);
-                if (std::abs(nz) < 0.99) {
-                    showError(tr("Sketch"), tr("Only a horizontal face can be sketched in this version."));
-                    m_pendingSketchName.clear();
-                    return;
-                }
-                createSketchAt(z, m_pendingSketchName, QStringLiteral("face"),
-                               QJsonArray{nx, ny, nz});
-                m_pendingSketchName.clear();
-                return;
-            }
             if (m_cutTool != CutTool::Face)
                 return;
             if (addFaceCut(gp_Pnt(x, y, z), gp_Dir(nx, ny, nz))) {
                 setTool(Tool::None); // one cut, then back to selection (owner feedback)
                 m_status->showMessage(tr("Cut added. Select it in the Cut planes panel to move, hide or delete it."));
             }
+        }); });
+    onEachView([this](Viewport* v) { connect(v, &Viewport::facePickedOn, this,
+        [this](const QString& guid, double x, double y, double z, double nx, double ny, double nz) {
+            if (m_faceBuildPick) { // W16.4: a wall, slab or roof from the picked face
+                m_faceBuildPick = false;
+                if (m_viewport)
+                    m_viewport->setFacePickMode(false);
+                const QString kind = m_pendingFaceBuildKind;
+                m_pendingFaceBuildKind.clear();
+                const char* command = kind == QLatin1String("wall") ? "wall_from_face"
+                    : (kind == QLatin1String("curtain") ? "curtain_from_face" : "slab_from_face");
+                QStringList args{guid, QString::number(x, 'g', 17), QString::number(y, 'g', 17),
+                                 QString::number(z, 'g', 17), QString::number(nx, 'g', 17),
+                                 QString::number(ny, 'g', 17), QString::number(nz, 'g', 17)};
+                if (kind != QLatin1String("wall") && kind != QLatin1String("curtain"))
+                    args << kind;
+                const QJsonObject r = bridge(command, args);
+                if (!r.value("ok").toBool())
+                    showError(tr("Element from face"), r.value("error").toString());
+                else {
+                    afterEdit(r);
+                    m_status->showMessage(tr("Element created from the face"));
+                }
+                return;
+            }
+            if (m_splitFacePick) { // W12.5: split the picked face into two regions
+                m_splitFacePick = false;
+                if (m_viewport)
+                    m_viewport->setFacePickMode(false);
+                const QString materialA = m_pendingSplitMaterialA;
+                const QString materialB = m_pendingSplitMaterialB;
+                const QString axis = m_splitAxis;
+                m_pendingSplitMaterialA.clear();
+                m_pendingSplitMaterialB.clear();
+                m_splitAxis.clear();
+                const double reach = 1000.0;
+                const double ux = axis == QLatin1String("X") ? 1.0 : 0.0;
+                const double uy = axis == QLatin1String("Y") ? 1.0 : 0.0;
+                const double uz = axis == QLatin1String("Z") ? 1.0 : 0.0;
+                const QJsonObject r = bridge("split_face",
+                    {guid, QString::number(x, 'g', 17), QString::number(y, 'g', 17),
+                     QString::number(z, 'g', 17), QString::number(nx, 'g', 17),
+                     QString::number(ny, 'g', 17), QString::number(nz, 'g', 17),
+                     QString::number(x - ux * reach, 'g', 17), QString::number(y - uy * reach, 'g', 17),
+                     QString::number(z - uz * reach, 'g', 17),
+                     QString::number(x + ux * reach, 'g', 17), QString::number(y + uy * reach, 'g', 17),
+                     QString::number(z + uz * reach, 'g', 17), materialA, materialB});
+                if (!r.value("ok").toBool())
+                    showError(tr("Split face"), r.value("error").toString());
+                else {
+                    afterEdit(r);
+                    m_status->showMessage(tr("Face split into two regions"));
+                }
+                return;
+            }
+            if (m_paintFacePick) { // W12.5: paint the picked face
+                m_paintFacePick = false;
+                if (m_viewport)
+                    m_viewport->setFacePickMode(false);
+                const QString material = m_pendingPaintMaterial;
+                m_pendingPaintMaterial.clear();
+                const QJsonObject r = bridge("paint_face",
+                    {guid, QString::number(x, 'g', 17), QString::number(y, 'g', 17),
+                     QString::number(z, 'g', 17), QString::number(nx, 'g', 17),
+                     QString::number(ny, 'g', 17), QString::number(nz, 'g', 17), material});
+                if (!r.value("ok").toBool())
+                    showError(tr("Paint face"), r.value("error").toString());
+                else {
+                    afterEdit(r);
+                    m_status->showMessage(tr("Face painted with %1").arg(material));
+                }
+                return;
+            }
+            if (m_workPlaneFacePick) { // W16: a saved named work plane from the picked face
+                m_workPlaneFacePick = false;
+                if (m_viewport)
+                    m_viewport->setFacePickMode(false);
+                const QString name = m_pendingWorkPlaneName;
+                m_pendingWorkPlaneName.clear();
+                const QJsonObject r = bridge("save_work_plane",
+                    {name,
+                     QString::fromUtf8(QJsonDocument(QJsonArray{x, y, z}).toJson(QJsonDocument::Compact)),
+                     QString::fromUtf8(QJsonDocument(QJsonArray{nx, ny, nz}).toJson(QJsonDocument::Compact)),
+                     QString(), QString(), QString()});
+                if (!r.value("ok").toBool())
+                    showError(tr("Work plane"), r.value("error").toString());
+                else
+                    m_status->showMessage(tr("Work plane \"%1\" saved").arg(name));
+                return;
+            }
+            if (!m_sketchFacePick)
+                return;
+            m_sketchFacePick = false;
+            if (m_viewport)
+                m_viewport->setFacePickMode(false);
+            createSketchAt(z, m_pendingSketchName, QStringLiteral("face"),
+                           QJsonArray{nx, ny, nz}, QJsonArray{x, y, z}, guid);
+            m_pendingSketchName.clear();
         }); });
     onEachView([this](Viewport* v) { connect(v, &Viewport::hovered, this, [this](const QString& guid, const QPoint& at) {
         const QString hint = guid.isEmpty() ? QString() : m_tree->hintFor(guid);
@@ -633,6 +718,117 @@ void MainWindow::buildMenus()
     changeSchema->setObjectName(QStringLiteral("actionChangeSchema"));
     changeSchema->setToolTip(tr("Convert the model to IFC4 or IFC4X3 (in a project, as a version of its own)"));
     connect(changeSchema, &QAction::triggered, this, [this] { changeSchemaDialog(); });
+    QAction* exportGbxml = file->addAction(tr("Export &gbXML...")); // W9.1
+    exportGbxml->setObjectName(QStringLiteral("actionExportGbxml"));
+    exportGbxml->setToolTip(tr("Export the rooms as gbXML for energy analysis"));
+    connect(exportGbxml, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(this, tr("Export gbXML"),
+            QDir::homePath() + QStringLiteral("/model.xml"), tr("gbXML file (*.xml)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("export_gbxml", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Export gbXML"), r.value("error").toString());
+            return;
+        }
+        m_status->showMessage(tr("gbXML written to %1").arg(QDir::toNativeSeparators(path)));
+    });
+    QAction* exportCobie = file->addAction(tr("Export &COBie...")); // W9.2
+    exportCobie->setObjectName(QStringLiteral("actionExportCobie"));
+    exportCobie->setToolTip(tr("Export a COBie workbook from the rooms, types and components"));
+    connect(exportCobie, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(this, tr("Export COBie"),
+            QDir::homePath() + QStringLiteral("/model.xlsx"), tr("Excel workbook (*.xlsx)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("export_cobie", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Export COBie"), r.value("error").toString());
+            return;
+        }
+        m_status->showMessage(tr("COBie written to %1").arg(QDir::toNativeSeparators(path)));
+    });
+    QAction* importResults = file->addAction(tr("Import analysis &results...")); // W9.4
+    importResults->setObjectName(QStringLiteral("actionImportResults"));
+    importResults->setToolTip(tr("Read member results from a JSON file and store them on the elements"));
+    connect(importResults, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Import analysis results"),
+            QDir::homePath(), tr("JSON files (*.json)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("import_results", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Import analysis results"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Results imported: %n element(s)", nullptr, r.value("count").toInt()));
+    });
+    QAction* exportSaf = file->addAction(tr("Export &SAF...")); // W9.3
+    exportSaf->setObjectName(QStringLiteral("actionExportSaf"));
+    exportSaf->setToolTip(tr("Export the columns, beams and members as SAF JSON"));
+    connect(exportSaf, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(this, tr("Export SAF"),
+            QDir::homePath() + QStringLiteral("/model.saf"), tr("SAF JSON (*.saf *.json)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("export_saf", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Export SAF"), r.value("error").toString());
+            return;
+        }
+        m_status->showMessage(tr("SAF written to %1").arg(QDir::toNativeSeparators(path)));
+    });
+    QAction* importGbxml = file->addAction(tr("Import &gbXML...")); // W9.1
+    importGbxml->setObjectName(QStringLiteral("actionImportGbxml"));
+    importGbxml->setToolTip(tr("Create rooms from a gbXML file's spaces"));
+    connect(importGbxml, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Import gbXML"),
+            QDir::homePath(), tr("gbXML file (*.xml)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("import_gbxml", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Import gbXML"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Rooms imported: %n", nullptr, r.value("count").toInt()));
+    });
+    QAction* importSaf = file->addAction(tr("Import &SAF...")); // W9.3
+    importSaf->setObjectName(QStringLiteral("actionImportSaf"));
+    importSaf->setToolTip(tr("Create columns and beams from a SAF file"));
+    connect(importSaf, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Import SAF"),
+            QDir::homePath(), tr("SAF JSON (*.saf *.json)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("import_saf", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Import SAF"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Structural members imported: %n", nullptr, r.value("count").toInt()));
+    });
+    QAction* validateCobie = file->addAction(tr("Validate &COBie...")); // W9.2
+    validateCobie->setObjectName(QStringLiteral("actionValidateCobie"));
+    validateCobie->setToolTip(tr("Check a COBie workbook's required sheets, columns and keys"));
+    connect(validateCobie, &QAction::triggered, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Validate COBie"),
+            QDir::homePath(), tr("Excel workbook (*.xlsx)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("validate_cobie", {path});
+        if (!r.value("ok").toBool()) {
+            QStringList errors;
+            for (const QJsonValue& v : r.value("errors").toArray())
+                errors << v.toString();
+            showError(tr("COBie validation"), errors.join(QLatin1Char('\n')));
+            return;
+        }
+        m_status->showMessage(tr("COBie workbook is valid"));
+    });
     QAction* exportImage = file->addAction(tr("Export &image...")); // D146: a high-resolution render
     exportImage->setObjectName(QStringLiteral("actionExportImage"));
     exportImage->setToolTip(tr("Render the active view to a PNG or JPEG at the size you choose"));
@@ -718,14 +914,26 @@ void MainWindow::buildMenus()
     QAction* schedule = file->addAction(tr("&Room schedule..."));
     schedule->setObjectName(QStringLiteral("actionRoomSchedule"));
     connect(schedule, &QAction::triggered, this, &MainWindow::roomScheduleDialog);
+    QAction* roomColors = file->addAction(tr("Room &colours...")); // W12.1
+    roomColors->setObjectName(QStringLiteral("actionRoomColors"));
+    roomColors->setToolTip(tr("Fill each room by its name or number on plans"));
+    connect(roomColors, &QAction::triggered, this, &MainWindow::roomColorsCommand);
     QAction* areaPlan = file->addAction(tr("&Area plan...")); // D182
     areaPlan->setObjectName(QStringLiteral("actionAreaPlan"));
     areaPlan->setToolTip(tr("Gross and rentable areas of the active level, with each room"));
     connect(areaPlan, &QAction::triggered, this, &MainWindow::areaPlanDialog);
+    QAction* areaBoundaries = file->addAction(tr("Area &boundaries...")); // W12.2
+    areaBoundaries->setObjectName(QStringLiteral("actionAreaBoundaries"));
+    areaBoundaries->setToolTip(tr("Mark closed polylines as area boundaries, tag them and see scheme totals"));
+    connect(areaBoundaries, &QAction::triggered, this, &MainWindow::areaBoundariesCommand);
     QAction* schedules = file->addAction(tr("Sc&hedules..."));
     schedules->setObjectName(QStringLiteral("actionSchedules"));
     schedules->setToolTip(tr("Doors, windows, walls, slabs, columns, beams, rooms or your own schedules, with quantities"));
     connect(schedules, &QAction::triggered, this, [this] { openSchedules(); });
+    QAction* keySchedules = file->addAction(tr("&Key schedules...")); // W5.4
+    keySchedules->setObjectName(QStringLiteral("actionKeySchedules"));
+    keySchedules->setToolTip(tr("Named keys that assign shared property values to selected elements"));
+    connect(keySchedules, &QAction::triggered, this, &MainWindow::keySchedulesCommand);
     file->addSeparator();
     file->addSeparator();
     QAction* quit = file->addAction(tr("&Quit"));
@@ -863,6 +1071,7 @@ void MainWindow::buildMenus()
         bridge("set_work_plane", {QString::number(workPlaneZ()), QStringLiteral("false"),
             QString::number(workPlaneAngle()), QStringLiteral("0"), QStringLiteral("0")});
         applyWorkPlane();
+        saveViewWorkPlane();
         m_status->showMessage(tr("Drawing on the active level"));
     });
     QAction* rotatePlane = view->addAction(tr("Work plane &rotation..."));
@@ -986,6 +1195,18 @@ void MainWindow::buildMenus()
     drawingCrop->setObjectName(QStringLiteral("actionCropDrawing"));
     drawingCrop->setToolTip(tr("Crop the active drawing to a rectangle of the page (paper millimetres)"));
     connect(drawingCrop, &QAction::triggered, this, &MainWindow::cropDrawingDialog);
+    QAction* viewFilters = view->addAction(tr("&View filters...")); // W5.9
+    viewFilters->setObjectName(QStringLiteral("actionViewFilters"));
+    viewFilters->setToolTip(tr("Named filters that hide matching elements in a drawing"));
+    connect(viewFilters, &QAction::triggered, this, &MainWindow::viewFiltersCommand);
+    QAction* scopeBoxes = view->addAction(tr("&Scope boxes...")); // W5.5
+    scopeBoxes->setObjectName(QStringLiteral("actionScopeBoxes"));
+    scopeBoxes->setToolTip(tr("Named 3D boxes that keep only their elements in a drawing"));
+    connect(scopeBoxes, &QAction::triggered, this, &MainWindow::scopeBoxesCommand);
+    QAction* annotationCrop = view->addAction(tr("Annotation &crop...")); // W5.7
+    annotationCrop->setObjectName(QStringLiteral("actionAnnotationCrop"));
+    annotationCrop->setToolTip(tr("Crop only the active drawing's tags and symbols"));
+    connect(annotationCrop, &QAction::triggered, this, &MainWindow::annotationCropDialog);
     QAction* clearDrawingCropAction = view->addAction(tr("Clear drawing crop")); // D190
     clearDrawingCropAction->setObjectName(QStringLiteral("actionClearDrawingCrop"));
     clearDrawingCropAction->setToolTip(tr("Show the whole drawing again"));
@@ -1198,6 +1419,125 @@ void MainWindow::buildMenus()
             m_prefs.save();
             m_status->showMessage(tr("The current view is now the home view"));
         });
+        QAction* hideInView = view->addAction(tr("&Hide in view")); // W16.1
+        hideInView->setObjectName(QStringLiteral("actionHideInView"));
+        hideInView->setToolTip(tr("Hide the selected elements in this drawing only"));
+        connect(hideInView, &QAction::triggered, this, [this] {
+            const QString key = currentViewKey();
+            if (!m_drawingViews.contains(key)) {
+                showError(tr("Hide in view"), tr("Open a drawing first"));
+                return;
+            }
+            if (m_selection.isEmpty()) {
+                m_status->showMessage(tr("Select elements first"));
+                return;
+            }
+            QJsonArray guids;
+            for (const QString& guid : m_selection)
+                guids.append(guid);
+            const QJsonObject r = bridge("set_drawing_hidden",
+                {key, QString::fromUtf8(QJsonDocument(guids).toJson(QJsonDocument::Compact)),
+                 QStringLiteral("true")});
+            if (!r.value("ok").toBool()) {
+                showError(tr("Hide in view"), r.value("error").toString());
+                return;
+            }
+            afterEdit(r);
+            regenerateDrawing(key);
+            m_status->showMessage(tr("%n element(s) hidden in this view", nullptr, guids.size()));
+        });
+        QAction* showAll = view->addAction(tr("Show &all in view")); // W16.1
+        showAll->setObjectName(QStringLiteral("actionShowAllInView"));
+        showAll->setToolTip(tr("Show every element hidden in this drawing"));
+        connect(showAll, &QAction::triggered, this, [this] {
+            const QString key = currentViewKey();
+            if (!m_drawingViews.contains(key)) {
+                showError(tr("Show all in view"), tr("Open a drawing first"));
+                return;
+            }
+            const QJsonObject r = bridge("clear_drawing_hidden", {key});
+            if (!r.value("ok").toBool()) {
+                showError(tr("Show all in view"), r.value("error").toString());
+                return;
+            }
+            afterEdit(r);
+            regenerateDrawing(key);
+            m_status->showMessage(tr("Hidden elements shown"));
+        });
+        QAction* dependent = views->addAction(tr("New &dependent view...")); // W5.6
+        dependent->setObjectName(QStringLiteral("actionDependentView"));
+        dependent->setToolTip(tr("A cropped copy that follows its parent view"));
+        connect(dependent, &QAction::triggered, this, [this] {
+            const QString key = currentViewKey();
+            if (!m_drawingViews.contains(key)) {
+                showError(tr("Dependent view"), tr("Open a drawing first"));
+                return;
+            }
+            bool ok = false;
+            const QString name = QInputDialog::getText(this, tr("Dependent view"), tr("Name:"),
+                QLineEdit::Normal, tr("Dependent view"), &ok).trimmed();
+            if (!ok || name.isEmpty())
+                return;
+            const QString crop = QInputDialog::getText(this, tr("Dependent view"),
+                tr("Crop (x0, y0, x1, y1 mm), blank to inherit:"),
+                QLineEdit::Normal, QString(), &ok).trimmed();
+            if (!ok)
+                return;
+            QJsonArray rect;
+            if (!crop.isEmpty()) {
+                const QStringList parts = crop.split(QLatin1Char(','));
+                bool valid = parts.size() == 4;
+                for (const QString& part : parts) {
+                    bool numberOk = false;
+                    const double value = part.trimmed().toDouble(&numberOk);
+                    if (numberOk)
+                        rect.append(value);
+                    else
+                        valid = false;
+                }
+                if (!valid) {
+                    showError(tr("Dependent view"), tr("The crop needs four numbers: x0, y0, x1, y1"));
+                    return;
+                }
+            }
+            const QJsonObject r = bridge("create_dependent_view",
+                {key, name, QString::fromUtf8(QJsonDocument(rect).toJson(QJsonDocument::Compact))});
+            if (!r.value("ok").toBool()) {
+                showError(tr("Dependent view"), r.value("error").toString());
+                return;
+            }
+            afterEdit(r);
+            openDrawing(r.value("guid").toString());
+            m_status->showMessage(tr("Dependent view created"));
+        });
+        QMenu* detailMenu = view->addMenu(tr("&Detail level")); // W1.8
+        detailMenu->setObjectName(QStringLiteral("menuDetailLevel"));
+        const auto addDetail = [this, detailMenu](const QString& label, const QString& level,
+                                                  const QString& name) {
+            QAction* action = detailMenu->addAction(label);
+            action->setObjectName(name);
+            connect(action, &QAction::triggered, this, [this, level] {
+                const QString key = currentViewKey();
+                if (!m_drawingViews.contains(key)) {
+                    showError(tr("Detail level"), tr("Open a drawing first"));
+                    return;
+                }
+                const QJsonObject r = bridge("set_drawing_detail", {key, level});
+                if (!r.value("ok").toBool()) {
+                    showError(tr("Detail level"), r.value("error").toString());
+                    return;
+                }
+                afterEdit(r);
+                regenerateDrawing(key);
+                m_status->showMessage(tr("Detail level: %1")
+                    .arg(level.isEmpty() ? tr("All") : level));
+            });
+        };
+        addDetail(tr("&Coarse"), QStringLiteral("coarse"), QStringLiteral("actionDetailCoarse"));
+        addDetail(tr("&Medium"), QStringLiteral("medium"), QStringLiteral("actionDetailMedium"));
+        addDetail(tr("&Fine"), QStringLiteral("fine"), QStringLiteral("actionDetailFine"));
+        detailMenu->addSeparator();
+        addDetail(tr("&All"), QString(), QStringLiteral("actionDetailAll"));
         QAction* walk = view->addAction(tr("&Walk mode")); // D152
     walk->setObjectName(QStringLiteral("actionWalkMode"));
     walk->setCheckable(true);
@@ -1520,22 +1860,57 @@ void MainWindow::buildMenus()
         layout->addWidget(list);
         auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
         auto* reload = buttons->addButton(tr("Reload"), QDialogButtonBox::ActionRole);
+        auto* install = buttons->addButton(tr("Install..."), QDialogButtonBox::ActionRole);
+        auto* toggle = buttons->addButton(tr("Enable/Disable"), QDialogButtonBox::ActionRole);
         auto* open = buttons->addButton(tr("Open folder"), QDialogButtonBox::ActionRole);
         layout->addWidget(buttons);
         auto show = [&] {
-            const QJsonObject state = bridge("plugins_state");
-            folder->setText(state.value("folder").toString());
+            const QJsonObject state = bridge("verify_plugins");
+            folder->setText(bridge("plugins_folder").value("folder").toString());
             list->clear();
             for (const auto& v : state.value("plugins").toArray()) {
                 const QJsonObject p = v.toObject();
-                auto* item = new QListWidgetItem(
-                    p.value("name").toString() + (p.value("loaded").toBool() ? tr(" — loaded") : tr(" — failed")), list);
-                if (!p.value("error").toString().isEmpty())
-                    item->setToolTip(p.value("error").toString());
-                if (!p.value("loaded").toBool())
+                QString label = p.value("name").toString();
+                const QString version = p.value("version").toString();
+                if (!version.isEmpty())
+                    label += QStringLiteral(" ") + version;
+                label += p.value("enabled").toBool() ? tr(" — enabled") : tr(" — disabled");
+                if (!p.value("verified").toBool())
+                    label += tr(" — unverified");
+                auto* item = new QListWidgetItem(label, list);
+                item->setData(Qt::UserRole, p.value("name").toString());
+                item->setData(Qt::UserRole + 1, p.value("enabled").toBool());
+                const QString error = p.value("error").toString();
+                if (!error.isEmpty())
+                    item->setToolTip(error);
+                if (!p.value("verified").toBool())
                     item->setForeground(QColor(160, 40, 40));
             }
         };
+        connect(install, &QPushButton::clicked, &dialog, [&] {
+            const QString path = QFileDialog::getOpenFileName(this, tr("Install plugin"),
+                QDir::homePath(), tr("Python plugin (*.py)"));
+            if (path.isEmpty())
+                return;
+            const QJsonObject r = bridge("install_plugin", {path});
+            if (!r.value("ok").toBool())
+                return showError(tr("Install plugin"), r.value("error").toString());
+            bridge("load_plugins");
+            show();
+            m_status->showMessage(tr("Plugin installed"));
+        });
+        connect(toggle, &QPushButton::clicked, &dialog, [&] {
+            auto* item = list->currentItem();
+            if (item == nullptr)
+                return;
+            const QJsonObject r = bridge("set_plugin_enabled",
+                {item->data(Qt::UserRole).toString(),
+                 item->data(Qt::UserRole + 1).toBool() ? QStringLiteral("false") : QStringLiteral("true")});
+            if (!r.value("ok").toBool())
+                return showError(tr("Plugins"), r.value("error").toString());
+            bridge("load_plugins");
+            show();
+        });
         connect(reload, &QPushButton::clicked, &dialog, [&] {
             const QJsonObject r = bridge("load_plugins");
             show();
@@ -2200,6 +2575,337 @@ void MainWindow::cropDrawingDialog()
     afterEdit(r);
     regenerateDrawing(key);
     m_status->showMessage(tr("Drawing cropped"));
+}
+
+void MainWindow::annotationCropDialog()
+{
+    // W5.7: a second crop for the drawing's tags and symbols, in paper millimetres.
+    const QString key = currentViewKey();
+    if (!m_drawingViews.contains(key)) {
+        m_status->showMessage(tr("Open a drawing first: its annotations are what this crops"));
+        return;
+    }
+    double x0 = 0.0, y0 = 0.0, x1 = 0.0, y1 = 0.0;
+    for (const auto& v : bridge("drawings").value("drawings").toArray()) {
+        const QJsonObject d = v.toObject();
+        if (d.value("guid").toString() != key)
+            continue;
+        const QJsonArray crop = d.value("annotation_crop").toArray();
+        if (crop.size() == 4) {
+            x0 = crop.at(0).toDouble();
+            y0 = crop.at(1).toDouble();
+            x1 = crop.at(2).toDouble();
+            y1 = crop.at(3).toDouble();
+        }
+    }
+    if (x1 <= x0 || y1 <= y0) { // no annotation crop yet: the top-left quarter of an A1 page
+        x0 = 0.0;
+        y0 = 0.0;
+        x1 = 594.0;
+        y1 = 420.0;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Annotation crop"));
+    auto* form = new QFormLayout(&dialog);
+    auto spin = [&](double value) {
+        auto* box = new QDoubleSpinBox(&dialog);
+        box->setRange(-1e6, 1e6);
+        box->setDecimals(1);
+        box->setSuffix(tr(" mm"));
+        box->setValue(value);
+        return box;
+    };
+    auto* left = spin(std::min(x0, x1));
+    auto* top = spin(std::min(y0, y1));
+    auto* right = spin(std::max(x0, x1));
+    auto* bottom = spin(std::max(y0, y1));
+    form->addRow(tr("Left:"), left);
+    form->addRow(tr("Top:"), top);
+    form->addRow(tr("Right:"), right);
+    form->addRow(tr("Bottom:"), bottom);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (right->value() - left->value() < 1e-6 || bottom->value() - top->value() < 1e-6) {
+        showError(tr("Annotation crop"), tr("The crop needs a positive width and height."));
+        return;
+    }
+    const QJsonObject r = bridge("set_annotation_crop",
+        {key, QString::number(left->value()), QString::number(top->value()),
+         QString::number(right->value()), QString::number(bottom->value())});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Annotation crop"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    regenerateDrawing(key);
+    m_status->showMessage(tr("Annotations cropped"));
+}
+
+void MainWindow::scopeBoxesCommand()
+{
+    // W5.5: named 3D boxes; a drawing keeps only the elements inside its box.
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Scope boxes"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("scopeBoxList"));
+    layout->addWidget(list);
+    auto refresh = [this, list] {
+        list->clear();
+        for (const QJsonValue& v : bridge("scope_boxes").value("scope_boxes").toArray()) {
+            const QJsonObject box = v.toObject();
+            const QJsonArray lo = box.value("min").toArray();
+            const QJsonArray hi = box.value("max").toArray();
+            auto* item = new QListWidgetItem(tr("%1  (%2, %3, %4) – (%5, %6, %7)")
+                .arg(box.value("name").toString())
+                .arg(lo.at(0).toDouble(), 0, 'f', 2).arg(lo.at(1).toDouble(), 0, 'f', 2)
+                .arg(lo.at(2).toDouble(), 0, 'f', 2).arg(hi.at(0).toDouble(), 0, 'f', 2)
+                .arg(hi.at(1).toDouble(), 0, 'f', 2).arg(hi.at(2).toDouble(), 0, 'f', 2), list);
+            item->setData(Qt::UserRole, box.value("id").toString());
+        }
+    };
+    refresh();
+    auto* row = new QHBoxLayout;
+    auto* fromSelection = new QPushButton(tr("From selection..."), &dialog);
+    fromSelection->setObjectName(QStringLiteral("scopeFromSelection"));
+    auto* assign = new QPushButton(tr("Assign to view"), &dialog);
+    assign->setObjectName(QStringLiteral("scopeAssign"));
+    auto* clear = new QPushButton(tr("Clear view scope"), &dialog);
+    clear->setObjectName(QStringLiteral("scopeClear"));
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    remove->setObjectName(QStringLiteral("scopeDelete"));
+    row->addWidget(fromSelection);
+    row->addWidget(assign);
+    row->addWidget(clear);
+    row->addWidget(remove);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(fromSelection, &QPushButton::clicked, &dialog, [this, refresh] {
+        if (m_selection.isEmpty()) {
+            m_status->showMessage(tr("Select elements to bound the box"));
+            return;
+        }
+        QJsonArray selected;
+        for (const QString& guid : m_selection)
+            selected.append(guid);
+        const QJsonObject b = bridge("selection_bounds",
+            {QString::fromUtf8(QJsonDocument(selected).toJson(QJsonDocument::Compact))});
+        if (!b.value("ok").toBool()) {
+            showError(tr("Scope boxes"), b.value("error").toString());
+            return;
+        }
+        bool ok = false;
+        const QString name = QInputDialog::getText(this, tr("Scope box"), tr("Name:"),
+            QLineEdit::Normal, tr("Scope box"), &ok).trimmed();
+        if (!ok || name.isEmpty())
+            return;
+        const QJsonObject r = bridge("create_scope_box",
+            {name,
+             QString::fromUtf8(QJsonDocument(b.value("min").toArray()).toJson(QJsonDocument::Compact)),
+             QString::fromUtf8(QJsonDocument(b.value("max").toArray()).toJson(QJsonDocument::Compact)),
+             QString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Scope boxes"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        refresh();
+    });
+    connect(assign, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QString key = currentViewKey();
+        if (!m_drawingViews.contains(key)) {
+            m_status->showMessage(tr("Open a drawing first"));
+            return;
+        }
+        const QJsonObject r = bridge("assign_scope_box", {key, item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Scope boxes"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        regenerateDrawing(key);
+        m_status->showMessage(tr("Drawing scoped"));
+    });
+    connect(clear, &QPushButton::clicked, &dialog, [this] {
+        const QString key = currentViewKey();
+        if (!m_drawingViews.contains(key)) {
+            m_status->showMessage(tr("Open a drawing first"));
+            return;
+        }
+        const QJsonObject r = bridge("assign_scope_box", {key, QString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Scope boxes"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        regenerateDrawing(key);
+        m_status->showMessage(tr("Drawing scope cleared"));
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_scope_box", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Scope boxes"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        refresh();
+    });
+    dialog.exec();
+}
+
+void MainWindow::viewFiltersCommand()
+{
+    // W5.9: named filters that hide matching elements in the active drawing.
+    const QString key = currentViewKey();
+    const bool drawing = m_drawingViews.contains(key);
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("View filters"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("viewFilterList"));
+    layout->addWidget(list);
+    auto refresh = [this, list, key, drawing] {
+        const QSignalBlocker block(list);
+        const QJsonObject assigned = drawing
+            ? bridge("drawing_filters", {key}).value("filters").toObject() : QJsonObject();
+        list->clear();
+        for (const QJsonValue& v : bridge("view_filters").value("filters").toArray()) {
+            const QJsonObject f = v.toObject();
+            auto* item = new QListWidgetItem(f.value("name").toString(), list);
+            item->setData(Qt::UserRole, f.value("id").toString());
+            item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+            item->setCheckState(assigned.value(f.value("id").toString()).toBool() ? Qt::Checked : Qt::Unchecked);
+        }
+    };
+    refresh();
+    auto* row = new QHBoxLayout;
+    auto* add = new QPushButton(tr("New filter..."), &dialog);
+    add->setObjectName(QStringLiteral("viewFilterNew"));
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    remove->setObjectName(QStringLiteral("viewFilterDelete"));
+    row->addWidget(add);
+    row->addWidget(remove);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(list, &QListWidget::itemChanged, &dialog, [this, key, drawing](QListWidgetItem* item) {
+        if (!drawing || item == nullptr)
+            return;
+        const QJsonObject r = bridge("assign_view_filter",
+            {key, item->data(Qt::UserRole).toString(),
+             item->checkState() == Qt::Checked ? QStringLiteral("true") : QStringLiteral("false")});
+        if (!r.value("ok").toBool()) {
+            showError(tr("View filters"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        regenerateDrawing(key);
+    });
+    connect(add, &QPushButton::clicked, &dialog, [this, refresh] {
+        QDialog editor(this);
+        editor.setWindowTitle(tr("New filter"));
+        auto* form = new QFormLayout(&editor);
+        auto* name = new QLineEdit(&editor);
+        auto* property = new QLineEdit(&editor);
+        property->setPlaceholderText(QStringLiteral("Pset_WallCommon.IsExternal"));
+        auto* op = new QComboBox(&editor);
+        op->addItem(tr("Equals"), QStringLiteral("equals"));
+        op->addItem(tr("Contains"), QStringLiteral("contains"));
+        op->addItem(tr("True"), QStringLiteral("true"));
+        op->addItem(tr("False"), QStringLiteral("false"));
+        op->addItem(tr("Exists"), QStringLiteral("exists"));
+        op->addItem(tr("Missing"), QStringLiteral("missing"));
+        op->addItem(tr("Less than"), QStringLiteral("less"));
+        op->addItem(tr("More than"), QStringLiteral("more"));
+        auto* value = new QLineEdit(&editor);
+        auto* action = new QComboBox(&editor);
+        action->setObjectName(QStringLiteral("viewFilterAction"));
+        action->addItem(tr("Hide"), QStringLiteral("hide"));
+        action->addItem(tr("Halftone"), QStringLiteral("halftone"));
+        action->addItem(tr("Line override"), QStringLiteral("line"));
+        auto* lineColour = new QLineEdit(QStringLiteral("#808080"), &editor);
+        auto* lineWeight = new QDoubleSpinBox(&editor);
+        lineWeight->setRange(0.01, 5.0);
+        lineWeight->setDecimals(2);
+        lineWeight->setValue(0.18);
+        form->addRow(tr("Filter name:"), name);
+        form->addRow(tr("Property:"), property);
+        form->addRow(tr("Operator:"), op);
+        form->addRow(tr("Value:"), value);
+        form->addRow(tr("Then:"), action);
+        form->addRow(tr("Line colour:"), lineColour);
+        form->addRow(tr("Line weight:"), lineWeight);
+        auto syncAction = [action, lineColour, lineWeight] {
+            const bool line = action->currentData().toString() == QLatin1String("line");
+            lineColour->setEnabled(line);
+            lineWeight->setEnabled(line);
+        };
+        connect(action, &QComboBox::currentIndexChanged, &editor, [syncAction](int) { syncAction(); });
+        syncAction();
+        auto* ok = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &editor);
+        form->addRow(ok);
+        connect(ok, &QDialogButtonBox::accepted, &editor, &QDialog::accept);
+        connect(ok, &QDialogButtonBox::rejected, &editor, &QDialog::reject);
+        if (editor.exec() != QDialog::Accepted)
+            return;
+        const QString filterName = name->text().trimmed();
+        const QString prop = property->text().trimmed();
+        if (filterName.isEmpty() || prop.isEmpty())
+            return;
+        const QString id = filterName.toLower().replace(
+            QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
+        QJsonObject when{{"property", prop}, {"op", op->currentData().toString()}};
+        if (!value->text().trimmed().isEmpty())
+            when.insert(QStringLiteral("value"), value->text().trimmed());
+        QJsonObject then;
+        const QString how = action->currentData().toString();
+        if (how == QLatin1String("halftone"))
+            then.insert(QStringLiteral("halftone"), true);
+        else if (how == QLatin1String("line")) {
+            then.insert(QStringLiteral("line_color"), lineColour->text().trimmed());
+            then.insert(QStringLiteral("line_weight"), lineWeight->value());
+        } else
+            then.insert(QStringLiteral("hide"), true);
+        const QJsonArray rules{QJsonObject{{"name", filterName}, {"when", when}, {"then", then}}};
+        const QJsonObject r = bridge("save_view_filter",
+            {id, filterName, QString::fromUtf8(QJsonDocument(rules).toJson(QJsonDocument::Compact))});
+        if (!r.value("ok").toBool()) {
+            showError(tr("View filters"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        refresh();
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_view_filter", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("View filters"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        refresh();
+    });
+    dialog.exec();
 }
 
 void MainWindow::clearDrawingCrop()
@@ -3249,10 +3955,90 @@ void MainWindow::buildModelingToolbar()
     newSketch->setObjectName(QStringLiteral("actionNewSketch"));
     newSketch->setToolTip(tr("A worksheet at a chosen height for free 2D drawing; convert its lines to walls, slabs or roofs"));
     connect(newSketch, &QAction::triggered, this, &MainWindow::createSketchCommand);
+    QAction* wallFromFace = model->addAction(tr("Wall from &face...")); // W16.4
+    wallFromFace->setObjectName(QStringLiteral("actionWallFromFace"));
+    wallFromFace->setToolTip(tr("Create a wall along the base of a picked vertical face"));
+    connect(wallFromFace, &QAction::triggered, this, [this] { faceBuildCommand(QStringLiteral("wall")); });
+    QAction* curtainFromFace = model->addAction(tr("&Curtain wall from face...")); // W8.3
+    curtainFromFace->setObjectName(QStringLiteral("actionCurtainFromFace"));
+    curtainFromFace->setToolTip(tr("Create a curtain wall along the base of a picked vertical face"));
+    connect(curtainFromFace, &QAction::triggered, this, [this] { faceBuildCommand(QStringLiteral("curtain")); });
+    QAction* slabFromFace = model->addAction(tr("Slab from f&ace..."));
+    slabFromFace->setObjectName(QStringLiteral("actionSlabFromFace"));
+    slabFromFace->setToolTip(tr("Create a slab from a picked horizontal face"));
+    connect(slabFromFace, &QAction::triggered, this, [this] { faceBuildCommand(QStringLiteral("slab")); });
+    QAction* roofFromFace = model->addAction(tr("Roof from fa&ce..."));
+    roofFromFace->setObjectName(QStringLiteral("actionRoofFromFace"));
+    roofFromFace->setToolTip(tr("Create a flat roof from a picked horizontal face"));
+    connect(roofFromFace, &QAction::triggered, this, [this] { faceBuildCommand(QStringLiteral("roof")); });
+    QAction* paintFace = model->addAction(tr("&Paint face...")); // W12.5
+    paintFace->setObjectName(QStringLiteral("actionPaintFace"));
+    paintFace->setToolTip(tr("Paint a picked planar face with a building material"));
+    connect(paintFace, &QAction::triggered, this, &MainWindow::paintFaceCommand);
+    QAction* splitFace = model->addAction(tr("Split &face...")); // W12.5
+    splitFace->setObjectName(QStringLiteral("actionSplitFace"));
+    splitFace->setToolTip(tr("Split a picked planar face into two painted regions"));
+    connect(splitFace, &QAction::triggered, this, &MainWindow::splitFaceCommand);
+    QAction* workPlanes = model->addAction(tr("&Work planes..."));
+    workPlanes->setObjectName(QStringLiteral("actionWorkPlanes"));
+    workPlanes->setToolTip(tr("Save a named plane from a face and start sketches on it"));
+    connect(workPlanes, &QAction::triggered, this, &MainWindow::workPlanesCommand);
     QAction* convertSketch = model->addAction(tr("&Convert sketch..."));
     convertSketch->setObjectName(QStringLiteral("actionConvertSketch"));
     convertSketch->setToolTip(tr("Turn the active sketch's lines into walls, or its closed loops into a slab or a flat roof"));
     connect(convertSketch, &QAction::triggered, this, &MainWindow::convertSketchCommand);
+    QAction* updateSketch = model->addAction(tr("&Update sketch"));
+    updateSketch->setObjectName(QStringLiteral("actionUpdateSketch"));
+    updateSketch->setToolTip(tr("Re-run the sketch's last conversion after its lines changed"));
+    connect(updateSketch, &QAction::triggered, this, &MainWindow::updateSketchCommand);
+    QAction* convert2D = model->addAction(tr("Convert selected &2D..."));
+    convert2D->setObjectName(QStringLiteral("actionConvert2D"));
+    convert2D->setToolTip(tr("Turn selected 2D lines into walls, or selected closed loops into a slab or a flat roof"));
+    connect(convert2D, &QAction::triggered, this, &MainWindow::convert2DCommand);
+    QAction* newLegend = model->addAction(tr("New &legend view...")); // W5.7
+    newLegend->setObjectName(QStringLiteral("actionNewLegendView"));
+    newLegend->setToolTip(tr("A free-form worksheet for symbols and text that can be placed on sheets"));
+    connect(newLegend, &QAction::triggered, this, &MainWindow::newLegendViewCommand);
+    QAction* placeLegend = model->addAction(tr("Place legend &view...")); // W5.7
+    placeLegend->setObjectName(QStringLiteral("actionPlaceLegendView"));
+    placeLegend->setToolTip(tr("Place a legend view's drawing on a sheet"));
+    connect(placeLegend, &QAction::triggered, this, &MainWindow::placeLegendViewCommand);
+    QAction* matchline = model->addAction(tr("&Matchline from selection")); // W5.6
+    matchline->setObjectName(QStringLiteral("actionMatchline"));
+    matchline->setToolTip(tr("Mark a selected line as a matchline with a label"));
+    connect(matchline, &QAction::triggered, this, &MainWindow::matchlineFromSelectionCommand);
+    QAction* modelLine = model->addAction(tr("Convert to &model line")); // W12.4
+    modelLine->setObjectName(QStringLiteral("actionModelLine"));
+    modelLine->setToolTip(tr("Turn selected 2D lines or polylines into 3D model lines"));
+    connect(modelLine, &QAction::triggered, this, &MainWindow::modelLineFromSelectionCommand);
+    QAction* symbolicLine = model->addAction(tr("Symbolic line from &shape...")); // W12.4
+    symbolicLine->setObjectName(QStringLiteral("actionSymbolicLine"));
+    symbolicLine->setToolTip(tr("A view-only line attached to an element, shown in plans and details only"));
+    connect(symbolicLine, &QAction::triggered, this, &MainWindow::symbolicLineFromSelectionCommand);
+    QAction* pickLines = model->addAction(tr("Pick &lines from selection"));
+    pickLines->setObjectName(QStringLiteral("actionPickLines"));
+    pickLines->setToolTip(tr("Trace selected walls, slabs and roofs onto the active sketch"));
+    connect(pickLines, &QAction::triggered, this, &MainWindow::pickLinesCommand);
+    QAction* createAssembly = model->addAction(tr("Create &assembly..."));
+    createAssembly->setObjectName(QStringLiteral("actionCreateAssembly"));
+    createAssembly->setToolTip(tr("Group selected elements of one level into an IFC assembly"));
+    connect(createAssembly, &QAction::triggered, this, &MainWindow::createAssemblyCommand);
+    QAction* assemblies = model->addAction(tr("&Assemblies..."));
+    assemblies->setObjectName(QStringLiteral("actionAssemblies"));
+    assemblies->setToolTip(tr("List assemblies and delete them, keeping their members"));
+    connect(assemblies, &QAction::triggered, this, &MainWindow::assembliesCommand);
+    QAction* divideParts = model->addAction(tr("Divide &parts...")); // W4.3
+    divideParts->setObjectName(QStringLiteral("actionDivideParts"));
+    divideParts->setToolTip(tr("Split selected walls by length or slabs/roofs into strips"));
+    connect(divideParts, &QAction::triggered, this, &MainWindow::dividePartsCommand);
+    QAction* mergeParts = model->addAction(tr("&Merge parts"));
+    mergeParts->setObjectName(QStringLiteral("actionMergeParts"));
+    mergeParts->setToolTip(tr("Remove the parts of selected elements and restore their own body"));
+    connect(mergeParts, &QAction::triggered, this, &MainWindow::mergePartsCommand);
+    QAction* toggleParts = model->addAction(tr("Toggle parts &display")); // W4.4
+    toggleParts->setObjectName(QStringLiteral("actionToggleParts"));
+    toggleParts->setToolTip(tr("Show the parts or the original body of the selected divided elements"));
+    connect(toggleParts, &QAction::triggered, this, &MainWindow::togglePartsCommand);
     QAction* massingBox = model->addAction(tr("Massing &box...")); // D201
     massingBox->setObjectName(QStringLiteral("actionMassingBox"));
     massingBox->setToolTip(tr("A conceptual massing box on the active level, with floor-area totals"));
@@ -3654,6 +4440,14 @@ void MainWindow::buildModelingToolbar()
     flipAction->setObjectName(QStringLiteral("actionFlipWalls"));
     flipAction->setToolTip(tr("Mirror the selected walls' layers about their reference lines"));
     connect(flipAction, &QAction::triggered, this, [this] { flipWalls(m_selection); });
+    QAction* curveWall = model->addAction(tr("&Curve wall..."));
+    curveWall->setObjectName(QStringLiteral("actionCurveWall"));
+    curveWall->setToolTip(tr("Curve one straight wall by a radius; its type, layer and properties stay"));
+    connect(curveWall, &QAction::triggered, this, &MainWindow::curveWallCommand);
+    QAction* straightenWall = model->addAction(tr("&Straighten wall"));
+    straightenWall->setObjectName(QStringLiteral("actionStraightenWall"));
+    straightenWall->setToolTip(tr("Replace one curved wall with the straight wall between its ends"));
+    connect(straightenWall, &QAction::triggered, this, &MainWindow::straightenWallCommand);
     QAction* updateObjects = model->addAction(tr("Update library objects"));
     updateObjects->setObjectName(QStringLiteral("actionUpdateLibraryObjects"));
     updateObjects->setToolTip(tr("Regenerate every placed object whose library definition changed"));
@@ -3696,6 +4490,30 @@ void MainWindow::buildModelingToolbar()
     QAction* heightAction = model->addAction(tr("Wall &height..."));
     heightAction->setObjectName(QStringLiteral("actionWallHeight"));
     connect(heightAction, &QAction::triggered, this, &MainWindow::wallHeightDialog);
+    QAction* grade = model->addAction(tr("Grade to a &point...")); // W7.3
+    grade->setObjectName(QStringLiteral("actionGradeToPoint"));
+    grade->setToolTip(tr("Flatten a circular area of a terrain to an elevation"));
+    connect(grade, &QAction::triggered, this, &MainWindow::gradeToPointCommand);
+    QAction* gradeLine = model->addAction(tr("Grade to a &line...")); // W7.3
+    gradeLine->setObjectName(QStringLiteral("actionGradeToLine"));
+    gradeLine->setToolTip(tr("Flatten a corridor along a line to an elevation"));
+    connect(gradeLine, &QAction::triggered, this, &MainWindow::gradeToLineCommand);
+    QAction* slopeArrow = model->addAction(tr("Slope &arrow...")); // W7.3
+    slopeArrow->setObjectName(QStringLiteral("actionSlopeArrow"));
+    slopeArrow->setToolTip(tr("Add a downhill slope arrow with its percentage"));
+    connect(slopeArrow, &QAction::triggered, this, &MainWindow::slopeArrowCommand);
+    QAction* subregions = model->addAction(tr("Terrain &subregions...")); // W7.2
+    subregions->setObjectName(QStringLiteral("actionSubregions"));
+    subregions->setToolTip(tr("Named terrain regions with their own material, offset and cut/fill"));
+    connect(subregions, &QAction::triggered, this, &MainWindow::subregionsCommand);
+    QAction* sitePlan = model->addAction(tr("&Site plan...")); // W7.4
+    sitePlan->setObjectName(QStringLiteral("actionSitePlan"));
+    sitePlan->setToolTip(tr("A worksheet with terrain contours, property lines and a north arrow"));
+    connect(sitePlan, &QAction::triggered, this, &MainWindow::sitePlanCommand);
+    QAction* parcels = model->addAction(tr("Property &lines...")); // W7.1
+    parcels->setObjectName(QStringLiteral("actionParcels"));
+    parcels->setToolTip(tr("Closed parcel lines with area, perimeter and bearings"));
+    connect(parcels, &QAction::triggered, this, &MainWindow::parcelsCommand);
     QAction* terrainAction = model->addAction(tr("Ter&rain...")); // site mesh from points or contours
     terrainAction->setObjectName(QStringLiteral("actionTerrain"));
     terrainAction->setToolTip(tr("Create a triangulated site mesh from survey points or contour polylines"));
@@ -4499,6 +5317,18 @@ void MainWindow::refreshSnapData()
     if (!m_levels)
         return;
     const QString storey = m_levels->activeStorey();
+    // A face sketch uses plane coordinates; the plan snap data is in world x/y, so object snaps are off.
+    for (const QJsonValue& v : bridge("sketches").value("sketches").toArray()) {
+        const QJsonObject s = v.toObject();
+        if (s.value("guid").toString() != storey)
+            continue;
+        const QJsonArray normal = s.value("plane").toObject().value("normal").toArray();
+        if (normal.size() == 3 && std::abs(normal.at(2).toDouble()) < 0.99) {
+            applySnapData(QJsonObject{}, ++m_snapToken);
+            return;
+        }
+        break;
+    }
     const QString mesh = m_prefs.meshVertexSnaps() ? QStringLiteral("1") : QStringLiteral("0"); // D92
     const quint64 token = ++m_snapToken;
     m_snapWanted = token;
@@ -5039,6 +5869,7 @@ void MainWindow::editWorkPlane()
         return;
     }
     applyWorkPlane();
+    saveViewWorkPlane();
     m_status->showMessage(tr("Drawing at work plane %1 m").arg(z));
 }
 
@@ -5069,10 +5900,48 @@ gp_Dir MainWindow::workPlaneNormal()
     return gp_Dir(std::sin(tilt) * std::cos(bearing), std::sin(tilt) * std::sin(bearing), std::cos(tilt));
 }
 
+void MainWindow::loadViewWorkPlane(const QString& storey)
+{
+    if (storey.isEmpty())
+        return;
+    const QJsonObject r = bridge("level_work_plane", {storey});
+    if (!r.value("ok").toBool())
+        return;
+    const QJsonObject plane = r.value("plane").toObject();
+    if (plane.isEmpty())
+        return;
+    const QJsonObject result = bridge("set_work_plane",
+        {QString::number(plane.value("z").toDouble()),
+         plane.value("enabled").toBool() ? QStringLiteral("true") : QStringLiteral("false"),
+         QString::number(plane.value("angle").toDouble()),
+         QString::number(plane.value("tilt").toDouble()),
+         QString::number(plane.value("bearing").toDouble())});
+    if (result.value("ok").toBool())
+        applyWorkPlane();
+}
+
+void MainWindow::saveViewWorkPlane()
+{
+    const QString storey = m_levels->activeStorey();
+    if (storey.isEmpty())
+        return;
+    const QJsonObject plane = bridge("work_plane");
+    if (!plane.value("ok").toBool())
+        return;
+    bridge("set_level_work_plane", {storey,
+        plane.value("enabled").toBool() ? QStringLiteral("true") : QStringLiteral("false"),
+        QString::number(plane.value("z").toDouble()),
+        QString::number(plane.value("angle").toDouble()),
+        QString::number(plane.value("tilt").toDouble()),
+        QString::number(plane.value("bearing").toDouble())});
+}
+
 void MainWindow::applyWorkPlane()
 {
     if (!m_viewport)
         return;
+    if (m_viewport->isSketchView())
+        return; // W16: a sketch view keeps its plane normal, not the project work plane
     m_viewport->setWorkPlaneZ(workPlaneZ());
     m_viewport->setPlanRotation(workPlaneAngle());
     m_viewport->setWorkPlaneNormal(workPlaneNormal());
@@ -5097,6 +5966,7 @@ void MainWindow::editWorkPlaneRotation()
         return;
     }
     applyWorkPlane();
+    saveViewWorkPlane();
     m_status->showMessage(tr("Plan rotated %1 degrees").arg(degrees));
 }
 
@@ -5142,6 +6012,7 @@ void MainWindow::editWorkPlaneTilt()
         return;
     }
     applyWorkPlane();
+    saveViewWorkPlane();
     if (tilt->value() <= 0.0)
         m_status->showMessage(tr("Work plane is level at %1 m").arg(workPlaneZ()));
     else
@@ -6847,7 +7718,8 @@ void MainWindow::applyToolbarPreferences()
 void MainWindow::refreshAnnotations()
 {
     QVector<Viewport::Annotation> list;
-    for (const auto& v : bridge("annotations", {m_levels->activeStorey()}).value("annotations").toArray()) {
+    const QJsonObject data = bridge("annotations", {m_levels->activeStorey()});
+    for (const auto& v : data.value("annotations").toArray()) {
         const QJsonObject o = v.toObject();
         Viewport::Annotation a{o.value("guid").toString(), o.value("kind").toString(), o.value("text").toString(), {},
             o.value("size").toDouble(2.5), o.value("pen").toInt(0)};
@@ -6871,9 +7743,177 @@ void MainWindow::refreshAnnotations()
         list << a;
     }
     readStairSymbols(stairSymbolData(), &list); // D88: plan symbols of the level's stairs and ramps
-    m_viewport->setAnnotations(list, m_levels->activeElevation());
+    const QJsonObject plane = data.value("plane").toObject();
+    gp_Trsf transform;
+    if (!plane.isEmpty()) {
+        const QJsonArray o = plane.value("origin").toArray();
+        const QJsonArray x = plane.value("x").toArray();
+        const QJsonArray y = plane.value("y").toArray();
+        const QJsonArray n = plane.value("normal").toArray();
+        if (o.size() == 3 && x.size() == 3 && y.size() == 3 && n.size() == 3) {
+            transform.SetValues(x.at(0).toDouble(), y.at(0).toDouble(), n.at(0).toDouble(), o.at(0).toDouble(),
+                                x.at(1).toDouble(), y.at(1).toDouble(), n.at(1).toDouble(), o.at(1).toDouble(),
+                                x.at(2).toDouble(), y.at(2).toDouble(), n.at(2).toDouble(), o.at(2).toDouble());
+        }
+    }
+    m_viewport->setAnnotations(list, plane.isEmpty() ? m_levels->activeElevation() : 0.0, transform);
+    refreshModelLines();
     if (!m_selection.isEmpty())
         m_viewport->selectGuids(m_selection);
+}
+
+void MainWindow::refreshModelLines()
+{
+    QVector<QVector<gp_Pnt>> lines;
+    for (const QJsonValue& v : bridge("model_lines").value("lines").toArray()) {
+        QVector<gp_Pnt> line;
+        for (const QJsonValue& p : v.toObject().value("points").toArray()) {
+            const QJsonArray a = p.toArray();
+            line << gp_Pnt(a.at(0).toDouble(), a.at(1).toDouble(), a.at(2).toDouble());
+        }
+        if (line.size() >= 2)
+            lines << line;
+    }
+    if (m_viewport != nullptr)
+        m_viewport->setModelLines(lines); // 3D view only: plan tabs have no model-line layer
+}
+
+void MainWindow::newLegendViewCommand()
+{
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("New legend view"), tr("Name:"),
+        QLineEdit::Normal, tr("Legend view"), &ok).trimmed();
+    if (!ok || name.isEmpty())
+        return;
+    const QJsonObject r = bridge("create_legend_view", {name});
+    if (!r.value("ok").toBool()) {
+        showError(tr("New legend view"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    openPlanTab(r.value("guid").toString());
+    m_status->showMessage(tr("Draw symbols and text on the legend view, then place it on a sheet"));
+}
+
+void MainWindow::placeLegendViewCommand()
+{
+    const QJsonArray sheets = bridge("sheets").value("sheets").toArray();
+    const QJsonArray legends = bridge("legend_views").value("legend_views").toArray();
+    if (sheets.isEmpty() || legends.isEmpty()) {
+        showError(tr("Place legend view"), tr("Create a sheet and a legend view first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Place legend view"));
+    auto* form = new QFormLayout(&dialog);
+    auto* sheet = new QComboBox(&dialog);
+    for (const QJsonValue& v : sheets) {
+        const QJsonObject s = v.toObject();
+        sheet->addItem(s.value("number").toString() + QStringLiteral("  ") + s.value("title").toString(),
+                       s.value("number").toString());
+    }
+    auto* legend = new QComboBox(&dialog);
+    for (const QJsonValue& v : legends) {
+        const QJsonObject l = v.toObject();
+        legend->addItem(l.value("name").toString(), l.value("guid").toString());
+    }
+    form->addRow(tr("Sheet:"), sheet);
+    form->addRow(tr("Legend view:"), legend);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("place_legend_view",
+        {sheet->currentData().toString(), legend->currentData().toString()});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Place legend view"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Legend view placed on the sheet"));
+}
+
+void MainWindow::matchlineFromSelectionCommand()
+{
+    // W5.6: a selected line becomes a matchline with a label.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select a line first"));
+        return;
+    }
+    QJsonArray points;
+    const QJsonObject data = bridge("annotations", {m_levels->activeStorey()});
+    for (const QJsonValue& v : data.value("annotations").toArray()) {
+        const QJsonObject a = v.toObject();
+        if (a.value("guid").toString() != m_selection.first())
+            continue;
+        for (const QJsonValue& p : a.value("points").toArray())
+            points.append(p);
+    }
+    if (points.size() != 2) {
+        m_status->showMessage(tr("Select a line (two points)"));
+        return;
+    }
+    bool ok = false;
+    const QString label = QInputDialog::getText(this, tr("Matchline"), tr("Label:"),
+        QLineEdit::Normal, tr("Match line"), &ok).trimmed();
+    if (!ok || label.isEmpty())
+        return;
+    const QJsonArray a = points.at(0).toArray();
+    const QJsonArray b = points.at(1).toArray();
+    const QJsonObject r = bridge("create_matchline",
+        {m_levels->activeStorey(), QString::number(a.at(0).toDouble(), 'g', 17),
+         QString::number(a.at(1).toDouble(), 'g', 17), QString::number(b.at(0).toDouble(), 'g', 17),
+         QString::number(b.at(1).toDouble(), 'g', 17), label});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Matchline"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Matchline created"));
+}
+
+void MainWindow::modelLineFromSelectionCommand()
+{
+    // W12.4: 2D lines and polylines become 3D model lines at their level.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select 2D lines or polylines first"));
+        return;
+    }
+    int converted = 0;
+    QString error;
+    for (const QString& guid : m_selection) {
+        const QJsonObject r = bridge("model_line_from_shape", {guid});
+        if (!r.value("ok").toBool()) {
+            error = r.value("error").toString();
+            continue;
+        }
+        afterEdit(r);
+        ++converted;
+    }
+    if (!error.isEmpty())
+        showError(tr("Model line"), error);
+    m_status->showMessage(tr("Converted to model lines: %n", nullptr, converted));
+}
+
+void MainWindow::symbolicLineFromSelectionCommand()
+{
+    // W12.4: select the host and a 2D line; the line becomes view-only and follows the host.
+    if (m_selection.size() != 2) {
+        m_status->showMessage(tr("Select the host element and a 2D line"));
+        return;
+    }
+    QJsonObject r = bridge("symbolic_line_from_shape",
+        {m_selection.at(0), m_selection.at(1)});
+    if (!r.value("ok").toBool())
+        r = bridge("symbolic_line_from_shape", {m_selection.at(1), m_selection.at(0)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Symbolic line"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Symbolic line created"));
 }
 
 bool MainWindow::addAnnotation(const QString& kind, const QVector<QPointF>& points, const QString& text)
@@ -7199,9 +8239,12 @@ void MainWindow::activateView(const QString& key)
     if (switched) {
         updateCutSliderRange();
         m_cutLabel->setText(formatLength(m_cutHeight->value()));
-        m_viewport->setWorkPlaneZ(workPlaneZ());
-        m_viewport->setPlanRotation(workPlaneAngle());
-        m_viewport->setWorkPlaneNormal(workPlaneNormal());
+        if (!m_viewport->isSketchView()) {
+            loadViewWorkPlane(host->storey());
+            m_viewport->setWorkPlaneZ(workPlaneZ());
+            m_viewport->setPlanRotation(workPlaneAngle());
+            m_viewport->setWorkPlaneNormal(workPlaneNormal());
+        }
         applyCuts();
         refreshAnnotations(); // this view's level notes, grid and markers
         refreshNorthArrow();  // D92: the plan north indicator
@@ -7288,9 +8331,29 @@ Viewport* MainWindow::openPlanTab(const QString& storey)
     m_hosts.insert(key, host);
     for (const auto& c : std::as_const(m_viewConnectors))
         c(view);
-    view->setPlanView(elevation);
+    QJsonObject sketchPlane;
+    for (const QJsonValue& v : bridge("sketches").value("sketches").toArray())
+        if (v.toObject().value("guid").toString() == storey)
+            sketchPlane = v.toObject().value("plane").toObject();
+    const QJsonArray normal = sketchPlane.value("normal").toArray();
+    const bool tilted = normal.size() == 3 && std::abs(normal.at(2).toDouble()) < 0.99;
+    if (tilted) {
+        const QJsonArray origin = sketchPlane.value("origin").toArray();
+        const QJsonArray x = sketchPlane.value("x").toArray();
+        const QJsonArray y = sketchPlane.value("y").toArray();
+        if (origin.size() == 3 && x.size() == 3 && y.size() == 3) {
+            view->setSketchPlane(gp_Pnt(origin.at(0).toDouble(), origin.at(1).toDouble(), origin.at(2).toDouble()),
+                                 gp_Dir(x.at(0).toDouble(), x.at(1).toDouble(), x.at(2).toDouble()),
+                                 gp_Dir(y.at(0).toDouble(), y.at(1).toDouble(), y.at(2).toDouble()),
+                                 gp_Dir(normal.at(0).toDouble(), normal.at(1).toDouble(), normal.at(2).toDouble()));
+        } else {
+            view->setPlanView(elevation);
+        }
+    } else {
+        view->setPlanView(elevation);
+    }
     CutSettings cut;
-    cut.planCut = true; // a plan is a horizontal cut
+    cut.planCut = !tilted; // a sketch on a face has no horizontal plan cut
     cut.height = planCutForLevel(storey); // D91: the level's own slice, else the project setting
     m_cuts.insert(view, cut);
     // The cut fill (poché) is built synchronously on a medium model: say what is happening instead of
@@ -7310,7 +8373,9 @@ Viewport* MainWindow::openPlanTab(const QString& storey)
     }
     m_dock->addView(key, tr("%1 plan").arg(name), host, true, newViewPlacement());
     m_dock->raise(key); // activateView(): the level, the cut, the chrome, the annotations
-    view->fitModel(); // the tab has its size now: frame the model, not the plan's unbounded grid
+    refreshAnnotations(); // a sketch view is new: its plane drawing has to be shown now
+    if (!tilted)
+        view->fitModel(); // the tab has its size now: frame the model, not the plan's unbounded grid
     return view;
 }
 
@@ -8428,6 +9493,439 @@ void MainWindow::roomScheduleDialog()
     openSchedules(QStringLiteral("rooms")); // the room schedule is one of the schedules (D77)
 }
 
+void MainWindow::roomColorsCommand()
+{
+    // W12.1: fill each room by its name, number or long name on plans.
+    const QJsonObject scheme = bridge("color_scheme");
+    if (!scheme.value("ok").toBool()) {
+        showError(tr("Room colour schemes"), scheme.value("error").toString());
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Room colour schemes"));
+    auto* form = new QFormLayout(&dialog);
+    auto* field = new QComboBox(&dialog);
+    field->setObjectName(QStringLiteral("roomColorField"));
+    field->addItem(tr("Name"), QStringLiteral("name"));
+    field->addItem(tr("Number"), QStringLiteral("number"));
+    field->setCurrentIndex(std::max(0, field->findData(scheme.value("field").toString())));
+    form->addRow(tr("Colour by:"), field);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("roomColorList"));
+    QHash<QString, QString> colours;
+    const QJsonObject entries = scheme.value("entries").toObject();
+    const QString fallback = scheme.value("default").toString();
+    for (const QJsonValue& v : scheme.value("values").toArray()) {
+        const QString value = v.toString();
+        const QString colour = entries.value(value).toString(fallback);
+        colours.insert(value, colour);
+        auto* item = new QListWidgetItem(value, list);
+        item->setData(Qt::UserRole, value);
+        if (!colour.isEmpty())
+            item->setBackground(QColor(colour));
+    }
+    form->addRow(tr("Values:"), list);
+    auto* pick = new QPushButton(tr("Colour..."), &dialog);
+    pick->setObjectName(QStringLiteral("roomColorPick"));
+    form->addRow(pick);
+    auto* legend = new QCheckBox(tr("Show legend"), &dialog);
+    legend->setObjectName(QStringLiteral("roomColorLegend"));
+    legend->setChecked(scheme.value("legend").toBool());
+    form->addRow(legend);
+    connect(pick, &QPushButton::clicked, &dialog, [&] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QString value = item->data(Qt::UserRole).toString();
+        QColor current(colours.value(value));
+        const QColor chosen = QColorDialog::getColor(current.isValid() ? current : QColor(Qt::white), &dialog);
+        if (!chosen.isValid())
+            return;
+        colours[value] = chosen.name();
+        item->setBackground(chosen);
+    });
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QJsonObject entriesOut;
+    for (auto it = colours.constBegin(); it != colours.constEnd(); ++it)
+        if (!it.value().isEmpty())
+            entriesOut.insert(it.key(), it.value());
+    const QJsonObject r = bridge("set_color_scheme", {QString::fromUtf8(QJsonDocument(
+        QJsonObject{{"field", field->currentData().toString()}, {"entries", entriesOut},
+                    {"legend", legend->isChecked()},
+                    {"legend_title", scheme.value("legend_title").toString()}})
+        .toJson(QJsonDocument::Compact))});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Room colour schemes"), r.value("error").toString());
+        return;
+    }
+    m_settings = r.value("settings").toObject();
+    setWindowModified(isDirty());
+    refreshDrawings();
+    m_status->showMessage(tr("Room colours updated"));
+}
+
+void MainWindow::keySchedulesCommand()
+{
+    // W5.4: named keys that assign shared property values to selected elements.
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Key schedules"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* lists = new QHBoxLayout;
+    auto* schedules = new QListWidget(&dialog);
+    schedules->setObjectName(QStringLiteral("keyScheduleList"));
+    auto* keys = new QListWidget(&dialog);
+    keys->setObjectName(QStringLiteral("keyList"));
+    lists->addWidget(schedules);
+    lists->addWidget(keys);
+    layout->addLayout(lists);
+    QJsonObject table = bridge("key_schedules").value("schedules").toObject();
+    auto load = [&] {
+        table = bridge("key_schedules").value("schedules").toObject();
+        schedules->clear();
+        for (auto it = table.begin(); it != table.end(); ++it) {
+            auto* item = new QListWidgetItem(it.value().toObject().value("name").toString(), schedules);
+            item->setData(Qt::UserRole, it.key());
+        }
+        if (schedules->count() > 0)
+            schedules->setCurrentRow(0);
+    };
+    auto fillKeys = [&] {
+        keys->clear();
+        QListWidgetItem* current = schedules->currentItem();
+        if (current == nullptr)
+            return;
+        const QJsonObject keyTable = table.value(current->data(Qt::UserRole).toString())
+            .toObject().value("keys").toObject();
+        for (auto it = keyTable.begin(); it != keyTable.end(); ++it)
+            new QListWidgetItem(it.key(), keys);
+    };
+    load();
+    fillKeys();
+    connect(schedules, &QListWidget::currentRowChanged, &dialog, [fillKeys](int) { fillKeys(); });
+    auto* row = new QHBoxLayout;
+    auto* add = new QPushButton(tr("New key..."), &dialog);
+    add->setObjectName(QStringLiteral("keyNew"));
+    auto* remove = new QPushButton(tr("Delete key"), &dialog);
+    remove->setObjectName(QStringLiteral("keyDelete"));
+    auto* apply = new QPushButton(tr("Apply to selection"), &dialog);
+    apply->setObjectName(QStringLiteral("keyApply"));
+    row->addWidget(add);
+    row->addWidget(remove);
+    row->addWidget(apply);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(add, &QPushButton::clicked, &dialog, [&] {
+        QDialog editor(&dialog);
+        editor.setWindowTitle(tr("New key"));
+        auto* form = new QFormLayout(&editor);
+        auto* scheduleName = new QLineEdit(schedules->currentItem() ? schedules->currentItem()->text()
+                                                                     : tr("Keys"), &editor);
+        auto* keyName = new QLineEdit(&editor);
+        keyName->setObjectName(QStringLiteral("keyName"));
+        auto* values = new QPlainTextEdit(&editor);
+        values->setObjectName(QStringLiteral("keyValues"));
+        values->setPlaceholderText(QStringLiteral(
+            "Pset_WallCommon.FireRating=EI60\nPset_WallCommon.IsExternal=true"));
+        form->addRow(tr("Schedule:"), scheduleName);
+        form->addRow(tr("Key:"), keyName);
+        form->addRow(tr("Values:"), values);
+        auto* ok = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &editor);
+        form->addRow(ok);
+        connect(ok, &QDialogButtonBox::accepted, &editor, &QDialog::accept);
+        connect(ok, &QDialogButtonBox::rejected, &editor, &QDialog::reject);
+        if (editor.exec() != QDialog::Accepted)
+            return;
+        const QString name = scheduleName->text().trimmed();
+        const QString key = keyName->text().trimmed();
+        if (name.isEmpty() || key.isEmpty())
+            return;
+        QJsonObject props;
+        for (const QString& raw : values->toPlainText().split(QLatin1Char('\n'))) {
+            const QString line = raw.trimmed();
+            if (line.isEmpty())
+                continue;
+            const int eq = line.indexOf(QLatin1Char('='));
+            const int dot = line.indexOf(QLatin1Char('.'));
+            if (eq <= dot || dot <= 0)
+                continue;
+            const QString pset = line.left(dot).trimmed();
+            const QString prop = line.mid(dot + 1, eq - dot - 1).trimmed();
+            const QString text = line.mid(eq + 1).trimmed();
+            if (pset.isEmpty() || prop.isEmpty())
+                continue;
+            QJsonValue value(text);
+            if (text.compare(QLatin1String("true"), Qt::CaseInsensitive) == 0)
+                value = true;
+            else if (text.compare(QLatin1String("false"), Qt::CaseInsensitive) == 0)
+                value = false;
+            else {
+                bool number = false;
+                const double n = text.toDouble(&number);
+                if (number)
+                    value = n;
+            }
+            QJsonObject psetValues = props.value(pset).toObject();
+            psetValues.insert(prop, value);
+            props.insert(pset, psetValues);
+        }
+        QString id = schedules->currentItem() ? schedules->currentItem()->data(Qt::UserRole).toString() : QString();
+        if (id.isEmpty())
+            id = name.toLower().replace(QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("-"));
+        QJsonObject existing = table.value(id).toObject();
+        QJsonObject keyTable = existing.value("keys").toObject();
+        keyTable.insert(key, props);
+        const QJsonObject r = bridge("save_key_schedule",
+            {id, name, QString::fromUtf8(QJsonDocument(keyTable).toJson(QJsonDocument::Compact)), QStringLiteral("[]")});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Key schedules"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        load();
+        for (int i = 0; i < schedules->count(); ++i)
+            if (schedules->item(i)->data(Qt::UserRole).toString() == id)
+                schedules->setCurrentRow(i);
+        fillKeys();
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [&] {
+        QListWidgetItem* current = schedules->currentItem();
+        QListWidgetItem* item = keys->currentItem();
+        if (current == nullptr || item == nullptr)
+            return;
+        const QString id = current->data(Qt::UserRole).toString();
+        QJsonObject schedule = table.value(id).toObject();
+        QJsonObject keyTable = schedule.value("keys").toObject();
+        keyTable.remove(item->text());
+        const QJsonObject r = bridge("save_key_schedule",
+            {id, schedule.value("name").toString(),
+             QString::fromUtf8(QJsonDocument(keyTable).toJson(QJsonDocument::Compact)), QStringLiteral("[]")});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Key schedules"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        load();
+        fillKeys();
+    });
+    connect(apply, &QPushButton::clicked, &dialog, [&] {
+        QListWidgetItem* current = schedules->currentItem();
+        QListWidgetItem* item = keys->currentItem();
+        if (current == nullptr || item == nullptr)
+            return;
+        if (m_selection.isEmpty()) {
+            m_status->showMessage(tr("Select elements first"));
+            return;
+        }
+        const QJsonObject r = bridge("apply_key",
+            {current->data(Qt::UserRole).toString(), item->text(), jsonList(m_selection)});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Key schedules"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Key \"%1\" applied to %n element(s)", nullptr, r.value("count").toInt())
+            .arg(item->text()));
+    });
+    dialog.exec();
+}
+
+void MainWindow::areaBoundariesCommand()
+{
+    // W12.2: mark closed polylines as area boundaries, tag them and see scheme totals.
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Area boundaries"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("areaBoundaryList"));
+    layout->addWidget(list);
+    auto refresh = [this, list] {
+        list->clear();
+        const QJsonObject data = bridge("area_boundaries", {m_levels->activeStorey()});
+        if (!data.value("ok").toBool())
+            return;
+        for (const QJsonValue& v : data.value("boundaries").toArray()) {
+            const QJsonObject b = v.toObject();
+            const QString name = b.value("name").toString().isEmpty() ? tr("Area")
+                                                                     : b.value("name").toString();
+            auto* item = new QListWidgetItem(tr("%1  (%2, %3 m²)")
+                .arg(name, b.value("scheme").toString(),
+                     QString::number(b.value("area").toDouble(), 'f', 2)), list);
+            item->setData(Qt::UserRole, b.value("guid").toString());
+        }
+    };
+    refresh();
+    auto* row = new QHBoxLayout;
+    auto* mark = new QPushButton(tr("Mark selection..."), &dialog);
+    mark->setObjectName(QStringLiteral("areaMark"));
+    auto* tag = new QPushButton(tr("Tag all"), &dialog);
+    tag->setObjectName(QStringLiteral("areaTag"));
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    remove->setObjectName(QStringLiteral("areaDelete"));
+    auto* colours = new QPushButton(tr("Colours..."), &dialog);
+    colours->setObjectName(QStringLiteral("areaColours"));
+    colours->setToolTip(tr("Fill area boundaries by scheme or name and show a legend"));
+    row->addWidget(mark);
+    row->addWidget(tag);
+    row->addWidget(colours);
+    row->addWidget(remove);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(colours, &QPushButton::clicked, &dialog, [this] {
+        const QJsonObject scheme = bridge("area_color_scheme");
+        if (!scheme.value("ok").toBool()) {
+            showError(tr("Area colours"), scheme.value("error").toString());
+            return;
+        }
+        QDialog editor(this);
+        editor.setWindowTitle(tr("Area colours"));
+        auto* form = new QFormLayout(&editor);
+        auto* by = new QComboBox(&editor);
+        by->setObjectName(QStringLiteral("areaColourBy"));
+        by->addItem(tr("Scheme"), QStringLiteral("scheme"));
+        by->addItem(tr("Name"), QStringLiteral("name"));
+        by->setCurrentIndex(std::max(0, by->findData(scheme.value("by").toString())));
+        form->addRow(tr("Colour by:"), by);
+        auto* list = new QListWidget(&editor);
+        list->setObjectName(QStringLiteral("areaColourList"));
+        QHash<QString, QString> colours;
+        const QJsonObject entries = scheme.value("entries").toObject();
+        const QString fallback = scheme.value("default").toString();
+        for (const QJsonValue& v : scheme.value("values").toArray()) {
+            const QString value = v.toString();
+            const QString colour = entries.value(value).toString(fallback);
+            colours.insert(value, colour);
+            auto* item = new QListWidgetItem(value, list);
+            item->setData(Qt::UserRole, value);
+            if (!colour.isEmpty())
+                item->setBackground(QColor(colour));
+        }
+        form->addRow(tr("Values:"), list);
+        auto* pick = new QPushButton(tr("Colour..."), &editor);
+        pick->setObjectName(QStringLiteral("areaColourPick"));
+        form->addRow(pick);
+        connect(pick, &QPushButton::clicked, &editor, [&] {
+            QListWidgetItem* item = list->currentItem();
+            if (item == nullptr)
+                return;
+            const QString value = item->data(Qt::UserRole).toString();
+            QColor current(colours.value(value));
+            const QColor chosen = QColorDialog::getColor(current.isValid() ? current : QColor(Qt::white), &editor);
+            if (!chosen.isValid())
+                return;
+            colours[value] = chosen.name();
+            item->setBackground(chosen);
+        });
+        auto* legend = new QCheckBox(tr("Show legend"), &editor);
+        legend->setObjectName(QStringLiteral("areaColourLegend"));
+        legend->setChecked(scheme.value("legend").toBool());
+        form->addRow(legend);
+        auto* ok = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &editor);
+        form->addRow(ok);
+        connect(ok, &QDialogButtonBox::accepted, &editor, &QDialog::accept);
+        connect(ok, &QDialogButtonBox::rejected, &editor, &QDialog::reject);
+        if (editor.exec() != QDialog::Accepted)
+            return;
+        QJsonObject entriesOut;
+        for (auto it = colours.constBegin(); it != colours.constEnd(); ++it)
+            if (!it.value().isEmpty())
+                entriesOut.insert(it.key(), it.value());
+        const QJsonObject r = bridge("set_area_color_scheme", {QString::fromUtf8(QJsonDocument(
+            QJsonObject{{"by", by->currentData().toString()}, {"entries", entriesOut},
+                        {"legend", legend->isChecked()},
+                        {"legend_title", scheme.value("legend_title").toString()}})
+            .toJson(QJsonDocument::Compact))});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Area colours"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        refreshDrawings();
+        m_status->showMessage(tr("Area colours updated"));
+    });
+    connect(mark, &QPushButton::clicked, &dialog, [this, refresh] {
+        if (m_selection.isEmpty()) {
+            m_status->showMessage(tr("Select a closed polyline or fill first"));
+            return;
+        }
+        bool ok = false;
+        const QString name = QInputDialog::getText(this, tr("Mark area boundary"), tr("Name:"),
+            QLineEdit::Normal, tr("Area"), &ok).trimmed();
+        if (!ok)
+            return;
+        const QString scheme = QInputDialog::getItem(this, tr("Mark area boundary"), tr("Scheme:"),
+            {tr("Rentable"), tr("Gross")}, 0, false, &ok);
+        if (!ok)
+            return;
+        const QString key = scheme == tr("Gross") ? QStringLiteral("gross") : QStringLiteral("rentable");
+        int marked = 0;
+        for (const QString& guid : m_selection) {
+            const QJsonObject r = bridge("mark_area_boundary", {guid, key, name});
+            if (r.value("ok").toBool()) {
+                afterEdit(r);
+                ++marked;
+            }
+        }
+        refresh();
+        m_status->showMessage(tr("Marked: %n boundary(ies)", nullptr, marked));
+    });
+    connect(tag, &QPushButton::clicked, &dialog, [this] {
+        const QJsonObject data = bridge("area_boundaries", {m_levels->activeStorey()});
+        int tagged = 0;
+        for (const QJsonValue& v : data.value("boundaries").toArray()) {
+            const QJsonObject b = v.toObject();
+            const QJsonArray points = b.value("points").toArray();
+            if (points.size() < 3)
+                continue;
+            double area = 0.0, cx = 0.0, cy = 0.0;
+            for (int i = 0; i < points.size(); ++i) {
+                const QJsonArray p = points.at(i).toArray();
+                const QJsonArray q = points.at((i + 1) % points.size()).toArray();
+                const double cross = p.at(0).toDouble() * q.at(1).toDouble()
+                    - q.at(0).toDouble() * p.at(1).toDouble();
+                area += cross;
+                cx += (p.at(0).toDouble() + q.at(0).toDouble()) * cross;
+                cy += (p.at(1).toDouble() + q.at(1).toDouble()) * cross;
+            }
+            if (std::abs(area) < 1e-9)
+                continue;
+            cx /= 3.0 * area;
+            cy /= 3.0 * area;
+            const QJsonObject r = bridge("create_area_tag",
+                {m_levels->activeStorey(), QString::number(cx, 'g', 17), QString::number(cy, 'g', 17)});
+            if (r.value("ok").toBool()) {
+                afterEdit(r);
+                ++tagged;
+            }
+        }
+        m_status->showMessage(tr("Tagged: %n boundary(ies)", nullptr, tagged));
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_area_boundary", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Area boundaries"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        refresh();
+    });
+    dialog.exec();
+}
+
 void MainWindow::areaPlanDialog()
 {
     const QJsonObject r = bridge("area_plan", {m_levels->activeStorey()});
@@ -8471,6 +9969,7 @@ SchedulesDialog* MainWindow::openSchedules(const QString& scheme)
             setSelection(guids);
         });
         connect(m_schedules, &SchedulesDialog::edited, this, [this](const QJsonObject& r) { afterEdit(r); });
+        connect(m_schedules, &SchedulesDialog::keySchedulesRequested, this, &MainWindow::keySchedulesCommand); // W5.8
         connect(this, &MainWindow::loadFinished, m_schedules, [this] { m_schedules->modelChanged(); });
     }
     if (!scheme.isEmpty())
@@ -9657,6 +11156,18 @@ void MainWindow::curtainWallDialog()
     form->addRow(tr("Mullion width:"), mullionWidth);
     form->addRow(tr("Mullion depth:"), mullionDepth);
     form->addRow(tr("Rail depth:"), railDepth);
+    QStringList spacingText;
+    for (const QJsonValue& v : current.value("spacings").toArray())
+        spacingText << QString::number(v.toDouble(), 'g', 6);
+    auto* customSpacings = new QLineEdit(spacingText.join(QStringLiteral(", ")), &dialog);
+    customSpacings->setPlaceholderText(tr("Blank: uniform mullion spacing"));
+    form->addRow(tr("Custom bay spacings:"), customSpacings);
+    auto* mullionProfile = new QComboBox(&dialog);
+    mullionProfile->addItem(tr("Rectangle"), QStringLiteral("rectangle"));
+    mullionProfile->addItem(tr("Circle"), QStringLiteral("circle"));
+    mullionProfile->setCurrentIndex(qMax(0, mullionProfile->findData(
+        current.value("mullion_profile").toString())));
+    form->addRow(tr("Mullion profile:"), mullionProfile);
     // D169: the panels' building material.
     auto* panelMaterial = new QComboBox(&dialog);
     panelMaterial->addItem(tr("None"), QString());
@@ -9749,9 +11260,23 @@ void MainWindow::curtainWallDialog()
             entry.insert(QStringLiteral("thickness"), panelThickness->value());
         panels.insert(QString::number(i), entry);
     }
+    QJsonArray spacingValues;
+    for (const QString& part : customSpacings->text().split(QLatin1Char(','))) {
+        const QString text = part.trimmed();
+        if (text.isEmpty())
+            continue;
+        bool ok = false;
+        const double value = text.toDouble(&ok);
+        if (!ok || value <= 0.0) {
+            showError(tr("Curtain wall"), tr("Custom spacings are comma-separated widths in metres"));
+            return;
+        }
+        spacingValues.append(value);
+    }
     QJsonObject values{{"height", height->value()}, {"spacing", spacing->value()},
         {"panel_thickness", thickness->value()}, {"mullion_width", mullionWidth->value()},
         {"mullion_depth", mullionDepth->value()}, {"rail_depth", railDepth->value()},
+        {"spacings", spacingValues}, {"mullion_profile", mullionProfile->currentData().toString()},
         {"panel_material", panelMaterial->currentData().toString()}, {"panels", panels}};
     const QJsonObject r = bridge("update_curtain_wall", {m_selection.first(),
         QString::fromUtf8(QJsonDocument(values).toJson(QJsonDocument::Compact))});
@@ -9980,6 +11505,480 @@ void MainWindow::issuesDialog()
         m_status->showMessage(tr("BCF exported: %n issue(s)", nullptr, r.value("topics").toInt()));
     });
     connect(close, &QPushButton::clicked, &dialog, &QDialog::accept);
+    dialog.exec();
+}
+
+void MainWindow::gradeToPointCommand()
+{
+    // W7.3: flatten a circular area of a terrain to a target elevation.
+    const QJsonArray terrains = bridge("list_terrains").value("terrains").toArray();
+    if (terrains.isEmpty()) {
+        showError(tr("Grade to a point"), tr("Create a terrain first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Grade to a point"));
+    auto* form = new QFormLayout(&dialog);
+    auto* terrain = new QComboBox(&dialog);
+    terrain->setObjectName(QStringLiteral("gradeTerrain"));
+    for (const QJsonValue& v : terrains) {
+        const QJsonObject t = v.toObject();
+        terrain->addItem(t.value("name").toString(), t.value("guid").toString());
+    }
+    auto* x = new LengthSpinBox(&dialog);
+    x->setObjectName(QStringLiteral("gradeX"));
+    x->setRange(-1e6, 1e6);
+    auto* y = new LengthSpinBox(&dialog);
+    y->setObjectName(QStringLiteral("gradeY"));
+    y->setRange(-1e6, 1e6);
+    auto* z = new LengthSpinBox(&dialog);
+    z->setObjectName(QStringLiteral("gradeZ"));
+    z->setRange(-1000.0, 1000.0);
+    auto* radius = new LengthSpinBox(&dialog);
+    radius->setObjectName(QStringLiteral("gradeRadius"));
+    radius->setRange(0.05, 1000.0);
+    radius->setValue(3.0);
+    form->addRow(tr("Terrain:"), terrain);
+    form->addRow(tr("X:"), x);
+    form->addRow(tr("Y:"), y);
+    form->addRow(tr("Target elevation:"), z);
+    form->addRow(tr("Radius:"), radius);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("grade_to_point",
+        {terrain->currentData().toString(), QString::number(x->value(), 'g', 17),
+         QString::number(y->value(), 'g', 17), QString::number(z->value(), 'g', 17),
+         QString::number(radius->value(), 'g', 17)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Grade to a point"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Terrain graded to %1 m").arg(z->value()));
+}
+
+void MainWindow::gradeToLineCommand()
+{
+    const QJsonArray terrains = bridge("list_terrains").value("terrains").toArray();
+    if (terrains.isEmpty()) {
+        showError(tr("Grade to a line"), tr("Create a terrain first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Grade to a line"));
+    auto* form = new QFormLayout(&dialog);
+    auto* terrain = new QComboBox(&dialog);
+    for (const QJsonValue& v : terrains) {
+        const QJsonObject t = v.toObject();
+        terrain->addItem(t.value("name").toString(), t.value("guid").toString());
+    }
+    auto length = [&](double value) {
+        auto* box = new LengthSpinBox(&dialog);
+        box->setRange(-1e6, 1e6);
+        box->setValue(value);
+        return box;
+    };
+    auto* x1 = length(0.0);
+    auto* y1 = length(0.0);
+    auto* x2 = length(10.0);
+    auto* y2 = length(0.0);
+    auto* z = new LengthSpinBox(&dialog);
+    z->setRange(-1000.0, 1000.0);
+    auto* width = new LengthSpinBox(&dialog);
+    width->setRange(0.1, 100.0);
+    width->setValue(3.0);
+    form->addRow(tr("Terrain:"), terrain);
+    form->addRow(tr("Start X:"), x1);
+    form->addRow(tr("Start Y:"), y1);
+    form->addRow(tr("End X:"), x2);
+    form->addRow(tr("End Y:"), y2);
+    form->addRow(tr("Target elevation:"), z);
+    form->addRow(tr("Width:"), width);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("grade_to_line",
+        {terrain->currentData().toString(), QString::number(x1->value(), 'g', 17),
+         QString::number(y1->value(), 'g', 17), QString::number(x2->value(), 'g', 17),
+         QString::number(y2->value(), 'g', 17), QString::number(z->value(), 'g', 17),
+         QString::number(width->value(), 'g', 17)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Grade to a line"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Terrain corridor graded to %1 m").arg(z->value()));
+}
+
+void MainWindow::slopeArrowCommand()
+{
+    const QJsonArray terrains = bridge("list_terrains").value("terrains").toArray();
+    if (terrains.isEmpty()) {
+        showError(tr("Slope arrow"), tr("Create a terrain first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Slope arrow"));
+    auto* form = new QFormLayout(&dialog);
+    auto* terrain = new QComboBox(&dialog);
+    for (const QJsonValue& v : terrains) {
+        const QJsonObject t = v.toObject();
+        terrain->addItem(t.value("name").toString(), t.value("guid").toString());
+    }
+    auto* x = new LengthSpinBox(&dialog);
+    x->setRange(-1e6, 1e6);
+    auto* y = new LengthSpinBox(&dialog);
+    y->setRange(-1e6, 1e6);
+    form->addRow(tr("Terrain:"), terrain);
+    form->addRow(tr("X:"), x);
+    form->addRow(tr("Y:"), y);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("slope_arrow",
+        {terrain->currentData().toString(), m_levels->activeStorey(),
+         QString::number(x->value(), 'g', 17), QString::number(y->value(), 'g', 17)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Slope arrow"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Slope arrow created"));
+}
+
+void MainWindow::subregionsCommand()
+{
+    // W7.2: named terrain regions with material, offset and cut/fill.
+    const QJsonArray terrains = bridge("list_terrains").value("terrains").toArray();
+    if (terrains.isEmpty()) {
+        showError(tr("Terrain subregions"), tr("Create a terrain first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Terrain subregions"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* terrain = new QComboBox(&dialog);
+    terrain->setObjectName(QStringLiteral("subregionTerrain"));
+    for (const QJsonValue& v : terrains) {
+        const QJsonObject t = v.toObject();
+        terrain->addItem(t.value("name").toString(), t.value("guid").toString());
+    }
+    layout->addWidget(terrain);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("subregionList"));
+    layout->addWidget(list);
+    auto refresh = [this, list, terrain] {
+        list->clear();
+        const QJsonObject data = bridge("subregions", {terrain->currentData().toString()});
+        for (const QJsonValue& v : data.value("subregions").toArray()) {
+            const QJsonObject s = v.toObject();
+            auto* item = new QListWidgetItem(tr("%1  (%2 m², cut %3, fill %4)")
+                .arg(s.value("name").toString())
+                .arg(QString::number(s.value("area").toDouble(), 'f', 2))
+                .arg(QString::number(s.value("cut").toDouble(), 'f', 2))
+                .arg(QString::number(s.value("fill").toDouble(), 'f', 2)), list);
+            item->setData(Qt::UserRole, s.value("id").toString());
+        }
+    };
+    refresh();
+    connect(terrain, &QComboBox::currentIndexChanged, this, [refresh](int) { refresh(); });
+    auto* row = new QHBoxLayout;
+    auto* add = new QPushButton(tr("New from selection..."), &dialog);
+    add->setObjectName(QStringLiteral("subregionNew"));
+    auto* split = new QPushButton(tr("Split mesh"), &dialog);
+    split->setObjectName(QStringLiteral("subregionSplit"));
+    split->setToolTip(tr("Refine the mesh along the region boundary and apply its offset"));
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    remove->setObjectName(QStringLiteral("subregionDelete"));
+    row->addWidget(add);
+    row->addWidget(split);
+    row->addWidget(remove);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(add, &QPushButton::clicked, &dialog, [this, terrain, refresh] {
+        if (m_selection.isEmpty()) {
+            m_status->showMessage(tr("Select a closed polyline first"));
+            return;
+        }
+        const QJsonObject data = bridge("annotations", {m_levels->activeStorey()});
+        QJsonArray points;
+        for (const QJsonValue& v : data.value("annotations").toArray()) {
+            const QJsonObject a = v.toObject();
+            if (a.value("guid").toString() != m_selection.first())
+                continue;
+            for (const QJsonValue& p : a.value("points").toArray()) {
+                const QJsonArray xy = p.toArray();
+                points.append(QJsonArray{xy.at(0).toDouble(), xy.at(1).toDouble()});
+            }
+        }
+        if (points.size() < 3) {
+            m_status->showMessage(tr("Select a closed polyline or fill first"));
+            return;
+        }
+        bool ok = false;
+        const QString name = QInputDialog::getText(this, tr("Subregion"), tr("Subregion name:"),
+            QLineEdit::Normal, tr("Subregion"), &ok).trimmed();
+        if (!ok || name.isEmpty())
+            return;
+        const QString material = QInputDialog::getText(this, tr("Subregion"), tr("Material:"),
+            QLineEdit::Normal, QString(), &ok).trimmed();
+        if (!ok)
+            return;
+        const double offset = QInputDialog::getDouble(this, tr("Subregion"), tr("Offset:"),
+            0.0, -100.0, 100.0, 2, &ok);
+        if (!ok)
+            return;
+        const QJsonObject r = bridge("create_subregion",
+            {terrain->currentData().toString(),
+             QString::fromUtf8(QJsonDocument(points).toJson(QJsonDocument::Compact)),
+             name, material, QString::number(offset, 'g', 17)});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Terrain subregions"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        refresh();
+    });
+    connect(split, &QPushButton::clicked, &dialog, [this, list, terrain, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("split_subregion",
+            {terrain->currentData().toString(), item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Terrain subregions"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        refresh();
+        m_status->showMessage(tr("Mesh split along the subregion boundary"));
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list, terrain, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_subregion",
+            {terrain->currentData().toString(), item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Terrain subregions"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        refresh();
+    });
+    dialog.exec();
+}
+
+void MainWindow::sitePlanCommand()
+{
+    // W7.4: contours, property lines and a north arrow on a worksheet.
+    const QJsonArray terrains = bridge("list_terrains").value("terrains").toArray();
+    if (terrains.isEmpty()) {
+        showError(tr("Site plan"), tr("Create a terrain first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Site plan"));
+    auto* form = new QFormLayout(&dialog);
+    auto* name = new QLineEdit(tr("Site Plan"), &dialog);
+    name->setObjectName(QStringLiteral("sitePlanName"));
+    auto* terrain = new QComboBox(&dialog);
+    terrain->setObjectName(QStringLiteral("sitePlanTerrain"));
+    for (const QJsonValue& v : terrains) {
+        const QJsonObject t = v.toObject();
+        terrain->addItem(t.value("name").toString(), t.value("guid").toString());
+    }
+    auto* interval = new QDoubleSpinBox(&dialog);
+    interval->setObjectName(QStringLiteral("sitePlanInterval"));
+    interval->setRange(0.01, 100.0);
+    interval->setDecimals(2);
+    interval->setValue(0.5);
+    interval->setSuffix(tr(" m"));
+    auto* spots = new QCheckBox(tr("Spot levels"), &dialog);
+    spots->setObjectName(QStringLiteral("sitePlanSpots"));
+    auto* spotSpacing = new QDoubleSpinBox(&dialog);
+    spotSpacing->setObjectName(QStringLiteral("sitePlanSpotSpacing"));
+    spotSpacing->setRange(1.0, 100.0);
+    spotSpacing->setDecimals(1);
+    spotSpacing->setValue(5.0);
+    spotSpacing->setSuffix(tr(" m"));
+    spotSpacing->setEnabled(false);
+    connect(spots, &QCheckBox::toggled, spotSpacing, &QWidget::setEnabled);
+    form->addRow(tr("Name:"), name);
+    form->addRow(tr("Terrain:"), terrain);
+    form->addRow(tr("Contour interval:"), interval);
+    form->addRow(spots, spotSpacing);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("create_site_plan",
+        {name->text().trimmed(), terrain->currentData().toString(),
+         QString::number(interval->value()),
+         spots->isChecked() ? QString::number(spotSpacing->value()) : QStringLiteral("0")});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Site plan"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    openPlanTab(r.value("guid").toString());
+    m_status->showMessage(tr("Site plan created"));
+}
+
+void MainWindow::parcelsCommand()
+{
+    // W7.1: closed property lines with area, perimeter and bearings.
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Property lines"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("parcelList"));
+    layout->addWidget(list);
+    auto refresh = [this, list] {
+        list->clear();
+        for (const QJsonValue& v : bridge("parcels").value("parcels").toArray()) {
+            const QJsonObject p = v.toObject();
+            auto* item = new QListWidgetItem(tr("%1  (%2 m², %3 m)")
+                .arg(p.value("name").toString())
+                .arg(QString::number(p.value("area").toDouble(), 'f', 2))
+                .arg(QString::number(p.value("perimeter").toDouble(), 'f', 2)), list);
+            item->setData(Qt::UserRole, p.value("guid").toString());
+        }
+    };
+    refresh();
+    auto* row = new QHBoxLayout;
+    auto* fromSelection = new QPushButton(tr("From selection..."), &dialog);
+    fromSelection->setObjectName(QStringLiteral("parcelFromSelection"));
+    auto* tag = new QPushButton(tr("Tag"), &dialog);
+    tag->setObjectName(QStringLiteral("parcelTag"));
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    remove->setObjectName(QStringLiteral("parcelDelete"));
+    auto* boundary = new QPushButton(tr("Site boundary"), &dialog);
+    boundary->setObjectName(QStringLiteral("parcelBoundary"));
+    boundary->setToolTip(tr("Use the selected parcel as the IFC site boundary"));
+    auto* clearBoundary = new QPushButton(tr("Clear boundary"), &dialog);
+    clearBoundary->setObjectName(QStringLiteral("parcelClearBoundary"));
+    row->addWidget(fromSelection);
+    row->addWidget(tag);
+    row->addWidget(boundary);
+    row->addWidget(clearBoundary);
+    row->addWidget(remove);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(boundary, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("set_site_boundary", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Site boundary"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Parcel set as the site boundary"));
+    });
+    connect(clearBoundary, &QPushButton::clicked, &dialog, [this] {
+        const QJsonObject r = bridge("clear_site_boundary", {});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Site boundary"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Site boundary cleared"));
+    });
+    connect(fromSelection, &QPushButton::clicked, &dialog, [this, refresh] {
+        if (m_selection.isEmpty()) {
+            m_status->showMessage(tr("Select a closed polyline first"));
+            return;
+        }
+        const QJsonObject data = bridge("annotations", {m_levels->activeStorey()});
+        QJsonArray points;
+        for (const QJsonValue& v : data.value("annotations").toArray()) {
+            const QJsonObject a = v.toObject();
+            if (a.value("guid").toString() != m_selection.first())
+                continue;
+            for (const QJsonValue& p : a.value("points").toArray()) {
+                const QJsonArray xy = p.toArray();
+                points.append(QJsonArray{xy.at(0).toDouble(), xy.at(1).toDouble(),
+                                         m_levels->activeElevation()});
+            }
+        }
+        if (points.size() < 3) {
+            m_status->showMessage(tr("Select a closed polyline or fill first"));
+            return;
+        }
+        bool ok = false;
+        const QString name = QInputDialog::getText(this, tr("Property line"), tr("Name:"),
+            QLineEdit::Normal, tr("Parcel"), &ok).trimmed();
+        if (!ok || name.isEmpty())
+            return;
+        const QJsonObject r = bridge("create_parcel",
+            {QString::fromUtf8(QJsonDocument(points).toJson(QJsonDocument::Compact)), name});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Property lines"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        refresh();
+    });
+    connect(tag, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        QJsonArray points;
+        for (const QJsonValue& v : bridge("parcels").value("parcels").toArray()) {
+            const QJsonObject p = v.toObject();
+            if (p.value("guid").toString() == item->data(Qt::UserRole).toString())
+                points = p.value("points").toArray();
+        }
+        if (points.isEmpty())
+            return;
+        double x = 0.0, y = 0.0;
+        for (const QJsonValue& v : points) {
+            const QJsonArray p = v.toArray();
+            x += p.at(0).toDouble();
+            y += p.at(1).toDouble();
+        }
+        x /= points.size();
+        y /= points.size();
+        const QJsonObject r = bridge("create_parcel_tag",
+            {item->data(Qt::UserRole).toString(), QString::number(x, 'g', 17),
+             QString::number(y, 'g', 17)});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Property lines"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Parcel tagged"));
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_parcel", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Property lines"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        refresh();
+    });
     dialog.exec();
 }
 
@@ -10580,6 +12579,89 @@ void MainWindow::filletDialog()
     filletSelection(size->value(), mode->currentData().toString());
 }
 
+void MainWindow::faceBuildCommand(const QString& kind)
+{
+    // W16.4: choose the element kind, then click a face.
+    setTool(Tool::None);
+    m_pendingFaceBuildKind = kind;
+    m_faceBuildPick = true;
+    m_viewport->setFacePickMode(true);
+    m_viewport->setFocus();
+    m_status->showMessage(tr("Click a face to create a %1").arg(kind));
+}
+
+void MainWindow::paintFaceCommand()
+{
+    // W12.5: choose a building material, then click a planar face.
+    const QJsonObject state = bridge("materials_state");
+    if (!state.value("ok").toBool()) {
+        showError(tr("Paint face"), state.value("error").toString());
+        return;
+    }
+    QStringList names;
+    for (const QJsonValue& v : state.value("materials").toArray()) {
+        const QString name = v.toObject().value("name").toString();
+        if (!name.isEmpty())
+            names << name;
+    }
+    if (names.isEmpty()) {
+        showError(tr("Paint face"), tr("Add a building material first (Graphics > Materials)."));
+        return;
+    }
+    bool ok = false;
+    const QString material = QInputDialog::getItem(this, tr("Paint face"), tr("Material:"),
+        names, 0, false, &ok);
+    if (!ok || material.isEmpty())
+        return;
+    setTool(Tool::None);
+    m_pendingPaintMaterial = material;
+    m_paintFacePick = true;
+    m_viewport->setFacePickMode(true);
+    m_viewport->setFocus();
+    m_status->showMessage(tr("Click a face to paint it with %1").arg(material));
+}
+
+void MainWindow::splitFaceCommand()
+{
+    // W12.5: two materials and an axis, then click a planar face.
+    const QJsonObject state = bridge("materials_state");
+    if (!state.value("ok").toBool()) {
+        showError(tr("Split face"), state.value("error").toString());
+        return;
+    }
+    QStringList names;
+    for (const QJsonValue& v : state.value("materials").toArray()) {
+        const QString name = v.toObject().value("name").toString();
+        if (!name.isEmpty())
+            names << name;
+    }
+    if (names.isEmpty()) {
+        showError(tr("Split face"), tr("Add a building material first (Graphics > Materials)."));
+        return;
+    }
+    bool ok = false;
+    const QString materialA = QInputDialog::getItem(this, tr("Split face"), tr("First material:"),
+        names, 0, false, &ok);
+    if (!ok || materialA.isEmpty())
+        return;
+    const QString materialB = QInputDialog::getItem(this, tr("Split face"), tr("Second material:"),
+        names, 0, false, &ok);
+    if (!ok || materialB.isEmpty())
+        return;
+    const QString axis = QInputDialog::getItem(this, tr("Split face"), tr("Split axis:"),
+        QStringList{QStringLiteral("X"), QStringLiteral("Y"), QStringLiteral("Z")}, 0, false, &ok);
+    if (!ok || axis.isEmpty())
+        return;
+    setTool(Tool::None);
+    m_pendingSplitMaterialA = materialA;
+    m_pendingSplitMaterialB = materialB;
+    m_splitAxis = axis;
+    m_splitFacePick = true;
+    m_viewport->setFacePickMode(true);
+    m_viewport->setFocus();
+    m_status->showMessage(tr("Click a face to split it along the %1 axis").arg(axis));
+}
+
 void MainWindow::createSketchCommand()
 {
     // W16: a sketch is a worksheet at a chosen height. Level and horizontal face only in this slice.
@@ -10614,7 +12696,12 @@ void MainWindow::createSketchCommand()
     auto* plane = new QComboBox(&dialog);
     plane->setObjectName(QStringLiteral("sketchPlane"));
     plane->addItem(tr("At level %1").arg(levelName), QStringLiteral("level"));
-    plane->addItem(tr("On a horizontal face"), QStringLiteral("face"));
+    plane->addItem(tr("On a face"), QStringLiteral("face"));
+    for (const QJsonValue& v : bridge("work_planes").value("work_planes").toArray()) {
+        const QJsonObject p = v.toObject();
+        plane->addItem(tr("On work plane \"%1\"").arg(p.value("name").toString()),
+                       QStringLiteral("named:") + p.value("id").toString());
+    }
     form->addRow(tr("Name:"), name);
     form->addRow(tr("Plane:"), plane);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
@@ -10628,23 +12715,125 @@ void MainWindow::createSketchCommand()
         showError(tr("Sketch"), tr("A sketch needs a name."));
         return;
     }
-    if (plane->currentData().toString() == QLatin1String("face")) {
+    const QString chosen = plane->currentData().toString();
+    if (chosen.startsWith(QLatin1String("named:"))) {
+        createSketchAt(levelZ, text, QStringLiteral("named"), {}, {}, QString(), chosen.mid(6));
+        return;
+    }
+    if (chosen == QLatin1String("face")) {
         setTool(Tool::None);
         m_pendingSketchName = text;
         m_sketchFacePick = true;
         m_viewport->setFacePickMode(true);
         m_viewport->setFocus();
-        m_status->showMessage(tr("Click a horizontal face; the sketch opens at its height"));
+        m_status->showMessage(tr("Click a face; the sketch opens on its plane"));
         return;
     }
     createSketchAt(levelZ, text, QStringLiteral("level"));
 }
 
-bool MainWindow::createSketchAt(double z, const QString& name, const QString& source, const QJsonArray& normal)
+void MainWindow::workPlanesCommand()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Work planes"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("workPlaneList"));
+    layout->addWidget(list);
+    auto* save = new QPushButton(tr("Save from a face..."), &dialog);
+    save->setObjectName(QStringLiteral("workPlaneSave"));
+    auto* grid = new QPushButton(tr("From a grid..."), &dialog);
+    grid->setObjectName(QStringLiteral("workPlaneGrid"));
+    auto* remove = new QPushButton(tr("Delete"), &dialog);
+    remove->setObjectName(QStringLiteral("workPlaneDelete"));
+    auto* row = new QHBoxLayout;
+    row->addWidget(save);
+    row->addWidget(grid);
+    row->addWidget(remove);
+    row->addStretch(1);
+    layout->addLayout(row);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    auto refresh = [this, list] {
+        list->clear();
+        for (const QJsonValue& v : bridge("work_planes").value("work_planes").toArray()) {
+            const QJsonObject p = v.toObject();
+            const QJsonArray o = p.value("origin").toArray();
+            auto* item = new QListWidgetItem(tr("%1  (%2, %3, %4)").arg(p.value("name").toString())
+                .arg(o.at(0).toDouble(), 0, 'f', 2).arg(o.at(1).toDouble(), 0, 'f', 2)
+                .arg(o.at(2).toDouble(), 0, 'f', 2), list);
+            item->setData(Qt::UserRole, p.value("id").toString());
+        }
+    };
+    refresh();
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(save, &QPushButton::clicked, &dialog, [this, &dialog] {
+        bool ok = false;
+        const QString name = QInputDialog::getText(&dialog, tr("Save work plane"), tr("Name:"),
+            QLineEdit::Normal, tr("Work plane"), &ok).trimmed();
+        if (!ok || name.isEmpty())
+            return;
+        m_pendingWorkPlaneName = name;
+        m_workPlaneFacePick = true;
+        dialog.accept();
+        setTool(Tool::None);
+        m_viewport->setFacePickMode(true);
+        m_viewport->setFocus();
+        m_status->showMessage(tr("Click a face to save its plane as \"%1\"").arg(name));
+    });
+    connect(grid, &QPushButton::clicked, &dialog, [this, &dialog, refresh] {
+        const QJsonObject data = bridge("grid_axes", {m_levels->activeStorey()});
+        if (!data.value("ok").toBool()) {
+            showError(tr("Work plane"), data.value("error").toString());
+            return;
+        }
+        QStringList tags;
+        for (const QJsonValue& v : data.value("axes").toArray())
+            tags << v.toObject().value("tag").toString();
+        if (tags.isEmpty()) {
+            m_status->showMessage(tr("The active level has no grid"));
+            return;
+        }
+        bool ok = false;
+        const QString tag = QInputDialog::getItem(&dialog, tr("Work plane from a grid"),
+            tr("Grid axis:"), tags, 0, false, &ok);
+        if (!ok || tag.isEmpty())
+            return;
+        const QString name = QInputDialog::getText(&dialog, tr("Work plane from a grid"), tr("Name:"),
+            QLineEdit::Normal, tr("Grid %1").arg(tag), &ok).trimmed();
+        if (!ok || name.isEmpty())
+            return;
+        const QJsonObject r = bridge("grid_work_plane", {m_levels->activeStorey(), tag, name});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Work plane"), r.value("error").toString());
+            return;
+        }
+        m_settings = r.value("settings").toObject();
+        setWindowModified(isDirty());
+        refresh();
+        m_status->showMessage(tr("Work plane \"%1\" saved").arg(name));
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list, refresh] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_work_plane", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool())
+            showError(tr("Work plane"), r.value("error").toString());
+        else
+            refresh();
+    });
+    dialog.exec();
+}
+
+bool MainWindow::createSketchAt(double z, const QString& name, const QString& source, const QJsonArray& normal,
+                                const QJsonArray& origin, const QString& host, const QString& planeId)
 {
     const QJsonObject r = bridge("create_sketch",
         {name, QString::number(z, 'g', 17), source,
-         normal.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(normal).toJson(QJsonDocument::Compact))});
+         normal.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(normal).toJson(QJsonDocument::Compact)),
+         origin.isEmpty() ? QString() : QString::fromUtf8(QJsonDocument(origin).toJson(QJsonDocument::Compact)),
+         host, QString(), QString(), planeId, QString()});
     if (!r.value("ok").toBool()) {
         showError(tr("Sketch"), r.value("error").toString());
         return false;
@@ -10653,6 +12842,257 @@ bool MainWindow::createSketchAt(double z, const QString& name, const QString& so
     openPlanTab(r.value("guid").toString());
     m_status->showMessage(tr("Draw freely with lines, arcs and rectangles; then Model > Convert sketch..."));
     return true;
+}
+
+void MainWindow::createAssemblyCommand()
+{
+    // W4.1: group the selection into an IfcElementAssembly.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select elements of one level to group into an assembly"));
+        return;
+    }
+    bool ok = false;
+    const QString name = QInputDialog::getText(this, tr("Create assembly"), tr("Name:"),
+        QLineEdit::Normal, tr("Assembly"), &ok).trimmed();
+    if (!ok || name.isEmpty())
+        return;
+    const QJsonObject r = bridge("create_assembly", {name, jsonList(m_selection)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Create assembly"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("Assembly \"%1\" created").arg(name));
+}
+
+void MainWindow::assembliesCommand()
+{
+    const QJsonObject data = bridge("assemblies");
+    if (!data.value("ok").toBool()) {
+        showError(tr("Assemblies"), data.value("error").toString());
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Assemblies"));
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("assemblyList"));
+    for (const QJsonValue& v : data.value("assemblies").toArray()) {
+        const QJsonObject a = v.toObject();
+        auto* item = new QListWidgetItem(tr("%1  (%2 elements, %3 m³)")
+            .arg(a.value("name").toString())
+            .arg(a.value("count").toInt())
+            .arg(QString::number(a.value("volume").toDouble(), 'f', 2)), list);
+        item->setData(Qt::UserRole, a.value("guid").toString());
+    }
+    layout->addWidget(list);
+    auto* views = new QPushButton(tr("Create views"), &dialog);
+    views->setObjectName(QStringLiteral("assemblyViews"));
+    layout->addWidget(views);
+    auto* sheet = new QPushButton(tr("Sheet..."), &dialog);
+    sheet->setObjectName(QStringLiteral("assemblySheet"));
+    sheet->setToolTip(tr("Create a sheet with the assembly's plan, section and 3D views"));
+    layout->addWidget(sheet);
+    auto* remove = new QPushButton(tr("Delete (keep members)"), &dialog);
+    remove->setObjectName(QStringLiteral("assemblyDelete"));
+    layout->addWidget(remove);
+    connect(views, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("create_assembly_views", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Assemblies"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Assembly views created: %n view(s)", nullptr, r.value("count").toInt()));
+    });
+    connect(sheet, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("create_assembly_sheet",
+            {item->data(Qt::UserRole).toString(), QStringLiteral("A2")});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Assemblies"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        openSheet(r.value("sheet").toString());
+        m_status->showMessage(tr("Assembly sheet %1 created").arg(r.value("sheet").toString()));
+    });
+    auto* bom = new QPushButton(tr("BOM..."), &dialog);
+    bom->setObjectName(QStringLiteral("assemblyBom"));
+    layout->addWidget(bom);
+    auto* markParts = new QPushButton(tr("Mark parts..."), &dialog);
+    markParts->setObjectName(QStringLiteral("assemblyMarkParts"));
+    layout->addWidget(markParts);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    connect(bom, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("assembly_bom", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Assembly BOM"), r.value("error").toString());
+            return;
+        }
+        QDialog sheet(this);
+        sheet.setWindowTitle(tr("Assembly BOM"));
+        auto* box = new QVBoxLayout(&sheet);
+        auto* table = new QTableWidget(&sheet);
+        const QJsonArray rows = r.value("rows").toArray();
+        table->setColumnCount(4);
+        table->setHorizontalHeaderLabels({tr("Type"), tr("Count"), tr("Unit"), tr("Quantity")});
+        table->setRowCount(rows.size());
+        for (int i = 0; i < rows.size(); ++i) {
+            const QJsonObject row = rows.at(i).toObject();
+            table->setItem(i, 0, new QTableWidgetItem(row.value("type").toString()));
+            table->setItem(i, 1, new QTableWidgetItem(QString::number(row.value("count").toInt())));
+            table->setItem(i, 2, new QTableWidgetItem(row.value("unit").toString()));
+            table->setItem(i, 3, new QTableWidgetItem(QString::number(row.value("quantity").toDouble(), 'f', 2)));
+        }
+        box->addWidget(table);
+        const QJsonObject totals = r.value("totals").toObject();
+        QStringList summary;
+        for (auto it = totals.begin(); it != totals.end(); ++it)
+            summary << QStringLiteral("%1 %2").arg(QString::number(it.value().toDouble(), 'f', 2), it.key());
+        box->addWidget(new QLabel(tr("Total: %1").arg(summary.join(QStringLiteral(", "))), &sheet));
+        auto* close = new QDialogButtonBox(QDialogButtonBox::Close, &sheet);
+        box->addWidget(close);
+        connect(close, &QDialogButtonBox::rejected, &sheet, &QDialog::reject);
+        sheet.exec();
+    });
+    connect(markParts, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        bool ok = false;
+        const QString prefix = QInputDialog::getText(this, tr("Mark parts"), tr("Prefix:"),
+            QLineEdit::Normal, QStringLiteral("P"), &ok).trimmed();
+        if (!ok)
+            return;
+        const QJsonObject r = bridge("mark_parts", {item->data(Qt::UserRole).toString(), prefix});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Mark parts"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        m_status->showMessage(tr("Parts marked: %n", nullptr, r.value("count").toInt()));
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [this, list] {
+        QListWidgetItem* item = list->currentItem();
+        if (item == nullptr)
+            return;
+        const QJsonObject r = bridge("delete_assembly",
+            {item->data(Qt::UserRole).toString(), QStringLiteral("true")});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Assemblies"), r.value("error").toString());
+            return;
+        }
+        afterEdit(r);
+        delete list->takeItem(list->row(item));
+    });
+    dialog.exec();
+}
+
+void MainWindow::dividePartsCommand()
+{
+    // W4.3: split walls by length, slabs and roofs into strips.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select walls, slabs or roofs to divide"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Divide parts"));
+    auto* form = new QFormLayout(&dialog);
+    auto* count = new QSpinBox(&dialog);
+    count->setObjectName(QStringLiteral("partsCount"));
+    count->setRange(2, 50);
+    count->setValue(2);
+    auto* axis = new QComboBox(&dialog);
+    axis->setObjectName(QStringLiteral("partsAxis"));
+    axis->addItem(tr("Across X"), QStringLiteral("x"));
+    axis->addItem(tr("Across Y"), QStringLiteral("y"));
+    form->addRow(tr("Parts:"), count);
+    form->addRow(tr("Slab strips:"), axis);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("divide_parts",
+        {jsonList(m_selection), QString::number(count->value()), axis->currentData().toString()});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Divide parts"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    QStringList created;
+    for (const QJsonValue& v : r.value("created").toArray())
+        created << v.toString();
+    if (!created.isEmpty())
+        setSelection(created);
+    m_status->showMessage(tr("Divided: %n part(s)", nullptr, int(created.size())));
+}
+
+void MainWindow::togglePartsCommand()
+{
+    // W4.4: show the parts or the original body of divided elements.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select a divided element first"));
+        return;
+    }
+    const QJsonArray items = bridge("parts").value("parts").toArray();
+    int toggled = 0;
+    for (const QString& guid : m_selection) {
+        bool show = true;
+        bool found = false;
+        for (const QJsonValue& v : items) {
+            const QJsonObject p = v.toObject();
+            if (p.value("guid").toString() == guid) {
+                show = !p.value("show_parts").toBool(true);
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+            continue;
+        const QJsonObject r = bridge("set_parts_visible",
+            {guid, show ? QStringLiteral("true") : QStringLiteral("false")});
+        if (r.value("ok").toBool()) {
+            afterEdit(r);
+            ++toggled;
+        }
+    }
+    m_status->showMessage(tr("Toggled: %n element(s)", nullptr, toggled));
+}
+
+void MainWindow::mergePartsCommand()
+{
+    // W4.3: remove the parts and restore the element's own body.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select a divided wall, slab or roof"));
+        return;
+    }
+    int merged = 0;
+    QString error;
+    for (const QString& guid : m_selection) {
+        const QJsonObject r = bridge("merge_parts", {guid});
+        if (!r.value("ok").toBool()) {
+            error = r.value("error").toString();
+            continue;
+        }
+        afterEdit(r);
+        ++merged;
+    }
+    if (!error.isEmpty())
+        showError(tr("Merge parts"), error);
+    m_status->showMessage(tr("Merged: %n element(s)", nullptr, merged));
 }
 
 void MainWindow::convertSketchCommand()
@@ -10695,6 +13135,13 @@ void MainWindow::convertSketchCommand()
     mode->addItem(tr("Walls from lines"), QStringLiteral("walls"));
     mode->addItem(tr("Slab from closed loops"), QStringLiteral("slab"));
     mode->addItem(tr("Flat roof from closed loops"), QStringLiteral("roof"));
+    mode->addItem(tr("Opening from closed loops"), QStringLiteral("opening"));
+    mode->addItem(tr("Ceiling from closed loops"), QStringLiteral("ceiling"));
+    const QJsonArray planeNormal = info.value("plane").toObject().value("normal").toArray();
+    if (planeNormal.size() == 3 && std::abs(planeNormal.at(2).toDouble()) < 0.99) {
+        const int opening = mode->findData(QStringLiteral("opening"));
+        mode->setCurrentIndex(!info.value("host").toString().isEmpty() && opening >= 0 ? opening : 1);
+    }
     auto* height = new QDoubleSpinBox(&dialog);
     height->setObjectName(QStringLiteral("sketchWallHeight"));
     height->setRange(0.1, 20.0);
@@ -10737,8 +13184,108 @@ void MainWindow::convertSketchCommand()
     m_status->showMessage(tr("Sketch converted: %n element(s)", nullptr, int(created.size())));
 }
 
-bool MainWindow::worksheetCommand(const char* command, const QStringList& args)
+void MainWindow::updateSketchCommand()
 {
+    // W16: re-run the last conversion after the sketch's lines changed.
+    const QString sketch = m_levels->activeStorey();
+    if (!m_levels->activeIsWorksheet()) {
+        showError(tr("Update sketch"), tr("Open a sketch worksheet first."));
+        return;
+    }
+    const QJsonObject r = bridge("update_sketch", {sketch});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Update sketch"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    QStringList created;
+    for (const QJsonValue& v : r.value("created").toArray())
+        created << v.toString();
+    if (!created.isEmpty())
+        setSelection(created);
+    m_status->showMessage(tr("Sketch updated: %n element(s)", nullptr, int(created.size())));
+}
+
+void MainWindow::convert2DCommand()
+{
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select 2D lines or closed shapes first"));
+        return;
+    }
+    QJsonArray storeys = bridge("storeys").value("storeys").toArray();
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Convert selected 2D"));
+    auto* form = new QFormLayout(&dialog);
+    auto* target = new QComboBox(&dialog);
+    target->setObjectName(QStringLiteral("convert2DTargetLevel"));
+    for (const QJsonValue& v : storeys) {
+        const QJsonObject s = v.toObject();
+        if (s.value("model").toBool() || s.value("worksheet").toBool())
+            continue;
+        target->addItem(s.value("name").toString(), s.value("guid").toString());
+    }
+    if (target->count() == 0) {
+        showError(tr("Convert selected 2D"), tr("A conversion needs a building level."));
+        return;
+    }
+    auto* mode = new QComboBox(&dialog);
+    mode->setObjectName(QStringLiteral("convert2DMode"));
+    mode->addItem(tr("Walls from lines"), QStringLiteral("walls"));
+    mode->addItem(tr("Slab from closed loops"), QStringLiteral("slab"));
+    mode->addItem(tr("Flat roof from closed loops"), QStringLiteral("roof"));
+    mode->addItem(tr("Ceiling from closed loops"), QStringLiteral("ceiling"));
+    auto* height = new QDoubleSpinBox(&dialog);
+    height->setObjectName(QStringLiteral("convert2DWallHeight"));
+    height->setRange(0.1, 20.0);
+    height->setDecimals(2);
+    height->setValue(3.0);
+    height->setSuffix(tr(" m"));
+    form->addRow(tr("Create:"), mode);
+    form->addRow(tr("Target level:"), target);
+    form->addRow(tr("Wall height:"), height);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("convert_shapes",
+        {jsonList(m_selection), target->currentData().toString(), mode->currentData().toString(),
+         QString::number(height->value(), 'g', 17)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Convert selected 2D"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    QStringList created;
+    for (const QJsonValue& v : r.value("created").toArray())
+        created << v.toString();
+    if (!created.isEmpty())
+        setSelection(created);
+    m_status->showMessage(tr("Converted: %n element(s)", nullptr, int(created.size())));
+}
+
+void MainWindow::pickLinesCommand()
+{
+    // W16: Pick Lines — trace selected model elements onto the active sketch.
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select walls, slabs or other elements to trace first"));
+        return;
+    }
+    if (!m_levels->activeIsWorksheet()) {
+        showError(tr("Pick lines"), tr("Open a sketch worksheet first."));
+        return;
+    }
+    const QJsonObject r = bridge("pick_lines", {m_levels->activeStorey(), jsonList(m_selection)});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Pick lines"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    m_status->showMessage(tr("%n line(s) traced onto the sketch", nullptr, r.value("count").toInt()));
+}
+
+bool MainWindow::worksheetCommand(const char* command, const QStringList& args){
     const QJsonObject r = bridge(command, args);
     if (!r.value("ok").toBool()) {
         showError(tr("Worksheet"), r.value("error").toString());
@@ -11398,6 +13945,60 @@ bool MainWindow::setJunctions(const QString& mode)
     afterEdit(r);
     m_status->showMessage(tr("%n join(s) changed", nullptr, r.value("changed").toInt()));
     return true;
+}
+
+void MainWindow::curveWallCommand()
+{
+    if (m_selection.size() != 1 || m_viewport->typeOf(m_selection[0]) != QLatin1String("IfcWall")) {
+        m_status->showMessage(tr("Select one straight wall first"));
+        return;
+    }
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Curve wall"));
+    auto* form = new QFormLayout(&dialog);
+    auto* radius = new QDoubleSpinBox(&dialog);
+    radius->setObjectName(QStringLiteral("curveRadius"));
+    radius->setRange(0.1, 1000.0);
+    radius->setDecimals(2);
+    radius->setValue(10.0);
+    radius->setSuffix(tr(" m"));
+    auto* side = new QComboBox(&dialog);
+    side->setObjectName(QStringLiteral("curveSide"));
+    side->addItem(tr("Left of the drawn line"), QStringLiteral("left"));
+    side->addItem(tr("Right of the drawn line"), QStringLiteral("right"));
+    form->addRow(tr("Radius:"), radius);
+    form->addRow(tr("Side:"), side);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    form->addRow(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    const QJsonObject r = bridge("curve_wall", {m_selection[0], QString::number(radius->value(), 'g', 17),
+                                                side->currentData().toString()});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Curve wall"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    setSelection({r.value("guid").toString()});
+    m_status->showMessage(tr("Wall curved with radius %1 m").arg(QString::number(radius->value(), 'f', 2)));
+}
+
+void MainWindow::straightenWallCommand()
+{
+    if (m_selection.size() != 1 || m_viewport->typeOf(m_selection[0]) != QLatin1String("IfcWall")) {
+        m_status->showMessage(tr("Select one curved wall first"));
+        return;
+    }
+    const QJsonObject r = bridge("straighten_wall", {m_selection[0]});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Straighten wall"), r.value("error").toString());
+        return;
+    }
+    afterEdit(r);
+    setSelection({r.value("guid").toString()});
+    m_status->showMessage(tr("Wall straightened"));
 }
 
 bool MainWindow::flipWalls(const QStringList& guids)

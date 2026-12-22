@@ -19,7 +19,9 @@ from __future__ import annotations
 import json
 import math
 
+import ifcopenshell.api.aggregate
 import ifcopenshell.api.geometry
+import ifcopenshell.api.material
 import ifcopenshell.api.pset
 import ifcopenshell.api.root
 import ifcopenshell.api.spatial
@@ -297,6 +299,114 @@ def create_roof(storey_guid: str, points_json: str, kind: str, pitch, thickness,
     except Exception as ex:
         return A._fail(f"{type(ex).__name__}: {ex}")
     return B._dump({**r, "guid": made["guid"]})
+
+
+EDGE_PSET = "KIMBIM_RoofEdge"
+EDGE_KINDS = ("fascia", "soffit", "gutter")
+
+
+def add_roof_edge(guid: str, kind: str = "fascia", width=0.2, height=0.2, material="") -> str:
+    """A fascia, soffit or gutter along every eave of a roof (W8.4). One undo step."""
+    roof = A._by_guid(guid) if B._model is not None else None
+    definition = _definition(roof) if roof is not None and roof.is_a("IfcRoof") else None
+    if definition is None:
+        return A._fail("not a NicBim roof")
+    kind = str(kind or "").strip().lower()
+    if kind not in EDGE_KINDS:
+        return A._fail("a roof edge is a fascia, soffit or gutter")
+    try:
+        width, height = float(width), float(height)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    if not 0.02 <= width <= 1.0 or not 0.02 <= height <= 1.0:
+        return A._fail("the roof edge width and height must be between 2 cm and 1 m")
+    info = json.loads(roof_info(guid))
+    if not info.get("ok"):
+        return B._dump(info)
+    points = [(float(p[0]), float(p[1])) for p in info.get("points") or []]
+    eaves = float(info.get("eaves") or 0.0)
+    if len(points) < 3:
+        return A._fail("the roof has no outline")
+    material = (material or "").strip()
+    made = []
+
+    def action():
+        f = B._model
+        edge_material = materials.ensure(material, f) if material else None
+        for index, (p1, p2) in enumerate(zip(points, points[1:] + points[:1])):
+            dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+            length = math.hypot(dx, dy)
+            if length < 1e-6:
+                continue
+            ux, uy = dx / length, dy / length
+            nx, ny = uy, -ux  # outward for a counter-clockwise outline
+            edge = ifcopenshell.api.root.create_entity(f, ifc_class="IfcCovering",
+                                                       name=f"Roof {kind} {index + 1}")
+            edge.ObjectType = kind.title()
+            if hasattr(edge, "PredefinedType"):
+                edge.PredefinedType = "USERDEFINED"
+            representation = ifcopenshell.api.geometry.add_wall_representation(
+                f, context=A._body_context(), length=length,
+                height=height if kind != "soffit" else height, thickness=width)
+            ifcopenshell.api.geometry.assign_representation(f, product=edge, representation=representation)
+            z = eaves - height if kind in ("fascia", "soffit") else eaves
+            matrix = np.eye(4)
+            matrix[:3, 0] = [ux, uy, 0.0]
+            matrix[:3, 1] = [nx, ny, 0.0]
+            matrix[:3, 2] = [0.0, 0.0, 1.0]
+            matrix[:3, 3] = [p1[0] + nx * width / 2.0, p1[1] + ny * width / 2.0, z]
+            ifcopenshell.api.geometry.edit_object_placement(f, product=edge, matrix=matrix, is_si=True)
+            ifcopenshell.api.aggregate.assign_object(f, products=[edge], relating_object=roof)
+            pset = ifcopenshell.api.pset.add_pset(f, product=edge, name=EDGE_PSET)
+            ifcopenshell.api.pset.edit_pset(f, pset=pset, properties={
+                "Host": roof.GlobalId, "Kind": kind, "Width": width, "Height": height,
+                "Material": material})
+            if edge_material is not None:
+                ifcopenshell.api.material.assign_material(f, products=[edge], material=edge_material)
+            layers.assign_active(edge)
+            renovation.stamp_new(edge)
+            made.append(edge.GlobalId)
+        return len(made), made, []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "guids": made, "kind": kind, "count": len(made)})
+
+
+def roof_edges(guid: str) -> str:
+    """The fascia, soffit and gutter elements aggregated to a roof."""
+    roof = A._by_guid(guid) if B._model is not None else None
+    if roof is None or not roof.is_a("IfcRoof"):
+        return A._fail("unknown roof")
+    out = []
+    for edge in B._model.by_type("IfcCovering"):
+        data = ifcopenshell.util.element.get_pset(edge, EDGE_PSET) or {}
+        if data.get("Host") != roof.GlobalId:
+            continue
+        out.append({"guid": edge.GlobalId, "name": edge.Name or "",
+                    "kind": data.get("Kind") or "", "width": data.get("Width"),
+                    "height": data.get("Height"), "material": data.get("Material") or ""})
+    return B._dump({"ok": True, "edges": out})
+
+
+def delete_roof_edge(guid: str) -> str:
+    """Remove one roof edge element. One undo step."""
+    edge = A._by_guid(guid) if B._model is not None else None
+    data = ifcopenshell.util.element.get_pset(edge, EDGE_PSET) if edge is not None else {}
+    if not data:
+        return A._fail("not a roof edge")
+
+    def action():
+        A._remove_products([edge])
+        return 1, [edge.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump(r)
 
 
 def roof_info(guid: str) -> str:

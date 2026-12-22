@@ -8,11 +8,18 @@ import math
 import ifcopenshell.util.element
 
 from ... import app_bridge as B
+from ... import assemblies as AS
 from ... import authoring as A
 from ... import editing as E
+from ... import facebuild as FB
 from ... import graphics as G
 from ... import layers as Ly
+from ... import keys as K
+from ... import modellines as ML
 from ... import modify as M
+from ... import paint as PT
+from ... import symbolic as SY
+from ... import parts as P
 from ... import renovation as R
 from .. import messages, units
 from ..catalogue import SELECTOR, AgentError, ToolResult, bridge, tool
@@ -530,3 +537,301 @@ def set_status(session, elements, status):
     guids = session.resolve(elements)
     bridge(R.set_status, _guids(guids), status)
     return {"elements": len(guids)}
+
+
+# ---------------------------------------------------------------- assemblies (W4.1)
+
+def _assembly_guid(ref) -> str:
+    want = str(ref).strip().lower()
+    for assembly in bridge(AS.assemblies).get("assemblies", []):
+        if assembly["guid"] == ref or (assembly["name"] or "").strip().lower() == want:
+            return assembly["guid"]
+    raise AgentError("not_found", what=ref)
+
+
+@tool("assembly.sheet", {"required": ["assembly"], "properties": {
+    "assembly": {"type": "string", "description": "Assembly name or GlobalId."},
+    "paper": {"type": "string", "description": "Paper size (default A2)."}}}, writes=True)
+def assembly_sheet(session, assembly, paper="A2"):
+    """A sheet with the assembly's plan, section and 3D views. One undo step."""
+    return bridge(AS.create_assembly_sheet, _assembly_guid(assembly), paper)
+
+
+@tool("assembly.create", {"required": ["name", "elements"], "properties": {
+    "name": {"type": "string", "description": "Assembly name."},
+    "elements": SELECTOR}}, writes=True)
+def assembly_create(session, name, elements):
+    """Group selected elements of one level into an IFC assembly. One undo step."""
+    guids = session.resolve(elements)
+    r = bridge(AS.create_assembly, name, _guids(guids))
+    return {"guids": [r["guid"]] if r.get("guid") else []}
+
+
+@tool("assembly.list", {})
+def assembly_list(session):
+    """Every assembly with its members, count and total volume."""
+    return bridge(AS.assemblies)
+
+
+@tool("assembly.delete", {"required": ["assembly"], "properties": {
+    "assembly": {"type": "string", "description": "Assembly GlobalId or name."},
+    "keep_members": {"type": "boolean", "description": "Keep the members (default true)."}}}, writes=True)
+def assembly_delete(session, assembly, keep_members=True):
+    """Remove an assembly; its members stay unless keep_members is false. One undo step."""
+    return bridge(AS.delete_assembly, _assembly_guid(assembly), "true" if keep_members else "false")
+
+
+# ---------------------------------------------------------------- parts (W4.3)
+
+@tool("parts.divide", {"required": ["elements"], "properties": {
+    "elements": SELECTOR,
+    "count": {"type": "integer", "description": "Number of parts (2-50, default 2)."},
+    "axis": {"type": "string", "enum": ["x", "y"],
+             "description": "Slab/roof strip axis; walls split by length."}}}, writes=True)
+def parts_divide(session, elements, count=2, axis="x"):
+    """Divide straight walls by length, or slabs/roofs into strips. One undo step."""
+    guids = session.resolve(elements)
+    r = bridge(P.divide_parts, _guids(guids), str(count), axis)
+    return {"guids": r.get("created", [])}
+
+
+@tool("parts.list", {})
+def parts_list(session):
+    """Every divided element with its parts."""
+    return bridge(P.parts)
+
+
+@tool("parts.merge", {"required": ["element"], "properties": {
+    "element": {"type": "string", "description": "GlobalId of a divided element."}}}, writes=True)
+def parts_merge(session, element):
+    """Remove an element's parts and restore its own body. One undo step."""
+    return bridge(P.merge_parts, element)
+
+
+# ---------------------------------------------------------------- key schedules (W5.4)
+
+@tool("keys.list", {})
+def keys_list(session):
+    """Every key schedule with its keys and property values."""
+    return bridge(K.key_schedules)
+
+
+@tool("keys.save", {"required": ["id", "name", "keys"], "properties": {
+    "id": {"type": "string", "description": "Stable schedule id."},
+    "name": {"type": "string"},
+    "keys": {"type": "object", "description": "{key: {pset: {property: value}}}."},
+    "classes": {"type": "array", "items": {"type": "string"},
+                "description": "IFC classes the key applies to (optional)."}}}, writes=True)
+def keys_save(session, id, name, keys, classes=None):
+    """Save a key schedule: named keys that assign shared property values. One undo step."""
+    return bridge(K.save_key_schedule, id, name, json.dumps(keys), json.dumps(classes or []))
+
+
+@tool("keys.delete", {"required": ["id"], "properties": {
+    "id": {"type": "string", "description": "Key schedule id."}}}, writes=True)
+def keys_delete(session, id):
+    """Remove a key schedule; values already applied stay."""
+    return bridge(K.delete_key_schedule, id)
+
+
+@tool("keys.apply", {"required": ["id", "key", "elements"], "properties": {
+    "id": {"type": "string", "description": "Key schedule id."},
+    "key": {"type": "string", "description": "Key name."},
+    "elements": SELECTOR}}, writes=True)
+def keys_apply(session, id, key, elements):
+    """Apply a key's property values to selected elements. One undo step."""
+    guids = session.resolve(elements)
+    return bridge(K.apply_key, id, key, _guids(guids))
+
+
+@tool("keys.clear", {"required": ["elements"], "properties": {
+    "elements": SELECTOR}}, writes=True)
+def keys_clear(session, elements):
+    """Remove the key label from selected elements (their values stay). One undo step."""
+    guids = session.resolve(elements)
+    return bridge(K.clear_key, _guids(guids))
+
+
+@tool("assembly.views_create", {"required": ["assembly"], "properties": {
+    "assembly": {"type": "string", "description": "Assembly GlobalId or name."}}}, writes=True)
+def assembly_views_create(session, assembly):
+    """Create a plan detail, a section and a 3D view for an assembly. One undo step."""
+    return bridge(AS.create_assembly_views, _assembly_guid(assembly))
+
+
+@tool("assembly.views_list", {"required": ["assembly"], "properties": {
+    "assembly": {"type": "string", "description": "Assembly GlobalId or name."}}})
+def assembly_views_list(session, assembly):
+    """The views created for an assembly."""
+    return bridge(AS.assembly_views, _assembly_guid(assembly))
+
+
+@tool("parts.visibility", {"required": ["element", "visible"], "properties": {
+    "element": {"type": "string", "description": "GlobalId of a divided element."},
+    "visible": {"type": "boolean", "description": "True shows the parts, false the original body."}}},
+    writes=True)
+def parts_visibility(session, element, visible):
+    """Show an element's parts or its original body. One undo step."""
+    return bridge(P.set_parts_visible, element, "true" if visible else "false")
+
+
+@tool("assembly.bom", {"required": ["assembly"], "properties": {
+    "assembly": {"type": "string", "description": "Assembly GlobalId or name."}}})
+def assembly_bom(session, assembly):
+    """A bill of materials for an assembly: one row per type with count and quantity."""
+    return bridge(AS.assembly_bom, _assembly_guid(assembly))
+
+
+@tool("assembly.mark_parts", {"required": ["assembly"], "properties": {
+    "assembly": {"type": "string", "description": "Assembly GlobalId or name."},
+    "prefix": {"type": "string", "description": "Mark prefix (default P)."}}}, writes=True)
+def assembly_mark_parts(session, assembly, prefix="P"):
+    """Mark every part of an assembly's members in order (P1, P2...). One undo step."""
+    return bridge(AS.mark_parts, _assembly_guid(assembly), prefix)
+
+
+# ---------------------------------------------------------------- painted faces (W12.5)
+
+@tool("paint.face", {"required": ["element", "point", "normal", "material"], "properties": {
+    "element": {"type": "string", "description": "Host element GlobalId."},
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+              "description": "A point on the face [x, y, z] in metres."},
+    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+               "description": "The face normal."},
+    "material": {"type": "string", "description": "A building material name."}}}, writes=True)
+def paint_face(session, element, point, normal, material):
+    """Paint the planar face under the picked point. One undo step."""
+    return bridge(PT.paint_face, element, point[0], point[1], point[2],
+                  normal[0], normal[1], normal[2], material)
+
+
+@tool("paint.list", {})
+def painted_faces(session):
+    """Every painted face with its host and material."""
+    return bridge(PT.painted_faces)
+
+
+@tool("paint.remove", {"required": ["painted"], "properties": {
+    "painted": {"type": "string", "description": "Painted plate GlobalId."}}}, writes=True)
+def unpaint(session, painted):
+    """Remove a painted face. One undo step."""
+    return bridge(PT.unpaint, painted)
+
+
+# ---------------------------------------------------------------- elements from faces (W16.4)
+
+@tool("face.wall", {"required": ["element", "point", "normal"], "properties": {
+    "element": {"type": "string", "description": "Host element GlobalId."},
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}, writes=True)
+def face_wall(session, element, point, normal):
+    """A wall along the base of a picked vertical face. One undo step."""
+    return bridge(FB.wall_from_face, element, point[0], point[1], point[2],
+                  normal[0], normal[1], normal[2])
+
+
+@tool("face.curtain", {"required": ["element", "point", "normal"], "properties": {
+    "element": {"type": "string", "description": "Host element GlobalId."},
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3}}}, writes=True)
+def face_curtain(session, element, point, normal):
+    """A curtain wall along the base of a picked vertical face. One undo step."""
+    return bridge(FB.curtain_from_face, element, point[0], point[1], point[2],
+                  normal[0], normal[1], normal[2])
+
+
+@tool("face.slab", {"required": ["element", "point", "normal"], "properties": {
+    "element": {"type": "string", "description": "Host element GlobalId."},
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "kind": {"type": "string", "enum": ["slab", "roof"]}}}, writes=True)
+def face_slab(session, element, point, normal, kind="slab"):
+    """A slab or flat roof from a picked horizontal face. One undo step."""
+    return bridge(FB.slab_from_face, element, point[0], point[1], point[2],
+                  normal[0], normal[1], normal[2], kind)
+
+
+# ---------------------------------------------------------------- model lines (W12.4)
+
+@tool("modellines.create", {"required": ["level", "points"], "properties": {
+    "level": {"type": "string", "description": "Level name or GlobalId."},
+    "points": {"type": "array", "minItems": 2,
+               "items": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+               "description": "[x, y, z] world points in metres."},
+    "pen": {"type": "integer", "description": "Optional pen 1-255."}}}, writes=True)
+def model_line_create(session, level, points, pen=None):
+    """A 3D model line on a level. One undo step."""
+    return bridge(ML.create_model_line, level_guid(level), json.dumps(points), pen)
+
+
+@tool("modellines.from_shape", {"required": ["shape"], "properties": {
+    "shape": {"type": "string", "description": "GlobalId of a 2D line, polyline or spline."}}}, writes=True)
+def model_line_from_shape(session, shape):
+    """Turn a selected 2D shape into a 3D model line at its level. One undo step."""
+    return bridge(ML.model_line_from_shape, shape)
+
+
+@tool("modellines.list", {"properties": {"level": {"type": "string"}}})
+def model_line_list(session, level=""):
+    """Every model line, or the lines on one level."""
+    return bridge(ML.model_lines, level_guid(level) if level else "")
+
+
+@tool("modellines.delete", {"required": ["line"], "properties": {
+    "line": {"type": "string", "description": "Model line GlobalId."}}}, writes=True)
+def model_line_delete(session, line):
+    """Remove a model line. One undo step."""
+    return bridge(ML.delete_model_line, line)
+
+
+# ---------------------------------------------------------------- symbolic lines (W12.4)
+
+@tool("symbolic.create", {"required": ["host", "points"], "properties": {
+    "host": {"type": "string", "description": "Host element GlobalId."},
+    "points": {"type": "array", "minItems": 2,
+               "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 3},
+               "description": "[x, y] or [x, y, z] world points in metres."},
+    "pen": {"type": "integer", "description": "Optional pen 1-255."}}}, writes=True)
+def symbolic_create(session, host, points, pen=None):
+    """A view-only line attached to an element, shown in plans and details only. One undo step."""
+    return bridge(SY.create_symbolic_line, host, json.dumps(points), pen)
+
+
+@tool("symbolic.from_shape", {"required": ["shape", "host"], "properties": {
+    "shape": {"type": "string", "description": "GlobalId of a 2D line, polyline or spline."},
+    "host": {"type": "string", "description": "Host element GlobalId."}}}, writes=True)
+def symbolic_from_shape(session, shape, host):
+    """Turn a selected 2D shape into a symbolic line of an element. One undo step."""
+    return bridge(SY.symbolic_line_from_shape, shape, host)
+
+
+@tool("symbolic.list", {"properties": {"host": {"type": "string", "description": "Only this host."}}})
+def symbolic_list(session, host=""):
+    """Every symbolic line, or the lines of one host, with their world points."""
+    return bridge(SY.symbolic_lines, host)
+
+
+@tool("symbolic.delete", {"required": ["line"], "properties": {
+    "line": {"type": "string", "description": "Symbolic line GlobalId."}}}, writes=True)
+def symbolic_delete(session, line):
+    """Remove a symbolic line. One undo step."""
+    return bridge(SY.delete_symbolic_line, line)
+
+
+@tool("paint.split_face", {"required": ["element", "point", "normal", "start", "end", "material_a", "material_b"],
+    "properties": {
+        "element": {"type": "string", "description": "Host element GlobalId."},
+        "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+                  "description": "A point on the face."},
+        "normal": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+                   "description": "The face normal."},
+        "start": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+                  "description": "First point of the split line on the face."},
+        "end": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3,
+                "description": "Second point of the split line on the face."},
+        "material_a": {"type": "string"}, "material_b": {"type": "string"}}}, writes=True)
+def paint_split_face(session, element, point, normal, start, end, material_a, material_b):
+    """Split a picked planar face into two painted regions with their own materials. One undo step."""
+    return bridge(PT.split_face, element, point[0], point[1], point[2],
+                  normal[0], normal[1], normal[2], start[0], start[1], start[2],
+                  end[0], end[1], end[2], material_a, material_b)

@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 
+from ... import contours
 from ... import terrain as T
 from ..catalogue import AgentError, bridge, tool
 from .common import lengths, level_guid
@@ -115,3 +116,125 @@ def delete(session, guid):
     """Delete a terrain."""
     bridge(T.delete_terrain, guid)
     return {"removed": guid}
+
+
+# ---------------------------------------------------------------- site drawings (W7.4)
+
+@tool("site.contours", {"required": ["terrain"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "interval": {"type": "number", "description": "Contour interval in metres (default 0.5)."}}})
+def site_contours(session, terrain, interval=0.5):
+    """Contour polylines of a terrain at a fixed elevation interval."""
+    return bridge(contours.terrain_contours, terrain, str(interval))
+
+
+@tool("site.plan", {"required": ["terrain"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "name": {"type": "string", "description": "Worksheet name (default Site Plan)."},
+    "interval": {"type": "number", "description": "Contour interval in metres (default 0.5)."}}}, writes=True)
+def site_plan(session, terrain, name="Site Plan", interval=0.5):
+    """A site-plan worksheet with contours, property lines and a north arrow. One undo step."""
+    return bridge(contours.create_site_plan, name, terrain, str(interval))
+
+
+# ---------------------------------------------------------------- subregions (W7.2)
+
+@tool("terrain.create_subregion", {"required": ["terrain", "points"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "points": {"type": "array", "minItems": 3, "items": {"type": "array"}},
+    "name": {"type": "string"},
+    "material": {"type": "string"},
+    "offset": {"type": "number", "description": "Height offset in metres."}}}, writes=True)
+def terrain_create_subregion(session, terrain, points, name="", material="", offset=0.0):
+    """A named terrain region with its own material and height offset. One undo step."""
+    return bridge(terrain.create_subregion, terrain, json.dumps(points), name, material, str(offset))
+
+
+@tool("terrain.subregions", {"required": ["terrain"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."}}})
+def terrain_subregions(session, terrain):
+    """The terrain's subregions with area, elevation range and cut/fill."""
+    return bridge(terrain.subregions, terrain)
+
+
+@tool("terrain.delete_subregion", {"required": ["terrain", "subregion"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "subregion": {"type": "string", "description": "Subregion id."}}}, writes=True)
+def terrain_delete_subregion(session, terrain, subregion):
+    """Remove a terrain subregion. One undo step."""
+    return bridge(terrain.delete_subregion, terrain, subregion)
+
+
+# ---------------------------------------------------------------- grading (W7.3)
+
+@tool("terrain.grade_point", {"required": ["terrain", "at", "elevation"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "elevation": {"type": "number", "description": "Target height in metres."},
+    "radius": {"type": "number", "description": "Grade radius in metres (default 3)."}}}, writes=True)
+def terrain_grade_point(session, terrain, at, elevation, radius=3.0):
+    """Flatten a circular area of a terrain to an elevation. One undo step."""
+    return bridge(terrain.grade_to_point, terrain, at[0], at[1], elevation, radius)
+
+
+@tool("terrain.spot_elevation", {"required": ["terrain", "at"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "level": {"type": "string", "description": "Level for the symbol (default: first)."}}}, writes=True)
+def terrain_spot(session, terrain, at, level=""):
+    """A spot elevation symbol at a plan point on the terrain. One undo step."""
+    return bridge(terrain.terrain_spot_elevation, terrain, at[0], at[1], level_guid(level) if level else "")
+
+
+@tool("terrain.slope", {"required": ["terrain", "at"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}})
+def terrain_slope(session, terrain, at):
+    """The terrain's slope (percent) and downhill bearing at a point."""
+    return bridge(terrain.terrain_slope_at, terrain, at[0], at[1])
+
+
+@tool("terrain.grade_line", {"required": ["terrain", "start", "end", "elevation"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "start": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "end": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "elevation": {"type": "number"},
+    "width": {"type": "number", "description": "Corridor width in metres (default 3)."}}}, writes=True)
+def terrain_grade_line(session, terrain, start, end, elevation, width=3.0):
+    """Flatten a corridor along a line to an elevation. One undo step."""
+    return bridge(terrain.grade_to_line, terrain, start[0], start[1], end[0], end[1], elevation, width)
+
+
+@tool("terrain.slope_arrow", {"required": ["terrain", "at"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "level": {"type": "string", "description": "Level for the arrow (default: first)."}}}, writes=True)
+def terrain_slope_arrow(session, terrain, at, level=""):
+    """A downhill arrow with a slope label. One undo step."""
+    return bridge(terrain.slope_arrow, terrain, level_guid(level) if level else "", at[0], at[1])
+
+
+@tool("terrain.split_subregion", {"required": ["terrain", "subregion"], "properties": {
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "subregion": {"type": "string", "description": "Subregion id from terrain.subregions."}}}, writes=True)
+def terrain_split_subregion(session, terrain, subregion):
+    """Split the mesh along a subregion boundary and apply its height offset. One undo step."""
+    return bridge(terrain.split_subregion, terrain, subregion)
+
+
+@tool("terrain.spot_level", {"required": ["worksheet", "terrain", "at"], "properties": {
+    "worksheet": {"type": "string", "description": "Site-plan worksheet GlobalId."},
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "at": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2}}}, writes=True)
+def terrain_spot_level(session, worksheet, terrain, at):
+    """A spot level cross and elevation label on a site plan. One undo step."""
+    return bridge(contours.site_spot_level, worksheet, terrain, at[0], at[1])
+
+
+@tool("terrain.spot_grid", {"required": ["worksheet", "terrain"], "properties": {
+    "worksheet": {"type": "string", "description": "Site-plan worksheet GlobalId."},
+    "terrain": {"type": "string", "description": "Terrain GlobalId."},
+    "spacing": {"type": "number", "description": "Grid spacing in metres (default 5)."}}}, writes=True)
+def terrain_spot_grid(session, worksheet, terrain, spacing=5.0):
+    """Spot levels on a grid across the terrain. One undo step."""
+    return bridge(contours.site_spot_grid, worksheet, terrain, spacing)

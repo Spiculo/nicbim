@@ -22,6 +22,7 @@ import threading
 from pathlib import Path
 
 import ifcopenshell.api.geometry
+import ifcopenshell.api.pset
 import ifcopenshell.api.root
 import ifcopenshell.api.spatial
 import ifcopenshell.util.element
@@ -156,7 +157,7 @@ def drawings() -> str:
             out.append({"guid": d.GlobalId, "name": d.Name or "", "kind": s["kind"], "depth": s["depth"],
                         "auto": s["auto"], "side": s.get("side") or "", "points": s["points"], "look": s["look"],
                         "bulges": s.get("bulges") or [], "tilt": float(s.get("tilt", 0.0)),
-                        "crop": s.get("crop"),
+                        "crop": s.get("crop"), "annotation_crop": s.get("annotation_crop"),
                         "scale": int(s.get("scale") or (G.DETAIL_SCALE if detail else G.SCALE)),
                         **({"region": s.get("region") or [], "source_level": s.get("storey", "")} if detail else {}),
                         **({"storey": s["storey"], "elevation": round(G.storey_elevation(storey), 6),
@@ -240,7 +241,7 @@ def _plans_by_storey() -> dict:
     out = {}
     for d in _drawings():
         s = G.settings_of(d)
-        if s["kind"] == "plan":
+        if s["kind"] == "plan" and not s.get("parent"):
             out[s["storey"]] = d
     return out
 
@@ -385,6 +386,37 @@ def set_drawing_scale(guid: str, scale) -> str:
         G.write_settings(B._model, d, s)
 
     return _edit(guid, change)
+
+
+def set_annotation_crop(guid: str, x0=None, y0=None, x1=None, y1=None) -> str:
+    """Crop only the annotations of a drawing to a rectangle in paper millimetres (x0, y0, x1, y1);
+    all zero clears it. The model keeps its own crop. One undo step."""
+    values = [x0, y0, x1, y1]
+    rect = None
+    if not all(v in (None, "", 0, 0.0) for v in values):
+        try:
+            ax, ay, bx, by = (float(v) for v in values)
+        except (TypeError, ValueError):
+            return A._fail("bad annotation crop")
+        if not all(math.isfinite(v) for v in (ax, ay, bx, by)):
+            return A._fail("bad annotation crop")
+        ax, bx = sorted((ax, bx))
+        ay, by = sorted((ay, by))
+        if bx - ax < 1e-6 or by - ay < 1e-6:
+            return A._fail("the annotation crop is too small")
+        rect = [ax, ay, bx, by]
+
+    def change(d):
+        s = G.settings_of(d)
+        if s is None:
+            raise ValueError("not a drawing")
+        s["annotation_crop"] = rect
+        G.write_settings(B._model, d, s)
+
+    try:
+        return _edit(guid, change)
+    except ValueError as ex:
+        return A._fail(str(ex))
 
 
 def set_drawing_crop(guid: str, x0=None, y0=None, x1=None, y1=None) -> str:
@@ -540,6 +572,168 @@ def set_view_depth(guid: str, depth) -> str:
         return A._fail(str(ex))
 
 
+def create_dependent_view(parent_guid: str, name: str = "", crop_json: str = "", scale="") -> str:
+    """A drawing that inherits its parent's view and stores only its crop and optional scale (W5.6).
+    Moving, re-cropping or re-scaling the parent reaches every dependent. One undo step."""
+    parent = _drawing(parent_guid)
+    if parent is None:
+        return A._fail("unknown drawing")
+    base = G.settings_of(parent)
+    if base is None:
+        return A._fail("not a drawing")
+    name = (name or "").strip() or f"{parent.Name or 'Drawing'} Dependent"
+    taken = {d.Name for d in _drawings()}
+    candidate, number = name, 2
+    while candidate in taken:
+        candidate, number = f"{name} {number}", number + 1
+    rect = None
+    if crop_json and crop_json.strip():
+        try:
+            values = json.loads(crop_json)
+            if values:
+                ax, ay, bx, by = (float(v) for v in values)
+                if not all(math.isfinite(v) for v in (ax, ay, bx, by)):
+                    raise ValueError
+                ax, bx = sorted((ax, bx))
+                ay, by = sorted((ay, by))
+                if bx - ax < 1e-6 or by - ay < 1e-6:
+                    raise ValueError
+                rect = [ax, ay, bx, by]
+        except (TypeError, ValueError):
+            return A._fail("the crop is [x0, y0, x1, y1] in paper millimetres")
+    scale_value = None
+    if scale not in ("", None):
+        try:
+            scale_value = int(scale)
+        except (TypeError, ValueError):
+            return A._fail("the scale must be a number")
+        if not 1 <= scale_value <= 1000:
+            return A._fail("the scale must be between 1 and 1000")
+    made = {}
+
+    def action():
+        f = B._model
+        child = ifcopenshell.api.root.create_entity(f, ifc_class="IfcAnnotation", name=candidate)
+        child.ObjectType = "DRAWING"
+        child.ObjectPlacement = parent.ObjectPlacement
+        pset = ifcopenshell.api.pset.add_pset(f, product=child, name=G.PSET)
+        props = {"Kind": base["kind"], "Parent": parent.GlobalId,
+                 "Crop": (json.dumps([round(float(v), 3) for v in rect], separators=(",", ":"))
+                          if rect else "")}
+        if scale_value is not None:
+            props["Scale"] = scale_value
+        ifcopenshell.api.pset.edit_pset(f, pset=pset, properties=props)
+        made["guid"] = child.GlobalId
+        return 1, [child.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "guid": made["guid"], "parent": parent.GlobalId, "name": candidate,
+                    "crop": rect, "scale": scale_value if scale_value is not None else base["scale"]})
+
+
+def dependent_views(parent_guid: str = "") -> str:
+    """Every dependent view, or the dependents of one parent, with their crop and scale."""
+    out = []
+    for drawing in _drawings():
+        data = ifcopenshell.util.element.get_pset(drawing, G.PSET) or {}
+        parent = data.get("Parent")
+        if not parent or (parent_guid and parent != parent_guid):
+            continue
+        s = G.settings_of(drawing)
+        if s is None:
+            continue
+        out.append({"guid": drawing.GlobalId, "name": drawing.Name or "", "parent": parent,
+                    "kind": s.get("kind"), "crop": s.get("crop"), "scale": s.get("scale")})
+    return B._dump({"ok": True, "views": out})
+
+
+def set_drawing_hidden(guid: str, guids_json: str, hide="true") -> str:
+    """Hide or show the selected elements in one drawing only (W16.1). One undo step."""
+    try:
+        guids = json.loads(guids_json or "[]")
+        if not isinstance(guids, list):
+            raise ValueError
+        wanted = {str(value) for value in guids}
+    except (TypeError, ValueError):
+        return A._fail("the hidden list is a list of GlobalIds")
+    hiding = str(hide).strip().lower() in ("1", "true", "yes", "on")
+
+    def change(d):
+        s = G.settings_of(d)
+        if s is None:
+            raise ValueError("not a drawing")
+        current = [str(value) for value in (s.get("hidden") or [])]
+        if hiding:
+            s["hidden"] = list(dict.fromkeys(current + sorted(wanted)))
+        else:
+            s["hidden"] = [value for value in current if value not in wanted]
+        G.write_settings(B._model, d, s)
+
+    try:
+        return _edit(guid, change)
+    except ValueError as ex:
+        return A._fail(str(ex))
+
+
+def set_drawing_detail(guid: str, level: str) -> str:
+    """Set a drawing's detail level (coarse, medium, fine or empty for all). One undo step."""
+    level = str(level or "").strip().lower()
+    if level not in ("", "coarse", "medium", "fine"):
+        return A._fail("the detail level is coarse, medium or fine")
+
+    def change(d):
+        s = G.settings_of(d)
+        if s is None:
+            raise ValueError("not a drawing")
+        s["detail"] = level
+        G.write_settings(B._model, d, s)
+
+    try:
+        return _edit(guid, change)
+    except ValueError as ex:
+        return A._fail(str(ex))
+
+
+def drawing_detail(guid: str) -> str:
+    """A drawing's detail level (empty when it shows everything)."""
+    drawing = _drawing(guid)
+    if drawing is None:
+        return A._fail("unknown drawing")
+    s = G.settings_of(drawing)
+    if s is None:
+        return A._fail("not a drawing")
+    return B._dump({"ok": True, "detail": s.get("detail") or ""})
+
+
+def clear_drawing_hidden(guid: str) -> str:
+    """Show every element hidden in one drawing (view filters and the purpose still apply). One step."""
+    def change(d):
+        s = G.settings_of(d)
+        if s is None:
+            raise ValueError("not a drawing")
+        s["hidden"] = []
+        G.write_settings(B._model, d, s)
+
+    try:
+        return _edit(guid, change)
+    except ValueError as ex:
+        return A._fail(str(ex))
+
+
+def drawing_hidden(guid: str) -> str:
+    """The elements hidden in one drawing by its own list."""
+    drawing = _drawing(guid)
+    if drawing is None:
+        return A._fail("unknown drawing")
+    s = G.settings_of(drawing)
+    if s is None:
+        return A._fail("not a drawing")
+    return B._dump({"ok": True, "hidden": s.get("hidden") or []})
+
+
 def rename_drawing(guid: str, name: str) -> str:
     name = (name or "").strip()
     if not name:
@@ -555,6 +749,11 @@ def delete_drawing(guid: str) -> str:
     def change(d):
         from . import sheets  # late: sheets imports this module
 
+        for child in json.loads(dependent_views(guid)).get("views", []):  # W5.6: dependents go too
+            child_drawing = _drawing(child["guid"])
+            if child_drawing is not None:
+                sheets.remove_drawing_placements(child["guid"])
+                ifcopenshell.api.root.remove_product(B._model, product=child_drawing)
         marker = _detail_marker(guid)  # a detail's callout goes with it
         if marker is not None:
             ifcopenshell.api.root.remove_product(B._model, product=marker)
@@ -1008,7 +1207,9 @@ def _without_hidden(include_json: str, hidden) -> str:
         return include_json
     gone = set(hidden)
     wanted = json.loads(include_json) if include_json else [p.GlobalId for p in G.drawn_products(B._model)]
-    return json.dumps(sorted(g for g in wanted if g not in gone))
+    visible = sorted(g for g in wanted if g not in gone)
+    # An empty include list means "all" to the worker, so signal "nothing" with an unknown id.
+    return json.dumps(visible if visible else ["__kimbim_hidden__"])
 
 
 def raw_drawing(guid: str, include_json: str = "", hidden=()) -> dict:
@@ -1018,17 +1219,38 @@ def raw_drawing(guid: str, include_json: str = "", hidden=()) -> dict:
     d = _drawing(guid)
     if d is None:
         return {"ok": False, "error": "not a drawing"}
-    mesh = _cache.get(guid, {}).get((*_state_key(), "mesh-drawing"))
-    if mesh is not None:  # drawn from the meshes: reused here for sheets and size queries
-        return {"ok": True, "svg": _drafted(mesh, d), "cached": True}
+    from . import viewfilters
+
+    hidden = set(hidden) | viewfilters.hidden_elements(d)  # W5.9: view filters hide elements
+    s = G.settings_of(d)
+    hidden |= set((s or {}).get("hidden") or [])  # W16.1: elements hidden in this view only
+    detail = (s or {}).get("detail") or ""
+    if detail in ("coarse", "medium"):  # W1.8: detail level filters small objects
+        base = json.loads(include_json) if include_json else [p.GlobalId for p in G.drawn_products(B._model)]
+        allowed = {p.GlobalId for p in G.detail_products(B._model, detail)}
+        visible = sorted(set(base) & allowed)
+        include_json = json.dumps(visible if visible else ["__kimbim_detail__"])
+    if not hidden:
+        mesh = _cache.get(guid, {}).get((*_state_key(), "mesh-drawing"))
+        if mesh is not None:  # drawn from the meshes: reused here for sheets and size queries
+            return {"ok": True, "svg": _drafted(mesh, d), "cached": True}
     include_json = _without_hidden(include_json, hidden)
     from . import settings as S
     plan_symbols = bool(S.current().get("plan_symbols", True))
-    s = G.settings_of(d)
     view_depth = resolve_view_depth(s.get("storey", ""), s) if s and s.get("kind") in ("plan", "detail") \
         else G.PLAN_DEPTH
+    scope = (s.get("scope") or "") if s else ""
+    scope_bounds = None
+    if scope:  # W5.5: the drawing keeps only what its scope box contains
+        from . import scopes
+
+        scope_bounds = scopes.scope_bounds(scope)
+        if scope_bounds is None:
+            scope = ""
     key = (*_state_key(), include_json or "", plan_symbols, view_depth,
-           tuple(s.get("crop") or ()))  # state, elements, D91's choices, D190's crop
+           tuple(s.get("crop") or ()), scope,
+           tuple(sorted((s.get("filters") or {}).items())),
+           tuple(s.get("hidden") or ()), s.get("detail") or "")  # state, elements, D91, D190, W5.5, W5.9, W16.1, W1.8
     hit = _cache.get(guid, {}).get(key)
     if hit is not None:
         return {"ok": True, "svg": _drafted(hit, d), "cached": True}
@@ -1041,7 +1263,8 @@ def raw_drawing(guid: str, include_json: str = "", hidden=()) -> dict:
         if include == []:  # an empty include list means no restriction, not "draw nothing"
             include = None
         job = {"drawing": guid, "include": include,
-               "bounds": _bounds_json(), "plan_symbols": plan_symbols, "view_depth": view_depth}
+               "bounds": ([scope_bounds[:3], scope_bounds[3:]] if scope_bounds else _bounds_json()),
+               "plan_symbols": plan_symbols, "view_depth": view_depth, "scope": scope_bounds}
         try:
             result = _worker_generate(snapshot, state, job)
         except Exception:  # the worker could not run: one process, one drawing
@@ -1060,18 +1283,71 @@ def raw_drawing(guid: str, include_json: str = "", hidden=()) -> dict:
 def _drafted(svg: str, drawing) -> str:
     """D84: plans get their level's lines, arcs and fills here, not in the drawing process: the
     fill patterns and line types are project settings, so they are drawn as they are now. D87: and
-    their tags, room stamps and symbols (tag styles are settings too); sections their levels."""
-    from . import drafting, tags
+    their tags, room stamps and symbols (tag styles are settings too); sections their levels.
+    W12.1: room colour-scheme fills go behind everything, from the project settings."""
+    from . import drafting, drawgen as G, tags
 
+    s = G.settings_of(drawing)
+    if s is not None and s["kind"] in ("plan", "detail"):
+        storey = G._storey(drawing, s)
+        if storey is not None and not G._is_worksheet(storey):
+            to_paper = G.paper_mapping(svg)
+            if to_paper is not None:
+                fills = G.room_fills(storey, to_paper) + G.area_fills(storey, to_paper)
+                legend = G.room_legend(svg)
+                area_legend = G.area_legend(svg)
+                if fills or legend or area_legend:
+                    svg = G._under(svg, "\n".join(
+                        fills + ([legend] if legend else []) + ([area_legend] if area_legend else [])))
     return tags.add_to_drawing(drafting.add_to_drawing(svg, drawing), drawing)  # D87: tags, symbols, stamps
 
 
 def generate_drawing(guid: str, include_json: str = "", purpose: str = "") -> str:
     """{ok, svg, cached, timing}: the drawing's SVG for the current model state, styled by the current
     purpose (D73: pens, line types, overrides; hidden elements left out), or by `purpose` (D102 snapshots)."""
-    from . import graphics
+    from . import graphics, viewfilters
 
     resolved = graphics.resolve(purpose or None)
+    drawing = _drawing(guid)
+    style_overrides = viewfilters.overrides(drawing) if drawing is not None else {}
+    if style_overrides:
+        resolved = dict(resolved)
+        elements = dict(resolved.get("elements") or {})
+        styles = [dict(style) for style in (resolved.get("styles") or [])]
+        fallback = {"cut": {"color": graphics.FALLBACK_PEN["color"],
+                            "weight": graphics.FALLBACK_PEN["weight"], "dash": []},
+                    "projection": {"color": graphics.FALLBACK_PEN["color"],
+                                   "weight": graphics.FALLBACK_PEN["weight"], "dash": []},
+                    "fill": None, "surface": None, "transparency": None}
+        index = {json.dumps(style, sort_keys=True): i for i, style in enumerate(styles)}
+        for element_guid, then in style_overrides.items():
+            base_index = elements.get(element_guid)
+            base = json.loads(json.dumps(styles[base_index] if base_index is not None else fallback))
+            if then.get("halftone"):
+                for part in ("cut", "projection"):
+                    base[part] = {**base[part], "color": "#9a9a9a",
+                                  "weight": max(0.05, float(base[part]["weight"]) * 0.6)}
+                if not base.get("fill"):
+                    base["fill"] = "#eeeeee"
+            if then.get("line_color"):
+                base["cut"] = {**base["cut"], "color": then["line_color"]}
+                base["projection"] = {**base["projection"], "color": then["line_color"]}
+            if then.get("line_weight") is not None:
+                weight = float(then["line_weight"])
+                base["cut"] = {**base["cut"], "weight": weight}
+                base["projection"] = {**base["projection"], "weight": weight}
+            if then.get("fill"):
+                base["fill"] = then["fill"]
+            if "transparency" in then:
+                base["transparency"] = float(then["transparency"])
+            if "surface" in then:
+                base["surface"] = then["surface"]
+            key = json.dumps(base, sort_keys=True)
+            if key not in index:
+                index[key] = len(styles)
+                styles.append(base)
+            elements[element_guid] = index[key]
+        resolved["elements"], resolved["styles"] = elements, styles
     r = raw_drawing(guid, include_json, resolved["hidden"])
     if r.get("ok"):
         # A detail's content is in metres (viewBox) at its own scale: a pen's millimetres are that many

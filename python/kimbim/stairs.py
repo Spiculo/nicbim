@@ -488,9 +488,11 @@ def side_paths(lay: dict, inset: float = INSET) -> dict:
     return out
 
 
-def railing_parts(path, height: float, post_spacing: float = POST_SPACING, baluster_spacing: float = BALUSTER_SPACING) -> dict:
+def railing_parts(path, height: float, post_spacing: float = POST_SPACING,
+                  baluster_spacing: float = BALUSTER_SPACING, guardrail: bool = False) -> dict:
     """Posts, rails and balusters of a railing along a 3D path (metres): posts at every corner and at
-    most `post_spacing` apart, the top rail `height` above the path, balusters between."""
+    most `post_spacing` apart, the top rail `height` above the path (and a mid guardrail when asked),
+    balusters between."""
     pts = [np.array(p, dtype=float) for p in path]
     posts, rails, balusters = [], [], []
     for i in range(len(pts) - 1):
@@ -499,6 +501,8 @@ def railing_parts(path, height: float, post_spacing: float = POST_SPACING, balus
         if run < 1e-6:
             continue
         rails.append((a + [0, 0, height], b + [0, 0, height]))
+        if guardrail:
+            rails.append((a + [0, 0, height * 0.5], b + [0, 0, height * 0.5]))
         k = max(1, math.ceil(run / post_spacing - 1e-9))
         for j in range(k + (1 if i == len(pts) - 2 else 0)):
             posts.append(a + (b - a) * j / k)
@@ -652,6 +656,29 @@ def _layout_of(e, data=None) -> dict:
                         data.get("WellWidth"), winder=bool(data.get("Winder")))
 
 
+def _stringer_body(f, fl, lay, side):
+    """A stringer beam under one flight, along its slope."""
+    length = math.hypot(fl["length"], fl["z1"] - fl["z0"])
+    return ifcopenshell.api.geometry.add_wall_representation(
+        f, context=A._body_context(), length=length, height=0.2, thickness=0.06)
+
+
+def _stringer_matrix(fl, lay, side):
+    dx, dy = fl["dir"]
+    rise = fl["z1"] - fl["z0"]
+    beam = math.hypot(fl["length"], rise) or 1.0
+    x_axis = np.array([dx * fl["length"] / beam, dy * fl["length"] / beam, rise / beam])
+    y_axis = np.array([-dy, dx, 0.0])
+    z_axis = np.cross(x_axis, y_axis)
+    offset = side * (lay["width"] / 2.0 - 0.05)
+    origin = np.array([fl["start"][0] + y_axis[0] * offset,
+                       fl["start"][1] + y_axis[1] * offset,
+                       min(fl["z0"], fl["z1"]) - THICKNESS - 0.1])
+    matrix = np.eye(4)
+    matrix[:3, 0], matrix[:3, 1], matrix[:3, 2], matrix[:3, 3] = x_axis, y_axis, z_axis, origin
+    return matrix
+
+
 def _build(whole, lay) -> list:
     """Inside an action: (re)make a stair's or ramp's flights and landings from its layout, reusing
     the parts it has (in order). Returns the GlobalIds of the parts made or changed."""
@@ -662,6 +689,8 @@ def _build(whole, lay) -> list:
     old = parts(whole)
     old_flights = sorted([p for p in old if p.is_a(flight_class)], key=lambda p: p.Name or "")
     old_landings = sorted([p for p in old if p.is_a("IfcSlab")], key=lambda p: p.Name or "")
+    old_supports = sorted([p for p in old if p.is_a("IfcMember") and (p.Name or "").startswith("Stringer")],
+                          key=lambda p: p.Name or "")
     source = _layer_source(whole)
     world = _world_si(whole)
     made, changed = [], []
@@ -712,7 +741,28 @@ def _build(whole, lay) -> list:
         part.Name = f"{step_name} {i + 1}"
         place(part, _matrix(0.0, 0.0, landing["z"], 0.0))
         changed.append(part)
-    gone = old_flights[len(lay["flights"]):] + old_landings[len(lay["landings"]):]
+    supports = bool(_params(whole).get("Supports"))
+    new_supports = []
+    if supports:
+        for index, fl in enumerate(lay["flights"]):
+            for side, label in ((-1, "L"), (1, "R")):
+                slot = len(new_supports)
+                if slot < len(old_supports):
+                    part = old_supports[slot]
+                    A._replace_body(part, _stringer_body(f, fl, lay, side))
+                else:
+                    part = ifcopenshell.api.root.create_entity(f, ifc_class="IfcMember",
+                                                               name=f"Stringer {index + 1} {label}")
+                    ifcopenshell.api.geometry.assign_representation(
+                        f, product=part, representation=_stringer_body(f, fl, lay, side))
+                    ifcopenshell.api.aggregate.assign_object(f, products=[part], relating_object=whole)
+                    made.append(part)
+                part.Name = f"Stringer {index + 1} {label}"
+                place(part, _stringer_matrix(fl, lay, side))
+                changed.append(part)
+                new_supports.append(part)
+    gone = old_flights[len(lay["flights"]):] + old_landings[len(lay["landings"]):] + \
+        (old_supports[len(new_supports):] if supports else old_supports)
     for part in gone:
         ifcopenshell.api.root.remove_product(f, product=part)
     for part in made:
@@ -806,6 +856,36 @@ def _number(o: dict, key: str, default: float) -> float:
         raise ValueError(f"{key} must be a number") from ex
 
 
+def _multistory_stair(storey, x, y, angle, width, options: dict, storeys: int) -> str:
+    """One stair per level over `storeys` levels, each with its own slab opening, in one undo step."""
+    levels = sorted(B._model.by_type("IfcBuildingStorey"), key=A._elevation)
+    try:
+        index = levels.index(storey)
+    except ValueError:
+        return A._fail("the level is not in the model")
+    if index + storeys >= len(levels):
+        return A._fail(f"the model needs {storeys} level(s) above this one")
+    from . import console
+
+    guids = []
+    try:
+        with console.edit():
+            for offset in range(storeys):
+                current, above = levels[index + offset], levels[index + offset + 1]
+                rise = A._elevation(above) - A._elevation(current)
+                if rise <= 0:
+                    raise ValueError("the levels above are not higher")
+                opts = {**options, "storeys": 1}
+                result = json.loads(create_stair(current.GlobalId, x, y, angle, width, rise,
+                                                 json.dumps(opts)))
+                if not result.get("ok"):
+                    raise ValueError(result.get("error") or "could not create a stair")
+                guids.append(result["guid"])
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({"ok": True, "guids": guids, "storeys": storeys})
+
+
 def create_stair(storey_guid: str, x, y, angle, width, height, options_json: str = "") -> str:
     """A stair from (x, y) climbing in direction `angle` (radians) up `height` metres (the level-to-level
     height), `width` wide. Options (JSON): shape (straight, L, U, sketch), turn (left, right), riser
@@ -836,6 +916,12 @@ def create_stair(storey_guid: str, x, y, angle, width, height, options_json: str
         opening = o.get("opening") or "whole"
         if opening not in ("whole", "headroom"):
             raise ValueError(f"unknown opening {opening}")
+        supports = o.get("supports") is True
+        storeys = int(o.get("storeys") or 1)
+        if not 1 <= storeys <= 20:
+            raise ValueError("the storeys must be between 1 and 20")
+        if storeys > 1:
+            return _multistory_stair(storey, x, y, angle, width, {**o, "storeys": 1}, storeys)
         local = []
         if shape == "sketch":
             world = [(float(p[0]), float(p[1])) for p in o.get("points") or []]
@@ -854,7 +940,8 @@ def create_stair(storey_guid: str, x, y, angle, width, height, options_json: str
     params = {"Shape": shape, "Turn": turn, "Width": width, "Height": height, "Riser": riser, "Tread": tread,
               "TreadMode": mode, "LandingDepth": landing, "Points": json.dumps(local),
               "Winder": o.get("winder", False) is not False,
-              "CutSlab": o.get("cut_slab", True) is not False, "Opening": opening}
+              "CutSlab": o.get("cut_slab", True) is not False, "Opening": opening,
+              "Supports": supports}
     if split is not None:
         params["FlightSplit"] = split
     if well is not None:
@@ -1033,8 +1120,9 @@ def set_stair_params(guid: str, params_json: str) -> str:
         new = json.loads(params_json)
         allowed = ("Shape", "Turn", "Width", "Height", "Slope", "LandingDepth") if kind == "ramp" else \
             ("Shape", "Turn", "Width", "Height", "Riser", "Tread", "TreadMode", "LandingDepth", "FlightSplit",
-             "WellWidth", "Opening")
+             "WellWidth", "Opening", "Supports")
         new = {k: (v if k in ("Shape", "Turn", "TreadMode", "Opening") else
+                   bool(v) if k == "Supports" else
                    int(v) if k == "FlightSplit" else float(v))
                for k, v in new.items() if k in allowed}
         if new.get("Opening") not in (None, "whole", "headroom"):
@@ -1091,14 +1179,30 @@ def stair_info(guid: str) -> str:
 
 # ---------------------------------------------------------------- railings
 
-def _railing_body(f, path, height):
+def _railing_options(data) -> dict:
+    """The stored railing options (profile, guardrail, terminator) with safe defaults."""
+    profile = str(data.get("Profile") or "rectangle").strip().lower()
+    if profile not in ("rectangle", "circle"):
+        profile = "rectangle"
+
+    def truth(value):
+        return value if isinstance(value, bool) else str(value or "").strip().lower() in ("1", "true", "yes", "on")
+
+    return {"profile": profile, "guardrail": truth(data.get("Guardrail")),
+            "terminator": truth(data.get("Terminator"))}
+
+
+def _railing_body(f, path, height, profile="rectangle", guardrail=False, terminator=False):
     s = _s()
     items = []
-    bits = railing_parts(path, height)
+    bits = railing_parts(path, height, guardrail=guardrail)
     centre = f.createIfcAxis2Placement2D(f.createIfcCartesianPoint((0.0, 0.0)), None)  # required in IFC2X3
     post = f.createIfcRectangleProfileDef("AREA", None, centre, POST / s, POST / s)
     baluster = f.createIfcRectangleProfileDef("AREA", None, centre, BALUSTER / s, BALUSTER / s)
-    rail = f.createIfcRectangleProfileDef("AREA", None, centre, RAIL / s, RAIL / s)
+    if profile == "circle":
+        rail = f.createIfcCircleProfileDef("AREA", None, centre, RAIL / 2 / s)
+    else:
+        rail = f.createIfcRectangleProfileDef("AREA", None, centre, RAIL / s, RAIL / s)
     up = f.createIfcDirection((0.0, 0.0, 1.0))
 
     def vertical(profile, p, length):
@@ -1109,6 +1213,10 @@ def _railing_body(f, path, height):
         items.append(vertical(post, p, height))
     for p in bits["balusters"]:
         items.append(vertical(baluster, p, height - RAIL))
+    if terminator:
+        end_post = f.createIfcRectangleProfileDef("AREA", None, centre, POST * 1.6 / s, POST * 1.6 / s)
+        for p in (bits["posts"][0], bits["posts"][-1]):
+            items.append(vertical(end_post, p, height))
     for a, b in bits["rails"]:
         d = b - a
         length = float(np.linalg.norm(d))
@@ -1142,7 +1250,9 @@ def _rebuild_railing(railing) -> bool:
         _pset_edit(f, railing, RAILING_PSET, _text_props(f, {"Path": json.dumps([[round(v, 6) for v in p] for p in path])}))
     else:
         path = json.loads(data.get("Path") or "[]")
-    rep, bits = _railing_body(f, path, height)
+    options = _railing_options(data)
+    rep, bits = _railing_body(f, path, height, options["profile"], options["guardrail"],
+                              options["terminator"])
     A._replace_body(railing, rep)
     _pset_edit(f, railing, "Pset_RailingCommon", {"Height": height / _s()})
     _pset_edit(f, railing, RAILING_PSET, {"Posts": len(bits["posts"])})
@@ -1156,7 +1266,10 @@ def _new_railing(storey, matrix_si, props) -> object:
     ifcopenshell.api.geometry.edit_object_placement(f, product=railing, matrix=matrix_si, is_si=True)
     ifcopenshell.api.spatial.assign_container(f, products=[railing], relating_structure=storey)
     _pset_edit(f, railing, RAILING_PSET, _text_props(f, props))
-    rep, _ = _railing_body(f, json.loads(props.get("Path") or "[]") or [[0, 0, 0], [1, 0, 0]], props["Height"])
+    options = _railing_options(props)
+    rep, _ = _railing_body(f, json.loads(props.get("Path") or "[]") or [[0, 0, 0], [1, 0, 0]],
+                           props["Height"], options["profile"], options["guardrail"],
+                           options["terminator"])
     ifcopenshell.api.geometry.assign_representation(f, product=railing, representation=rep)
     _rebuild_railing(railing)
     layers.assign_active(railing)
@@ -1209,8 +1322,9 @@ def add_stair_railings(guid: str, height="", sides: str = "both") -> str:
     return B._dump({**r, "guids": [m.GlobalId for m in made], "posts": posts})
 
 
-def create_railing(storey_guid: str, points_json: str, height="") -> str:
-    """A railing along a path clicked on a level (world metres), `height` high (default 1.1 m)."""
+def create_railing(storey_guid: str, points_json: str, height="", options_json="") -> str:
+    """A railing along a path clicked on a level (world metres), `height` high (default 1.1 m).
+    Options: profile (rectangle/circle), guardrail (mid rail), terminator (end posts)."""
     if B._model is None:
         return A._fail("no model open")
     storey = A._by_guid(storey_guid)
@@ -1226,13 +1340,26 @@ def create_railing(storey_guid: str, points_json: str, height="") -> str:
         return A._fail("the railing needs at least two points")
     if not 0.3 <= height <= 3.0:
         return A._fail("the railing height must be between 0.3 and 3 m")
+    try:
+        raw_options = json.loads(options_json) if str(options_json or "").strip() else {}
+        if not isinstance(raw_options, dict):
+            raise ValueError
+    except (TypeError, ValueError):
+        return A._fail("the railing options are an object")
+    profile = str(raw_options.get("profile") or "rectangle").strip().lower()
+    if profile not in ("rectangle", "circle"):
+        return A._fail("the railing profile is rectangle or circle")
+    guardrail = bool(raw_options.get("guardrail") or False)
+    terminator = bool(raw_options.get("terminator") or False)
     x0, y0 = pts[0]
     local = [[round(x - x0, 6), round(y - y0, 6), 0.0] for x, y in pts]
     made = {}
 
     def action():
         made["r"] = _new_railing(storey, _matrix(x0, y0, A._elevation(storey), 0.0),
-                                 {"Host": "", "Side": "", "Height": height, "Path": json.dumps(local)})
+                                 {"Host": "", "Side": "", "Height": height, "Path": json.dumps(local),
+                                  "Profile": profile, "Guardrail": guardrail,
+                                  "Terminator": terminator})
         return 1, [made["r"].GlobalId], []
 
     try:
@@ -1240,7 +1367,8 @@ def create_railing(storey_guid: str, points_json: str, height="") -> str:
     except Exception as ex:
         return A._fail(f"{type(ex).__name__}: {ex}")
     posts = int(ifcopenshell.util.element.get_pset(made["r"], RAILING_PSET).get("Posts") or 0)
-    return B._dump({**r, "guid": made["r"].GlobalId, "posts": posts})
+    return B._dump({**r, "guid": made["r"].GlobalId, "posts": posts,
+                    "profile": profile, "guardrail": guardrail, "terminator": terminator})
 
 
 def stair_at(storey_guid: str, x, y) -> str:

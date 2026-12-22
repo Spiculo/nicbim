@@ -5,6 +5,10 @@ from __future__ import annotations
 
 import json
 
+from ... import cobie as CO
+from ... import results as RS
+from ... import saf as SF
+from ... import gbxml as GX
 from ... import ifcexport as E
 from ..catalogue import bridge, tool
 
@@ -32,3 +36,60 @@ def ifc(session, path, options=None):
     optionally drop annotations, spaces or openings and rename properties through property_map."""
     r = bridge(E.export_ifc, path, _json(options))
     return {k: r[k] for k in ("path", "products", "removed", "classes", "bytes")}
+
+
+@tool("export.gbxml", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "Where to write the gbXML file."}}})
+def gbxml(session, path):
+    """Export the model's rooms as gbXML (spaces, floors, roofs, walls) for energy analysis."""
+    return bridge(GX.export_gbxml, path)
+
+
+@tool("export.cobie", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "Where to write the COBie workbook (.xlsx)."}}})
+def cobie(session, path):
+    """Export the model as a COBie workbook (facility, floors, spaces, types, components, attributes)."""
+    return bridge(CO.export_cobie, path)
+
+
+@tool("results.import", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "JSON list of {guid, MaxUtilisation, Status, ...}."}}}, writes=True)
+def results_import(session, path):
+    """Store member analysis results from a JSON file. One undo step."""
+    return bridge(RS.import_results, path)
+
+
+@tool("results.list", {})
+def results_list(session):
+    """Every element with stored analysis results."""
+    return bridge(RS.results)
+
+
+@tool("export.saf", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "Where to write the SAF JSON file."}}})
+def saf(session, path):
+    """Export the columns, beams and members as SAF JSON for structural analysis."""
+    return bridge(SF.export_saf, path)
+
+
+@tool("import.gbxml", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "gbXML file to read."},
+    "level": {"type": "string", "description": "Level for the rooms (default: first)."}}}, writes=True)
+def import_gbxml(session, path, level=""):
+    """Create rooms from a gbXML file's spaces. One undo step."""
+    return bridge(GX.import_gbxml, path, level)
+
+
+@tool("import.saf", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "SAF JSON file to read."},
+    "level": {"type": "string", "description": "Level for the members (default: first)."}}}, writes=True)
+def import_saf(session, path, level=""):
+    """Create columns and beams from a SAF file. One undo step."""
+    return bridge(SF.import_saf, path, level)
+
+
+@tool("export.validate_cobie", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "COBie workbook (.xlsx) to validate."}}})
+def validate_cobie(session, path):
+    """Check a COBie workbook's required sheets, columns and keys."""
+    return bridge(CO.validate_cobie, path)

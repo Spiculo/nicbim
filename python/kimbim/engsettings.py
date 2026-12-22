@@ -43,6 +43,13 @@ DEFAULTS: dict[str, dict] = {
         "air_density": 1.2,  # kg/m3
         "air_viscosity": 1.5e-5,  # kinematic, m2/s
     },
+    "fire_settings": {
+        "density": 5.0,  # L/min/m2 (ordinary hazard)
+        "area": 72.0,  # m2 design area
+        "head_flow": 80.0,  # L/min per head
+        "pressure": 0.5,  # bar at the head
+        "coverage": 12.0,  # m2 per head
+    },
     "plumbing_settings": {
         "method": "en806",  # en806: fixture design flows summed, peak flow Q = a (sum Q)^b - c (DIN 1988-300)
         "simultaneity_a": 1.48,  # DIN 1988-300 table 2, residential (office 0.91 / 0.31 / 0.38)

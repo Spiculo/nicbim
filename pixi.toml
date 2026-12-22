@@ -62,6 +62,10 @@ libe57format = ">=3.4.1,<4"
 [pypi-dependencies]
 ifctester = "==0.9.0"
 websockets = ">=14,<16"
+# nicbim.com: markdown to HTML for the docs and the blog (tools/build_site.py). MIT.
+markdown-it-py = ">=3"
+mdit-py-plugins = ">=0.4"
+linkify-it-py = ">=2"
 
 [tasks]
 # M3 exit test: build the two-storey sample house through the modeling commands, then check that
@@ -127,10 +131,16 @@ check-package = "python tools/check_package.py"
 # 100k release gate (docs/09): generate the synthetic model once, then measure first frame, full
 # load and the decomposition cache. The first frame and the warm decomposition must stay under 15 s.
 bench-model = "python tools/make_bench_100k.py"
+bench-model-1m = "python tools/make_bench_100k.py --objects 1000000"
+bench-1m = { cmd = "python tools/bench_100k.py --objects 1000000", env = { KIMBIM_PYTHON_PATH = "$PIXI_PROJECT_ROOT/python", QT_OPENGL = "software" } }
+bench-edit = { cmd = "python tools/bench_edit.py", env = { KIMBIM_PYTHON_PATH = "$PIXI_PROJECT_ROOT/python" } }
 bench-100k = { cmd = "python tools/bench_100k.py", env = { KIMBIM_PYTHON_PATH = "$PIXI_PROJECT_ROOT/python", QT_OPENGL = "software" } }
 kimbim = { cmd = "python -m kimbim", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/python" } }
-# nicbim.com: plain static site in web/, no build step. Opens at http://localhost:8090/.
-site = "python -m http.server 8090 --directory web"
+# nicbim.com: markdown sources in web/, rendered to build/site by tools/build_site.py. The output
+# is not committed; it is uploaded to the S3 origin behind the CDN. `site` renders, then serves the
+# result at http://localhost:8090/.
+site-build = "python tools/build_site.py"
+site = "python tools/build_site.py && python -m http.server 8090 --directory build/site"
 # Live protocol v0 development relay. Set LIVE_DEV_TOKEN first; defaults to 127.0.0.1:8095.
 live = "cargo run -p kimbim-live --bin kimbim-live"
 live-build = "cargo build -p kimbim-live --bin kimbim-live"

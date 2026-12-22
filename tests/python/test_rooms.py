@@ -126,3 +126,49 @@ def test_room_stamps_on_the_floor_plan(flat):
     svg = call("generate_drawing", plan["guid"], "")["svg"]
     overlay = svg.split('class="kimbim-overlay"', 1)[1]
     assert ">Living room</text>" in overlay and ">101</text>" in overlay and " m²</text>" in overlay
+
+
+def test_room_colour_scheme_fills_the_floor_plan(flat):
+    """W12.1: a room's fill follows its name, number or long name, and updates with the room."""
+    assert call("create_room", flat["l1"], 2.0, 3.0, "Living room")["ok"]
+    assert call("create_room", flat["l1"], 7.0, 3.0, "Kitchen")["ok"]
+    r = call("set_color_scheme", json.dumps({"field": "name",
+        "entries": {"Living room": "#ffcc00", "Kitchen": "#00aaff"}}))
+    assert r["ok"], r
+    scheme = call("color_scheme")
+    assert scheme["field"] == "name"
+    assert scheme["values"] == ["Kitchen", "Living room"]
+    colours = {room["value"]: room["colour"] for room in scheme["rooms"]}
+    assert colours == {"Living room": "#ffcc00", "Kitchen": "#00aaff"}
+    plan = next(d for d in call("drawings")["drawings"] if d["name"] == "Level 1 Floor Plan")
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'fill="#ffcc00"' in svg and 'fill="#00aaff"' in svg
+    kitchen = next(room for room in scheme["rooms"] if room["value"] == "Kitchen")
+    assert call("edit_room", kitchen["guid"], json.dumps({"name": "Lounge"}))["ok"]
+    assert call("color_scheme")["values"] == ["Living room", "Lounge"]
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'fill="#00aaff"' not in svg and 'fill="#ffcc00"' in svg  # the old value's fill is gone
+    assert not call("set_color_scheme", json.dumps({"entries": {"Kitchen": "blue"}}))["ok"]
+    assert call("set_color_scheme", json.dumps({"field": "number"}))["ok"]
+    assert call("color_scheme")["field"] == "number"
+    assert call("set_color_scheme", json.dumps({"field": "name", "entries": {}, "default": ""}))["ok"]
+    assert 'fill="#ffcc00"' not in call("generate_drawing", plan["guid"], "")["svg"]
+
+
+def test_room_colour_scheme_legend(flat):
+    assert call("create_room", flat["l1"], 2.0, 3.0, "Living room")["ok"]
+    r = call("set_color_scheme", json.dumps({"field": "name", "entries": {"Living room": "#ffcc00"},
+                                            "legend": True, "legend_title": "Rooms"}))
+    assert r["ok"], r
+    scheme = call("color_scheme")
+    assert scheme["legend"] is True and scheme["legend_title"] == "Rooms"
+    plan = next(d for d in call("drawings")["drawings"] if d["name"] == "Level 1 Floor Plan")
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'data-kimbim="room-legend"' in svg
+    assert ">Living room</text>" in svg and ">Rooms</text>" in svg
+    assert call("set_color_scheme", json.dumps({"legend": False}))["ok"]
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'data-kimbim="room-legend"' not in svg
+    assert not call("set_color_scheme", json.dumps({"legend": "yes"}))["ok"]
+    assert call("set_color_scheme", json.dumps({"field": "name", "entries": {}, "default": "",
+                                                "legend": False}))["ok"]

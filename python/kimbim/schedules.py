@@ -39,7 +39,7 @@ KEY = "schedules"
 # Attributes a schedule can show; the editable ones are written back from the table.
 ATTRIBUTES = ["Name", "Tag", "LongName", "Description", "ObjectType", "PredefinedType", "GlobalId"]
 EDITABLE_ATTRIBUTES = {"Name", "Tag", "LongName", "Description", "ObjectType"}
-INFO = ["class", "type", "level", "material"]  # material: D96, the element's building material
+INFO = ["class", "type", "level", "material", "key", "key_schedule"]  # W5.4: applied key schedule values
 # Quantity name -> (kind, summed when merging)
 QUANTITIES = {
     "length": ("length", True), "height": ("length", False), "width": ("length", False),
@@ -54,6 +54,7 @@ LABELS = {  # English labels; the app translates these (custom labels show as ty
     "attribute:Description": "Description", "attribute:ObjectType": "Object type",
     "attribute:PredefinedType": "Predefined type", "attribute:GlobalId": "GlobalId",
     "info:class": "Class", "info:type": "Type", "info:level": "Level", "info:material": "Building material",
+    "info:key": "Key", "info:key_schedule": "Key schedule",
     "quantity:length": "Length", "quantity:height": "Height", "quantity:width": "Width",
     "quantity:thickness": "Thickness", "quantity:perimeter": "Perimeter", "quantity:area": "Area",
     "quantity:sill": "Sill height",
@@ -174,17 +175,29 @@ BUILTIN = [
      "fields": [A_("Name", label="Number"), A_("LongName", label="Name"), I_("level"), Q_("area"),
                 Q_("perimeter"), Q_("height"), Q_("volume")],
      "group_by": ["info:level"]},
+    # W4.4: parts of divided walls, slabs and roofs, grouped by their original element
+    {"id": "parts", "name": "Parts", "classes": ["IfcBuildingElementPart"],
+     "fields": [A_("Name"), I_("class"), I_("level"),
+                P_("KIMBIM_Parts", "Original", label="Original element"),
+                Q_("volume"), Q_("area"), Q_("count")],
+     "group_by": ["property:KIMBIM_Parts:Original"]},
     # D248: MEP and structural schedules read the design values the calculations write
     {"id": "ducts", "name": "Ducts", "classes": ["IfcDuctSegment", "IfcDuctFitting"],
      "fields": [A_("Name"), I_("class"), I_("level"), P_("KIMBIM_MEP", "Width"), P_("KIMBIM_MEP", "Height"),
-                P_("KIMBIM_MEP", "Length"), P_("KIMBIM_MEPDesign", "Flow", label="Flow (L/s)"),
+                P_("KIMBIM_MEP", "Length"),
+                P_("KIMBIM_MEP", "InsulationThickness", label="Insulation (m)"),
+                P_("KIMBIM_MEP", "InsulationMaterial", label="Insulation material"),
+                P_("KIMBIM_MEPDesign", "Flow", label="Flow (L/s)"),
                 P_("KIMBIM_MEPDesign", "Velocity", label="Velocity (m/s)"),
                 P_("KIMBIM_MEPDesign", "PressureDrop", label="Pressure drop (Pa)"), Q_("count")],
      "group_by": ["info:class", "property:KIMBIM_MEP:Width", "property:KIMBIM_MEP:Height"]},
     {"id": "pipes", "name": "Pipes", "classes": ["IfcPipeSegment", "IfcPipeFitting"],
      "fields": [A_("Name"), I_("class"), I_("level"), P_("KIMBIM_MEPDesign", "Nominal", label="Nominal size"),
                 P_("KIMBIM_MEP", "Width", label="Diameter"), P_("KIMBIM_MEP", "Length"),
-                P_("KIMBIM_MEP", "Slope"), P_("KIMBIM_MEPDesign", "Flow", label="Flow (L/s)"), Q_("count")],
+                P_("KIMBIM_MEP", "Slope"),
+                P_("KIMBIM_MEP", "InsulationThickness", label="Insulation (m)"),
+                P_("KIMBIM_MEP", "InsulationMaterial", label="Insulation material"),
+                P_("KIMBIM_MEPDesign", "Flow", label="Flow (L/s)"), Q_("count")],
      "group_by": ["info:class", "property:KIMBIM_MEPDesign:Nominal"]},
     {"id": "fixtures", "name": "Fixtures and terminals",
      "classes": ["IfcSanitaryTerminal", "IfcWasteTerminal", "IfcAirTerminal"],
@@ -417,6 +430,9 @@ def scheme_error(s) -> str | None:
         return "min_opening_area must be a number of square metres, 0 or more"
     if s.get("unit", "") not in ("", "m", "cm", "mm"):
         return f"unknown schedule unit {s.get('unit')}"
+    embedded = s.get("embedded", "")
+    if embedded not in ("", None) and not isinstance(embedded, str):
+        return "embedded must be a schedule id"
     for key, check in (("filters", _filters_error), ("sort", _sort_error), ("grouping", _grouping_error)):
         if (err := check(s.get(key))) is not None:
             return err
@@ -961,6 +977,10 @@ def collect_elements(elements, fields, ctx: _Ctx | None = None) -> list[dict]:
 
                     m = materials.main_material(e)
                     values[k] = (m.Name or "") if m is not None else ""
+                elif name == "key":
+                    values[k] = _property(defs, "KIMBIM_Key", "Key")
+                elif name == "key_schedule":
+                    values[k] = _property(defs, "KIMBIM_Key", "Schedule")
                 elif name == "type":
                     t = ctx.type_of(e)
                     # No type object: IFC's ObjectType names the type (how Revit 2011 exports walls).
@@ -1167,6 +1187,22 @@ def _filter_match(record, filters) -> bool:
         value = record["values"].get(field_key(field))
         results.append(_matches(value, rule.get("op"), rule.get("value")))
     return all(results) if filters.get("op", "and") == "and" else any(results)
+
+
+def preview_schedule(scheme_json: str) -> str:
+    """A compact preview of a scheme: column labels and up to 50 rows, for the editor."""
+    try:
+        scheme = json.loads(scheme_json) if isinstance(scheme_json, str) else scheme_json
+    except ValueError as ex:
+        return B._dump({"ok": False, "error": f"bad scheme: {ex}"})
+    data = compute(scheme)
+    if not data.get("ok"):
+        return B._dump(data)
+    columns = [{"label": c.get("label") or c.get("key", ""), "kind": c.get("kind", "text")}
+               for c in data.get("columns", [])]
+    rows = [["" if v is None else str(v) for v in row.get("values", [])]
+            for row in data.get("rows", [])[:50]]
+    return B._dump({"ok": True, "columns": columns, "rows": rows, "count": data.get("count", 0)})
 
 
 def compute(scheme, merge: bool = False) -> dict:
@@ -1408,6 +1444,52 @@ def schedule(scheme: str, merge="false") -> str:
         return B._dump(compute(scheme, _truthy(merge)))
     except Exception as ex:
         return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+
+
+def _related_guids(parents: set) -> set:
+    """Elements that belong to the parent rows: containers, aggregates, KIMBIM_Host links and
+    door/window openings in the parents."""
+    import ifcopenshell.util.element
+
+    out = set()
+    for element in B._model.by_type("IfcProduct"):
+        container = ifcopenshell.util.element.get_container(element)
+        aggregate = ifcopenshell.util.element.get_aggregate(element)
+        if (container is not None and container.GlobalId in parents) or \
+                (aggregate is not None and aggregate.GlobalId in parents):
+            out.add(element.GlobalId)
+            continue
+        data = ifcopenshell.util.element.get_pset(element, "KIMBIM_Host") or {}
+        if data.get("Host") in parents:
+            out.add(element.GlobalId)
+            continue
+        if element.is_a("IfcDoor") or element.is_a("IfcWindow"):
+            for rel in getattr(element, "FillsVoids", ()) or ():
+                opening = rel.RelatingOpeningElement
+                for void in getattr(opening, "VoidsElements", ()) or ():
+                    if void.RelatingBuildingElement.GlobalId in parents:
+                        out.add(element.GlobalId)
+    return out
+
+
+def embedded_schedule(parent: str, child: str, guids_json: str, merge="false") -> str:
+    """The child schedule's rows for the components related to the selected parent rows."""
+    if B._model is None:
+        return B._dump({"ok": False, "error": "no model open"})
+    try:
+        parents = {str(guid) for guid in json.loads(guids_json)}
+    except (TypeError, ValueError) as ex:
+        return B._dump({"ok": False, "error": str(ex)})
+    if _resolve(child) is None:
+        return B._dump({"ok": False, "error": f"unknown schedule {child}"})
+    try:
+        data = compute(child, _truthy(merge))
+    except Exception as ex:
+        return B._dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    related = _related_guids(parents)
+    rows = [row for row in data.get("rows", []) if set(row.get("guids", [])) & related]
+    return B._dump({"ok": True, "columns": data.get("columns", []), "rows": rows,
+                    "count": len(rows), "child": str(child)})
 
 
 def export_schedule(scheme: str, merge, path: str) -> str:

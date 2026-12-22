@@ -1067,7 +1067,7 @@ def _symbol_listing(sheet) -> list:
 
 SCHEDULES = "schedules"
 LISTS = "lists"
-LIST_KINDS = ("drawings", "sheets", "revisions")
+LIST_KINDS = ("drawings", "sheets", "revisions", "table")
 TABLE_TITLE_H = 6.0
 TABLE_HEADER_H = 6.0
 TABLE_ROW_H = 6.0
@@ -1128,10 +1128,17 @@ def _schedule_height(entry) -> float:
     return TABLE_TITLE_H + TABLE_HEADER_H + rows * TABLE_ROW_H + total_row
 
 
-def _list_rows(kind: str):
-    """(header, rows) of a drawing or sheet list, naturally sorted; only what exists is listed."""
+def _list_rows(kind: str, entry=None):
+    """(header, rows) of a drawing or sheet list, naturally sorted; only what exists is listed.
+    A fixed table returns its own header and rows."""
     from . import schedules as Sch
 
+    if kind == "table":
+        entry = entry or {}
+        header = entry.get("header") if isinstance(entry.get("header"), list) else []
+        rows = entry.get("rows") if isinstance(entry.get("rows"), list) else []
+        return ([str(h) for h in header],
+                [[str(c) for c in row] for row in rows if isinstance(row, list)])
     if kind == "drawings":
         where: dict = {}
         for sheet in _sheets():
@@ -1168,7 +1175,7 @@ def _list_height(entry) -> float:
     kind = entry.get("kind")
     if kind not in LIST_KINDS:
         return 0.0
-    _header, rows = _list_rows(kind)
+    _header, rows = _list_rows(kind, entry)
     return TABLE_TITLE_H + TABLE_HEADER_H + len(rows) * TABLE_ROW_H
 
 
@@ -1311,8 +1318,9 @@ def _list_group(entry, index):
     kind = entry.get("kind")
     if kind not in LIST_KINDS:
         return ""
-    header, rows = _list_rows(kind)
-    title = {"drawings": "Drawing list", "sheets": "Sheet list", "revisions": "Revision schedule"}[kind]
+    header, rows = _list_rows(kind, entry)
+    titles = {"drawings": "Drawing list", "sheets": "Sheet list", "revisions": "Revision schedule"}
+    title = str(entry.get("title") or titles.get(kind) or "Table")
     return _table_svg(title, header, rows, None, entry, "kimbim-list", "list", kind)
 
 
@@ -1378,6 +1386,48 @@ def place_schedule(number: str, scheme: str, x=-1, y=-1, width=180, merge="false
     except Exception as ex:
         return A._fail(f"{type(ex).__name__}: {ex}")
     return B._dump({**r, "index": len(_schedule_entries(sheet)) - 1})
+
+
+def place_table(number: str, title: str, header_json: str, rows_json: str,
+                x=-1, y=-1, width=180) -> str:
+    """Place a fixed table (a title, a header row and body rows) on a sheet. x, y < 0 finds a free
+    spot clear of the drawings, the title block and other tables. One undo step."""
+    sheet = _sheet(number) if B._model is not None else None
+    if sheet is None:
+        return A._fail("unknown sheet")
+    try:
+        header = json.loads(header_json) if isinstance(header_json, str) else list(header_json)
+        rows = json.loads(rows_json) if isinstance(rows_json, str) else list(rows_json)
+        x, y, width = float(x), float(y), float(width)
+    except (TypeError, ValueError) as ex:
+        return A._fail(f"bad table: {ex}")
+    if not isinstance(header, list) or not header or not all(isinstance(h, str) for h in header):
+        return A._fail("a table needs a header row of names")
+    if not isinstance(rows, list) or not rows:
+        return A._fail("a table needs at least one row")
+    if any(not isinstance(row, list) or any(isinstance(cell, (dict, list)) for cell in row)
+           for row in rows):
+        return A._fail("a table row is a list of cell values")
+    if width <= 0:
+        return A._fail("bad width")
+    entry = {"kind": "table", "title": str(title or "Table"), "header": header,
+             "rows": [[str(cell) for cell in row] for row in rows],
+             "x": round(x, 3), "y": round(y, 3), "width": round(width, 3)}
+    if x < 0 or y < 0:
+        x, y = _free_spot(sheet, width, _list_height(entry))
+        entry["x"], entry["y"] = round(x, 3), round(y, 3)
+
+    def action():
+        data = _sheet_data(sheet)
+        data.setdefault(LISTS, []).append(entry)
+        _write_sheet_data(sheet, data)
+        return 1
+
+    try:
+        r = B._run(action, affects_drawings=False)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "index": len(_list_entries(sheet)) - 1})
 
 
 def remove_schedule(number: str, index: int) -> str:

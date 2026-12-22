@@ -120,7 +120,7 @@ public:
     bool northArrowShown() const { return m_planView && m_northWanted; }
     double northArrowAngle() const { return m_northDegrees; }
     // The view cube and its home button (D76), top right of 3D views; hidden in plan views.
-    bool viewCubeShown() const { return !m_planView; }
+    bool viewCubeShown() const { return !m_planView && !m_sketchView; }
     QRect viewCubeRect() const;   // widget pixels; clicks inside never reach selection
     QRect homeButtonRect() const;
     // The cube face, edge or corner under a widget point (false: none, or no window).
@@ -140,7 +140,7 @@ public:
     // Screen point -> point on the horizontal plane z (metres). False without a window or when the
     // view ray is parallel to the plane.
     bool pointOnPlane(int x, int y, double z, gp_Pnt* out);
-    // D219: screen point -> point on the work plane through (0, 0, m_workZ) with the work normal.
+    // D219: screen point -> point on the work plane through m_workOrigin with the work normal.
     // A level, until the user tilts the plane.
     bool pointOnWorkPlane(int x, int y, gp_Pnt* out);
     // D219: the work plane's elevation at plan point (x, y); m_workZ when the plane is level.
@@ -150,6 +150,10 @@ public:
     // instead of selection; middle-button navigation keeps working. Esc/right click end drawing.
     void setDrawingMode(bool on, double workPlaneZ = 0.0);
     void setWorkPlaneZ(double z) { m_workZ = z; }
+    // W16: a view aligned to a sketch plane; the pointer becomes plane coordinates and the 2D tools
+    // draw on that plane.
+    void setSketchPlane(const gp_Pnt& origin, const gp_Dir& x, const gp_Dir& y, const gp_Dir& normal);
+    bool isSketchView() const { return m_sketchView; }
     // D219: the work plane's upward normal (0, 0, 1) is horizontal; tilt/bearing turn it.
     void setWorkPlaneNormal(const gp_Dir& normal) { m_workNormal = normal; }
     gp_Dir workPlaneNormal() const { return m_workNormal; }
@@ -266,8 +270,10 @@ public:
     };
     int draftingCount() const; // drafting shapes shown
     QVector<QPointF> annotationPoints(const QString& guid) const; // as listed (world metres)
-    void setAnnotations(const QVector<Annotation>& annotations, double z);
+    void setAnnotations(const QVector<Annotation>& annotations, double z, const gp_Trsf& plane = gp_Trsf());
     int annotationCount() const;
+    void setModelLines(const QVector<QVector<gp_Pnt>>& lines); // W12.4
+    int modelLineCount() const { return m_modelLineCount; }
     // Section and elevation markers (Slice 14): kind "section"/"elevation", text = the drawing's
     // name, points = the line's two ends and a point on the side it looks at. Shown in plan view on
     // every level (not in 3D, as in Archicad), selectable like annotations (Move, Rotate, Delete).
@@ -331,7 +337,7 @@ public:
     bool worldToWidget(const gp_Pnt& point, QPointF* out) const;
     // D95: from a face: the picked surface's triangle plane, kept side away from the camera.
     void setFacePickMode(bool on);
-    bool facePlaneAt(const QPointF& widgetPos, gp_Pnt* point, gp_Dir* normal);
+    bool facePlaneAt(const QPointF& widgetPos, gp_Pnt* point, gp_Dir* normal, QString* guid = nullptr);
     // Overlays belong to their view (D71); for tests.
     bool showsOverlay(const Handle(AIS_InteractiveObject)& obj, const Handle(V3d_View)& view) const;
     Handle(AIS_InteractiveObject) gridObject() const { return m_grid; }
@@ -430,6 +436,8 @@ signals:
     void cutPlaneDragFinished();
     // From a face (D95): the clicked surface's point and normal.
     void facePicked(double x, double y, double z, double nx, double ny, double nz);
+    // The same with the element that owns the face (W16: the host of a face sketch/opening).
+    void facePickedOn(const QString& guid, double x, double y, double z, double nx, double ny, double nz);
 
     void selectionChanged(const QStringList& guids);
     // A frame finished painting: ends the "preparing the plan view" wait (a plan's cut fills are
@@ -498,6 +506,11 @@ private:
     Handle(AIS_InteractiveContext) m_context; // == m_scene->context()
     Handle(V3d_View) m_view;
     bool m_planView = false;
+    bool m_sketchView = false;
+    gp_Pnt m_sketchOrigin;
+    gp_Dir m_sketchX{1.0, 0.0, 0.0};
+    gp_Dir m_sketchY{0.0, 1.0, 0.0};
+    gp_Dir m_sketchNormal{0.0, 0.0, 1.0};
     bool applyLayerState(const Handle(ElementBatch)& batch) const; // true if any element changed
     void applyDisplayMode(); // D96: every batch in the scene's display mode
     void applyColors(const Handle(ElementBatch)& batch) const;
@@ -538,6 +551,7 @@ private:
     QPointF m_dragStart;
     QPointF m_hoverPos;
     double m_workZ = 0.0;
+    gp_Pnt m_workOrigin{0.0, 0.0, 0.0};
     gp_Dir m_workNormal{0.0, 0.0, 1.0}; // D219: the work plane's normal (a level plane by default)
     Handle(ElementBatch) m_preview;
     Handle(AIS_InteractiveObject) m_toolOverlay;
@@ -559,7 +573,10 @@ private:
     QVector<Annotation> m_annotationData;
     QVector<Annotation> m_markerData;
     double m_annotationZ = 0.0;
+    gp_Trsf m_annotationPlane;
     QHash<QString, Handle(AIS_InteractiveObject)> m_annotations;
+    Handle(AIS_InteractiveObject) m_modelLines; // W12.4
+    int m_modelLineCount = 0;
     void displayAnnotations();
     std::vector<Handle(AIS_InteractiveObject)> m_sections;
     std::vector<gp_Pln> m_sectionKeep;

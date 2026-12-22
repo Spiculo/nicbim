@@ -27,7 +27,7 @@ def test_builtins_are_complete_and_valid():
     assert set(g.builtin("element_styles")) == set(g.KINDS)
     assert g.builtin("line_types")["Solid"] == []
     assert set(g.builtin("purposes")) == {"Working", "Highlight", "Permit", "Presentation", "Demo", "Existing",
-                                          "Demolition", "New construction"}
+                                          "Demolition", "New construction", "Structural results"}
 
 
 def test_effective_is_the_stored_table_or_the_builtins():
@@ -326,7 +326,7 @@ def test_graphics_state_names_the_pens():
 
 def test_graphics_state_lists_the_purposes():
     assert call("graphics_state")["purposes"] == ["Working", "Highlight", "Permit", "Presentation", "Demo", "Existing",
-                                                  "Demolition", "New construction"]
+                                                  "Demolition", "New construction", "Structural results"]
 
 
 def test_elements_without_a_style_still_draw():

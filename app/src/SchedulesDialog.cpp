@@ -226,6 +226,8 @@ SchedulesDialog::SchedulesDialog(QWidget* parent)
     , m_scheme(new QComboBox(this))
     , m_merge(new QCheckBox(tr("&Merge identical items"), this))
     , m_table(new QTableWidget(this))
+    , m_embedded(new QTableWidget(this))
+    , m_embeddedLabel(new QLabel(tr("Embedded schedule"), this))
     , m_status(new QLabel(this))
     , m_delete(new QPushButton(tr("&Delete"), this))
 {
@@ -243,6 +245,14 @@ SchedulesDialog::SchedulesDialog(QWidget* parent)
     m_table->horizontalHeader()->setStretchLastSection(true);
     m_table->verticalHeader()->setVisible(false);
     m_table->setToolTip(tr("Click rows to select their elements; double-click a name, mark or property to edit it"));
+    m_embedded->setObjectName(QStringLiteral("scheduleEmbedded"));
+    m_embedded->setEditTriggers(QAbstractItemView::NoEditTriggers);
+    m_embedded->setSelectionBehavior(QAbstractItemView::SelectRows);
+    m_embedded->horizontalHeader()->setStretchLastSection(true);
+    m_embedded->verticalHeader()->setVisible(false);
+    m_embedded->hide();
+    m_embeddedLabel->setObjectName(QStringLiteral("scheduleEmbeddedLabel"));
+    m_embeddedLabel->hide();
     m_delete->setObjectName(QStringLiteral("scheduleDelete"));
 
     auto* create = new QPushButton(tr("&New..."), this);
@@ -250,11 +260,14 @@ SchedulesDialog::SchedulesDialog(QWidget* parent)
     auto* refreshButton = new QPushButton(tr("&Refresh"), this);
     auto* exportButton = new QPushButton(tr("E&xport..."), this);
     exportButton->setObjectName(QStringLiteral("scheduleExport"));
+    auto* keySchedules = new QPushButton(tr("&Key schedules..."), this); // W5.8
+    keySchedules->setObjectName(QStringLiteral("scheduleKeySchedules"));
+    keySchedules->setToolTip(tr("Named keys that assign shared property values to many elements"));
     auto* top = new QHBoxLayout;
     top->addWidget(new QLabel(tr("Schedule:"), this));
     top->addWidget(m_scheme, 1);
     top->addWidget(m_merge);
-    for (QPushButton* b : {create, edit, m_delete, refreshButton, exportButton})
+    for (QPushButton* b : {create, edit, m_delete, refreshButton, exportButton, keySchedules})
         top->addWidget(b);
     auto* close = new QDialogButtonBox(QDialogButtonBox::Close, this);
     auto* bottom = new QHBoxLayout;
@@ -263,6 +276,8 @@ SchedulesDialog::SchedulesDialog(QWidget* parent)
     auto* layout = new QVBoxLayout(this);
     layout->addLayout(top);
     layout->addWidget(m_table, 1);
+    layout->addWidget(m_embeddedLabel);
+    layout->addWidget(m_embedded, 1);
     layout->addLayout(bottom);
     resize(900, 480);
 
@@ -277,6 +292,7 @@ SchedulesDialog::SchedulesDialog(QWidget* parent)
     connect(edit, &QPushButton::clicked, this, [this] { editScheme(false); });
     connect(m_delete, &QPushButton::clicked, this, &SchedulesDialog::deleteScheme);
     connect(exportButton, &QPushButton::clicked, this, &SchedulesDialog::exportSchedule);
+    connect(keySchedules, &QPushButton::clicked, this, &SchedulesDialog::keySchedulesRequested);
     connect(m_table, &QTableWidget::itemChanged, this, &SchedulesDialog::onItemChanged);
     connect(m_table, &QTableWidget::itemSelectionChanged, this, [this] {
         if (m_filling)
@@ -288,6 +304,7 @@ SchedulesDialog::SchedulesDialog(QWidget* parent)
         std::sort(rows.begin(), rows.end());
         for (int r : std::as_const(rows))
             guids << guidsOfRow(r);
+        refreshEmbedded(guids);
         if (!guids.isEmpty())
             emit selectRequested(guids);
     });
@@ -344,6 +361,7 @@ void SchedulesDialog::refresh()
     m_delete->setText(s.value("builtin").toBool() ? tr("Re&set") : tr("&Delete"));
     m_delete->setEnabled(!s.value("builtin").toBool() || s.value("modified").toBool());
     fill(bridge("schedule", {currentScheme(), m_merge->isChecked() ? QStringLiteral("true") : QStringLiteral("false")}));
+    refreshEmbedded({});
 }
 
 void SchedulesDialog::modelChanged()
@@ -356,6 +374,58 @@ void SchedulesDialog::modelChanged()
         m_stale = true;
         m_status->setText(tr("The model changed: Refresh to update the schedule"));
     }
+}
+
+void SchedulesDialog::refreshEmbedded(const QStringList& guids)
+{
+    QString child;
+    for (const QJsonValue& v : std::as_const(m_schemes)) {
+        const QJsonObject scheme = v.toObject();
+        if (scheme.value("id").toString() == currentScheme()) {
+            child = scheme.value("embedded").toString();
+            break;
+        }
+    }
+    if (child.isEmpty() || guids.isEmpty()) {
+        m_embedded->hide();
+        m_embeddedLabel->hide();
+        return;
+    }
+    QJsonArray selected;
+    for (const QString& guid : guids)
+        selected.append(guid);
+    const QJsonObject data = bridge("embedded_schedule",
+        {currentScheme(), child, QString::fromUtf8(QJsonDocument(selected).toJson(QJsonDocument::Compact)),
+         m_merge->isChecked() ? QStringLiteral("true") : QStringLiteral("false")});
+    if (!data.value("ok").toBool()) {
+        m_embedded->hide();
+        m_embeddedLabel->hide();
+        return;
+    }
+    const QJsonArray columns = data.value("columns").toArray();
+    QStringList headers;
+    for (const QJsonValue& v : columns) {
+        const QJsonObject column = v.toObject();
+        headers << translatedLabel(column.value("label").toString());
+    }
+    const QJsonArray rows = data.value("rows").toArray();
+    m_embedded->clear();
+    m_embedded->setColumnCount(int(headers.size()));
+    m_embedded->setHorizontalHeaderLabels(headers);
+    m_embedded->setRowCount(int(rows.size()));
+    for (int row = 0; row < rows.size(); ++row) {
+        const QJsonArray values = rows[row].toObject().value("values").toArray();
+        for (int column = 0; column < values.size(); ++column) {
+            const QJsonValue value = values.at(column);
+            const QString text = value.isNull() || value.isUndefined() ? QString()
+                : value.isBool() ? (value.toBool() ? tr("Yes") : tr("No"))
+                : value.isDouble() ? QString::number(value.toDouble(), 'g', 6)
+                : value.toString();
+            m_embedded->setItem(row, column, new QTableWidgetItem(text));
+        }
+    }
+    m_embeddedLabel->show();
+    m_embedded->show();
 }
 
 bool SchedulesDialog::event(QEvent* e)
@@ -842,6 +912,27 @@ ScheduleSchemeDialog::ScheduleSchemeDialog(const QJsonObject& scheme, QWidget* p
     formatForm->addWidget(formatRemove);
     formatLayout->addLayout(formatForm);
     m_tabs->addTab(formatPage, tr("Formatting"));
+
+    // W5.8: a live preview of the scheme as edited.
+    auto* previewPage = new QWidget(this);
+    auto* previewLayout = new QVBoxLayout(previewPage);
+    auto* previewBar = new QHBoxLayout;
+    previewBar->addStretch(1);
+    auto* previewRefresh = new QPushButton(tr("Refresh"), previewPage);
+    previewRefresh->setObjectName(QStringLiteral("schedulePreviewRefresh"));
+    previewBar->addWidget(previewRefresh);
+    previewLayout->addLayout(previewBar);
+    m_preview = new QTableWidget(0, 0, this);
+    m_preview->setObjectName(QStringLiteral("schedulePreview"));
+    m_preview->horizontalHeader()->setStretchLastSection(true);
+    m_preview->verticalHeader()->setVisible(false);
+    previewLayout->addWidget(m_preview);
+    m_previewTab = m_tabs->addTab(previewPage, tr("Preview"));
+    connect(previewRefresh, &QPushButton::clicked, this, &ScheduleSchemeDialog::refreshPreview);
+    connect(m_tabs, &QTabWidget::currentChanged, this, [this](int index) {
+        if (index == m_previewTab)
+            refreshPreview();
+    });
     connect(formatAdd, &QPushButton::clicked, this, &ScheduleSchemeDialog::addFormatRule);
     connect(formatUpdate, &QPushButton::clicked, this, &ScheduleSchemeDialog::updateFormatRule);
     connect(formatRemove, &QPushButton::clicked, this, &ScheduleSchemeDialog::removeFormatRule);
@@ -881,6 +972,19 @@ ScheduleSchemeDialog::ScheduleSchemeDialog(const QJsonObject& scheme, QWidget* p
 
     auto* form = new QFormLayout;
     form->addRow(tr("Name:"), m_name);
+    m_embedded = new QComboBox(this);
+    m_embedded->setObjectName(QStringLiteral("scheduleEmbeddedChoice"));
+    m_embedded->addItem(tr("None"), QString());
+    for (const QJsonValue& v : bridge("schedule_schemes").value("schemes").toArray()) {
+        const QJsonObject candidate = v.toObject();
+        if (!m_scheme.value("id").toString().isEmpty()
+                && candidate.value("id").toString() == m_scheme.value("id").toString())
+            continue;
+        m_embedded->addItem(SchedulesDialog::translatedSchemeName(candidate.value("name").toString()),
+                            candidate.value("id").toString());
+    }
+    m_embedded->setCurrentIndex(qMax(0, m_embedded->findData(m_scheme.value("embedded").toString())));
+    form->addRow(tr("Embedded schedule:"), m_embedded);
     // D92: the schedule's own unit and the smallest opening it deducts.
     m_unit = new QComboBox(this);
     m_unit->setObjectName(QStringLiteral("scheduleUnit"));
@@ -1368,6 +1472,32 @@ QJsonArray ScheduleSchemeDialog::formattingValue() const
     return out;
 }
 
+void ScheduleSchemeDialog::refreshPreview()
+{
+    if (m_preview == nullptr)
+        return;
+    const QJsonObject r = bridge("preview_schedule",
+        {QString::fromUtf8(QJsonDocument(scheme()).toJson(QJsonDocument::Compact))});
+    if (!r.value("ok").toBool()) {
+        m_preview->setRowCount(0);
+        m_preview->setColumnCount(0);
+        return;
+    }
+    const QJsonArray columns = r.value("columns").toArray();
+    m_preview->setColumnCount(columns.size());
+    QStringList headers;
+    for (const QJsonValue& v : columns)
+        headers << v.toObject().value("label").toString();
+    m_preview->setHorizontalHeaderLabels(headers);
+    const QJsonArray rows = r.value("rows").toArray();
+    m_preview->setRowCount(rows.size());
+    for (int i = 0; i < rows.size(); ++i) {
+        const QJsonArray values = rows.at(i).toArray();
+        for (int j = 0; j < values.size(); ++j)
+            m_preview->setItem(i, j, new QTableWidgetItem(values.at(j).toString()));
+    }
+}
+
 QJsonObject ScheduleSchemeDialog::scheme() const
 {
     QJsonObject s;
@@ -1419,6 +1549,8 @@ QJsonObject ScheduleSchemeDialog::scheme() const
     const QJsonArray formatting = formattingValue();
     if (!formatting.isEmpty())
         s["formatting"] = formatting;
+    if (m_embedded && !m_embedded->currentData().toString().isEmpty())
+        s["embedded"] = m_embedded->currentData().toString();
     return s;
 }
 

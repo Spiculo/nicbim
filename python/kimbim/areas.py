@@ -73,6 +73,168 @@ def massing_report() -> str:
                     "total_area": round(total_area, 3), "total_volume": round(total_volume, 3)})
 
 
+AREA_PSET = "KIMBIM_Area"
+
+
+def _area_of(points) -> float:
+    n = len(points)
+    return abs(sum(points[i][0] * points[(i + 1) % n][1] - points[(i + 1) % n][0] * points[i][1]
+                   for i in range(n))) / 2
+
+
+def _boundary_points(annotation) -> list:
+    from . import annotations as N
+
+    return [(float(x), float(y)) for x, y in N.world_points(annotation)]
+
+
+def create_area_boundary(storey_guid: str, points_json: str, scheme: str = "rentable",
+                         name: str = "") -> str:
+    """A closed area boundary on a level; its area feeds the area plan. One undo step."""
+    if B._model is None:
+        return A._fail("no model open")
+    storey = A._by_guid(storey_guid)
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return A._fail("unknown level")
+    if scheme not in ("gross", "rentable"):
+        return A._fail("the area scheme is gross or rentable")
+    try:
+        points = [(float(x), float(y)) for x, y in json.loads(points_json)]
+    except (TypeError, ValueError) as ex:
+        return A._fail(f"bad points: {ex}")
+    if len(points) < 3:
+        return A._fail("an area boundary needs at least three points")
+    from . import console
+    from . import drafting as D
+
+    made = {}
+    try:
+        with console.edit():
+            r = json.loads(D.add_drafting(storey_guid, "polyline", json.dumps(points),
+                                          json.dumps({"closed": True})))
+            if not r.get("ok"):
+                raise ValueError(r.get("error") or "could not add the boundary")
+            annotation = B._model.by_guid(r["guid"])
+            import ifcopenshell.api.pset
+
+            pset = ifcopenshell.api.pset.add_pset(B._model, product=annotation, name=AREA_PSET)
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={
+                "IsAreaBoundary": True, "Scheme": scheme, "Name": (name or "").strip(),
+                "Area": _area_of(points)})
+            made["guid"] = annotation.GlobalId
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({"ok": True, "guid": made["guid"], "scheme": scheme,
+                    "area": round(_area_of(points), 3)})
+
+
+def mark_area_boundary(guid: str, scheme: str = "rentable", name: str = "") -> str:
+    """Mark an existing closed polyline or fill as an area boundary. One undo step."""
+    annotation = A._by_guid(guid) if B._model is not None else None
+    from . import annotations as N
+
+    data = N._read(annotation) if annotation is not None and annotation.is_a("IfcAnnotation") else None
+    if data is None or data[0] not in ("polyline", "fill"):
+        return A._fail("select a closed polyline or fill")
+    closed = data[0] == "fill" or bool(N.extra_of(annotation).get("Closed"))
+    if not closed:
+        return A._fail("the polyline must be closed")
+    if scheme not in ("gross", "rentable"):
+        return A._fail("the area scheme is gross or rentable")
+    points = _boundary_points(annotation)
+    if len(points) < 3:
+        return A._fail("the boundary needs at least three points")
+    import ifcopenshell.api.pset
+
+    def action():
+        pset = ifcopenshell.api.pset.add_pset(B._model, product=annotation, name=AREA_PSET)
+        ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={
+            "IsAreaBoundary": True, "Scheme": scheme, "Name": (name or "").strip(),
+            "Area": _area_of(points)})
+        return 1, [annotation.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({**r, "guid": annotation.GlobalId, "area": round(_area_of(points), 3)})
+
+
+def area_boundaries(storey_guid: str) -> str:
+    """Every area boundary on a level with its scheme, name and area (m²)."""
+    storey = A._by_guid(storey_guid) if B._model is not None else None
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return A._fail("unknown level")
+    out = []
+    for annotation in B._model.by_type("IfcAnnotation"):
+        data = ifcopenshell.util.element.get_pset(annotation, AREA_PSET) or {}
+        if not data.get("IsAreaBoundary") or ifcopenshell.util.element.get_container(annotation) != storey:
+            continue
+        points = _boundary_points(annotation)
+        out.append({"guid": annotation.GlobalId, "scheme": data.get("Scheme") or "rentable",
+                    "name": data.get("Name") or "", "area": round(_area_of(points), 3),
+                    "points": [[round(x, 6), round(y, 6)] for x, y in points]})
+    return B._dump({"ok": True, "boundaries": out})
+
+
+def delete_area_boundary(guid: str) -> str:
+    """Remove an area boundary; tags that pointed at it keep their last text. One undo step."""
+    annotation = A._by_guid(guid) if B._model is not None else None
+    data = ifcopenshell.util.element.get_pset(annotation, AREA_PSET) if annotation is not None else {}
+    if not data or not data.get("IsAreaBoundary"):
+        return A._fail("not an area boundary")
+
+    def action():
+        A._remove_products([annotation])
+        return 1, [annotation.GlobalId], []
+
+    try:
+        r = B._run(action)
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump(r)
+
+
+def create_area_tag(storey_guid: str, x, y) -> str:
+    """A tag at (x, y) showing the area boundary that contains it; it follows the boundary. One step."""
+    if B._model is None:
+        return A._fail("no model open")
+    try:
+        x, y = float(x), float(y)
+    except (TypeError, ValueError) as ex:
+        return A._fail(str(ex))
+    from . import annotations as N
+    from . import drafting as D
+    import ifcopenshell.api.pset
+
+    found = None
+    for boundary in json.loads(area_boundaries(storey_guid)).get("boundaries", []):
+        if D.inside((x, y), boundary["points"]):
+            found = boundary
+            break
+    if found is None:
+        return A._fail("no area boundary contains that point")
+    text = f"{found['scheme'].title()} {found['area']:.2f} m²"
+    from . import console
+
+    made = {}
+    try:
+        with console.edit():
+            r = json.loads(N.add_annotation(storey_guid, "text", json.dumps([[x, y]]), text))
+            if not r.get("ok"):
+                raise ValueError(r.get("error") or "could not add the tag")
+            annotation = B._model.by_guid(r["guid"])
+            data = ifcopenshell.util.element.get_pset(annotation, N.PSET) or {}
+            pset = B._model.by_id(data["id"]) if data else None
+            if pset is not None:
+                ifcopenshell.api.pset.edit_pset(B._model, pset=pset,
+                                                properties={"AreaBoundary": found["guid"]})
+            made["guid"] = annotation.GlobalId
+    except Exception as ex:
+        return A._fail(f"{type(ex).__name__}: {ex}")
+    return B._dump({"ok": True, "guid": made["guid"], "text": text})
+
+
 def area_plan(storey_guid: str) -> str:
     """{gross, rentable, rooms: [{guid, number, name, area}]} for a level, in m²."""
     if B._model is None:
@@ -85,7 +247,58 @@ def area_plan(storey_guid: str) -> str:
     polygons = [p for p in polygons if p.is_valid and p.area > 1e-9]
     gross = _slab_union(storey) or (unary_union(polygons).area if polygons else 0.0)
     rentable = sum(float(room.get("area") or 0.0) for room in items)
+    boundaries = json.loads(area_boundaries(storey_guid)).get("boundaries", [])
+    schemes = {}
+    for boundary in boundaries:
+        schemes[boundary["scheme"]] = round(schemes.get(boundary["scheme"], 0.0) + boundary["area"], 3)
     return B._dump({"ok": True, "gross": round(gross, 3), "rentable": round(rentable, 3),
                     "rooms": [{"guid": room.get("guid"), "number": room.get("number") or "",
                                "name": room.get("name") or "",
-                               "area": round(float(room.get("area") or 0.0), 3)} for room in items]})
+                               "area": round(float(room.get("area") or 0.0), 3)} for room in items],
+                    "boundaries": boundaries, "schemes": schemes})
+
+
+# ---------------------------------------------------------------- colour schemes (W12.2)
+
+COLORS = "area_colors"
+
+
+def area_color_scheme() -> str:
+    """The area colour scheme: the value field (scheme or name), the colour per value and every
+    boundary's value and colour (empty when the value has none)."""
+    from . import settings
+
+    scheme = settings.current().get(COLORS) or {}
+    by = scheme.get("by") or "scheme"
+    entries = dict(scheme.get("entries") or {})
+    default = scheme.get("default") or ""
+    out = []
+    for storey in (B._model.by_type("IfcBuildingStorey") if B._model is not None else ()):
+        for boundary in json.loads(area_boundaries(storey.GlobalId)).get("boundaries", []):
+            value = boundary["name"] if by == "name" else boundary["scheme"]
+            out.append({**boundary, "value": value, "colour": entries.get(value) or default})
+    out.sort(key=lambda row: (row["value"].lower(), row["guid"]))
+    return B._dump({"ok": True, "by": by, "entries": entries, "default": default,
+                    "legend": bool(scheme.get("legend")), "legend_title": scheme.get("legend_title") or "Areas",
+                    "values": sorted({row["value"] for row in out}), "boundaries": out})
+
+
+def set_area_color_scheme(changes_json: str) -> str:
+    """Change the area colour scheme: by (scheme or name), entries ({value: #rrggbb}), the default
+    colour, the legend flag and title. One undo step."""
+    from . import settings
+
+    try:
+        changes = json.loads(changes_json)
+        if not isinstance(changes, dict):
+            raise ValueError
+    except (TypeError, ValueError):
+        return A._fail("bad colour scheme")
+    scheme = dict(settings.current().get(COLORS) or {})
+    for key in ("by", "entries", "default", "legend", "legend_title"):
+        if key in changes:
+            scheme[key] = changes[key]
+    result = json.loads(settings.set_project_settings(json.dumps({COLORS: scheme})))
+    if not result.get("ok"):
+        return A._fail(result.get("error") or "could not save the colour scheme")
+    return B._dump(result)

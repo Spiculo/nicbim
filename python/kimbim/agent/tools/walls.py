@@ -7,6 +7,7 @@ from __future__ import annotations
 import json
 
 from ... import configure as CF
+from ... import wallshape as WSH
 from ..catalogue import SELECTOR, AgentError, bridge, tool
 from .common import lengths
 
@@ -68,6 +69,27 @@ def flip(session, elements):
     """Mirror layered walls' layers about their reference lines (inside becomes outside)."""
     guids = session.resolve(elements)
     return _result(bridge(CF.flip_walls, json.dumps(guids)))
+
+
+@tool("walls.curve", {"required": ["wall", "radius"], "properties": {
+    "wall": {"type": "string", "description": "GlobalId of a straight wall without doors or windows."},
+    "radius": {"type": "number", "description": "Radius in metres; more than half the wall."},
+    "side": {"type": "string", "enum": ["left", "right"],
+             "description": "Which side of the drawn line the arc bows towards (default left)."}}}, writes=True)
+def curve(session, wall, radius, side="left"):
+    """Curve a placed straight wall by a radius, keeping its type, layer and properties. One undo step."""
+    guids = session.resolve([wall])
+    r = bridge(WSH.curve_wall, guids[0], str(radius), side)
+    return {"guid": r["guid"], "radius": r["radius"], "sagitta": r["sagitta"]}
+
+
+@tool("walls.straighten", {"required": ["wall"], "properties": {
+    "wall": {"type": "string", "description": "GlobalId of a curved wall without doors or windows."}}}, writes=True)
+def straighten(session, wall):
+    """Replace a curved wall with the straight wall between its ends, keeping its settings. One undo step."""
+    guids = session.resolve([wall])
+    r = bridge(WSH.straighten_wall, guids[0])
+    return {"guid": r["guid"], "length": r["length"]}
 
 
 @tool("walls.set_junctions", {"required": ["elements", "mode"], "properties": {

@@ -102,6 +102,63 @@ def drawings_create(session, kind, level="", line=None, direction="left", up=Non
     return {"guid": bridge(make, x1, y1, x2, y2, lx, ly)["guid"]}
 
 
+@tool("drawings.detail", {"required": ["drawing"], "properties": {
+    "drawing": _DRAWING,
+    "level": {"type": "string", "enum": ["", "coarse", "medium", "fine"],
+              "description": "Detail level; empty shows everything."}}}, writes=True)
+def drawings_detail(session, drawing, level=""):
+    """Set a drawing's detail level (coarse, medium, fine or empty). One undo step."""
+    r = bridge(DR.set_drawing_detail, _drawing_guid(drawing), level)
+    return {**r, "detail": level}
+
+
+@tool("drawings.hide", {"required": ["drawing", "elements"], "properties": {
+    "drawing": _DRAWING,
+    "elements": {"type": "array", "items": {"type": "string"}, "description": "GlobalIds to hide."}}}, writes=True)
+def drawings_hide(session, drawing, elements):
+    """Hide elements in this drawing only. One undo step."""
+    return bridge(DR.set_drawing_hidden, _drawing_guid(drawing), json.dumps(elements), "true")
+
+
+@tool("drawings.show", {"required": ["drawing", "elements"], "properties": {
+    "drawing": _DRAWING,
+    "elements": {"type": "array", "items": {"type": "string"}, "description": "GlobalIds to show again."}}},
+    writes=True)
+def drawings_show(session, drawing, elements):
+    """Show elements hidden in this drawing. One undo step."""
+    return bridge(DR.set_drawing_hidden, _drawing_guid(drawing), json.dumps(elements), "false")
+
+
+@tool("drawings.show_all", {"required": ["drawing"], "properties": {"drawing": _DRAWING}}, writes=True)
+def drawings_show_all(session, drawing):
+    """Show every element hidden in this drawing. One undo step."""
+    return bridge(DR.clear_drawing_hidden, _drawing_guid(drawing))
+
+
+@tool("drawings.hidden", {"required": ["drawing"], "properties": {"drawing": _DRAWING}})
+def drawings_hidden(session, drawing):
+    """The elements hidden in this drawing by its own list."""
+    return bridge(DR.drawing_hidden, _drawing_guid(drawing))
+
+
+@tool("drawings.dependent", {"required": ["drawing"], "properties": {
+    "drawing": _DRAWING, "name": {"type": "string"},
+    "crop": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4,
+             "description": "[x0, y0, x1, y1] in paper mm (default: inherit the parent crop)."},
+    "scale": {"type": "integer", "minimum": 1, "maximum": 1000,
+              "description": "Optional 1:N scale override."}}}, writes=True)
+def drawings_dependent(session, drawing, name="", crop=None, scale=0):
+    """A dependent cropped view that inherits its parent's view. One undo step."""
+    return bridge(DR.create_dependent_view, _drawing_guid(drawing), name,
+                  json.dumps(crop or []), scale or "")
+
+
+@tool("drawings.dependents", {"properties": {"drawing": _DRAWING}})
+def drawings_dependents(session, drawing=""):
+    """Every dependent view, or the dependents of one drawing."""
+    return bridge(DR.dependent_views, _drawing_guid(drawing) if drawing else "")
+
+
 @tool("drawings.set_scale", {"required": ["drawing", "scale"], "properties": {
     "drawing": _DRAWING,
     "scale": {"type": "integer", "minimum": 1, "maximum": 1000,
@@ -227,6 +284,18 @@ def schedules_get(session, schedule, limit=500, merge=False):
     rows = r["rows"]
     return {"columns": r["columns"], "rows": rows[:limit], "totals": r["totals"], "count": r["count"],
             "truncated": len(rows) > limit}
+
+
+@tool("schedules.embedded", {"required": ["parent", "child", "elements"], "properties": {
+    "parent": {"type": "string", "description": "Parent schedule id."},
+    "child": {"type": "string", "description": "Child schedule id."},
+    "elements": {"type": "array", "items": {"type": "string"},
+                 "description": "Selected parent element GlobalIds."},
+    "merge": {"type": "boolean"}}})
+def schedules_embedded(session, parent, child, elements, merge=False):
+    """The child schedule's rows related to the selected parent elements."""
+    return bridge(SC.embedded_schedule, parent, child, json.dumps(elements),
+                  "true" if merge else "false")
 
 
 @tool("schedules.export", {"required": ["schedule", "out"], "properties": {
