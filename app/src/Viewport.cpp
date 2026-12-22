@@ -1198,7 +1198,9 @@ void Viewport::paintEvent(QPaintEvent*)
     ensureViewCube();
     ensureNorthArrow();
     m_view->Invalidate();
-    FlushViewEvents(m_context, m_view, false);
+    // `true` applies the input (zoom, orbit, clicks) and plays preset turns; handleViewRedraw leaves
+    // the drawing to renderOffscreen.
+    FlushViewEvents(m_context, m_view, true);
     renderOffscreen();
     QPainter painter(this);
     if (m_frame.isNull())
@@ -3781,7 +3783,19 @@ bool Viewport::viewCubeOrientationAt(const QPointF& pos, V3d_TypeOfOrientation* 
 
 void Viewport::handleViewRedraw(const Handle(AIS_InteractiveContext)& ctx, const Handle(V3d_View)& view)
 {
+#ifdef __APPLE__
+    // renderOffscreen draws the frame after this: only move a running turn forward here, so the scene
+    // is not drawn twice.
+    Q_UNUSED(ctx);
+    Q_UNUSED(view);
+    if (isAnimating()) {
+        m_animation->UpdateTimer();
+        ResetPreviousMoveTo();
+        setAskNextFrame();
+    }
+#else
     AIS_ViewController::handleViewRedraw(ctx, view);
+#endif
     if (isAnimating() && m_animation->ElapsedTime() >= m_animation->OwnDuration()) {
         // The controller keeps replaying a finished animation: end it on its last camera.
         m_animation->Stop();
