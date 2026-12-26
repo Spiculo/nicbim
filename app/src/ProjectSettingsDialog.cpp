@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ProjectSettingsDialog.h"
+#include "Icons.h"
 #include "Units.h"
 #include "SheetDialog.h"
 
@@ -9,6 +10,7 @@
 #include <QDoubleSpinBox>
 #include <QFormLayout>
 #include <QFrame>
+#include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLabel>
 #include <QScrollArea>
@@ -276,6 +278,35 @@ QJsonObject ProjectSettingsDialog::changes() const
     if (m_planSymbols->isChecked() != m_settings.value("plan_symbols").toBool(true))
         out.insert("plan_symbols", m_planSymbols->isChecked());
     return out;
+}
+
+void ProjectSettingsDialog::lockFields(const QStringList& names)
+{
+    for (const QString& name : names) {
+        auto* field = findChild<QWidget*>(name);
+        auto* form = field && field->parentWidget() ? qobject_cast<QFormLayout*>(field->parentWidget()->layout()) : nullptr;
+        if (!form)
+            continue;
+        int row = -1;
+        QFormLayout::ItemRole role;
+        form->getWidgetPosition(field, &row, &role);
+        if (row < 0)
+            continue;
+        auto* lock = new QLabel(field->parentWidget());
+        lock->setObjectName(name + QStringLiteral("Lock"));
+        lock->setPixmap(themedIcon(QStringLiteral("lock")).pixmap(16, 16));
+        lock->setToolTip(tr("A change needs approval from a lead"));
+        // In the label column: a long field can be cut by the window's edge.
+        QWidget* label = form->labelForField(field);
+        if (label)
+            delete form->takeAt(form->indexOf(label));
+        auto* line = new QHBoxLayout;
+        if (label)
+            line->addWidget(label);
+        line->addStretch(1);
+        line->addWidget(lock);
+        form->setLayout(row, QFormLayout::LabelRole, line);
+    }
 }
 
 void ProjectSettingsDialog::setRenovationPresets(const QStringList& presets)

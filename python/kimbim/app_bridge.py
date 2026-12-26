@@ -1375,6 +1375,7 @@ from . import areas as _areas  # noqa: E402
 from . import templates as _templates  # noqa: E402
 from . import guides as _guides  # noqa: E402
 from . import plugins as _plugins  # noqa: E402
+from . import policy as _policy  # noqa: E402
 from . import costing as _costing  # noqa: E402
 from . import sequencing as _sequencing  # noqa: E402
 from . import webshare as _webshare  # noqa: E402
@@ -1594,6 +1595,7 @@ _EXPORTS = {
     "guides": ("add_guide", "clear_guides", "guides", "remove_guide"),
     "plugins": ("load_plugins", "plugins_folder", "plugins_state", "install_plugin", "plugin_registry",
                 "set_plugin_enabled", "uninstall_plugin", "verify_plugins"),
+    "policy": ("policy_refresh", "policy_state"),  # D399
     "costing": ("cost_estimate", "set_cost_rates"),
     "sequencing": ("assign_phase", "delete_phase", "phases", "save_phase"),
     "webshare": ("export_web", "share_html"),

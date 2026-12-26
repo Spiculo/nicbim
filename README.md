@@ -78,6 +78,8 @@ pixi run kimbim nicgit login --url https://nicgit.example              # once, w
 pixi run kimbim --project my-house nicgit create studio/my-house       # create it on NicGit and push every option
 pixi run kimbim --project my-house nicgit pr-create --source option-b --title "Glazed south wall"
 pixi run kimbim --project my-house nicgit checks --rev option-b --wait  # the project's checks
+pixi run kimbim --project my-house nicgit policy                       # protected options and areas, and your role
+pixi run kimbim --project my-house policy check                        # the protected changes; exit code 1 when there are some
 pixi run kimbim --project my-house nicgit release-create concept-v1 --title "Concept design"
 pixi run kimbim --project my-house nicgit render --style render         # on this machine's GPU, uploaded to NicGit
 ```

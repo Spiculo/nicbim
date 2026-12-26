@@ -1065,8 +1065,10 @@ def _curtain_members(f, wall, p1, p2, base, height, spacing, mullion_width=0.05,
     def member(name, along, z, length_, height_, thickness_, profile="rectangle"):
         m = ifcopenshell.api.root.create_entity(f, ifc_class="IfcMember", name=name)
         if profile == "circle":
-            origin = f.createIfcAxis2Placement2D(f.createIfcCartesianPoint((0.0, 0.0)), None)
-            circle = f.createIfcCircleProfileDef("AREA", None, origin, min(length_, thickness_) / 2.0)
+            unit = _scale()  # a profile is in the project's unit; centred where the rectangle would be
+            origin = f.createIfcAxis2Placement2D(
+                f.createIfcCartesianPoint((length_ / 2.0 / unit, thickness_ / 2.0 / unit)), None)
+            circle = f.createIfcCircleProfileDef("AREA", None, origin, min(length_, thickness_) / 2.0 / unit)
             rep = ifcopenshell.api.geometry.add_profile_representation(
                 f, context=_body_context(), profile=circle, depth=height_)
         else:
@@ -1085,7 +1087,8 @@ def _curtain_members(f, wall, p1, p2, base, height, spacing, mullion_width=0.05,
     for t in _curtain_bounds(length, spacing, spacings)[:-1]:
         member("Curtain wall mullion", t, base, mullion_width, height, mullion_depth,
                mullion_profile)
-    member("Curtain wall mullion", max(length - mullion_width, 0.0), base, mullion_width, height, mullion_depth)
+    member("Curtain wall mullion", max(length - mullion_width, 0.0), base, mullion_width, height, mullion_depth,
+           mullion_profile)
     member("Curtain wall bottom rail", 0.0, base, length, rail_depth, rail_depth)
     member("Curtain wall top rail", 0.0, base + height - rail_depth, length, rail_depth, rail_depth)
     return parts

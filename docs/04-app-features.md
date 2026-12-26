@@ -154,6 +154,7 @@ Clones get **new NicBim IDs and GlobalIds**. They never share identity with the 
 | Milestones | P0 | ✅ Slice 20: annotated tags (D67) |
 | Re-import from external tool with reconciliation report | P1 | ✅ D104: `kimbim versions import` (GlobalId → Tag → heuristic review, dry run and JSON report); no app dialog yet ([03](03-versioning.md#import-reconciliation)) |
 | Remotes: push/pull to a Git host | P2 | ✅ D107 and D253: `kimbim versions remotes/push/pull`; **Versions › Git…** manages remotes, the NicGit token in the OS credential store, fetch/status, push (with milestones), pull, tags, force push, remote option deletion and clone; **File › Clone project from remote…**. A diverged pull is refused by default, or merged / forced per the preference. |
+| Protected options and areas of a NicGit project | P2 | ✅ D399: a warning when a protected area changes (levels and grids, project info, graphics, title blocks, types, rules), locks in the level list and dialogs, and *Save version* offers a new option on a protected one; `kimbim nicgit policy`, `kimbim policy check`. One policy for an organization is not built: [33](33-organization-policy.md) |
 
 ## 10. Checking (local)
 

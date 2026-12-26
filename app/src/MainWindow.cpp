@@ -1793,6 +1793,7 @@ void MainWindow::buildMenus()
         a->setObjectName(QLatin1String(name));
         connect(a, &QAction::triggered, this, [this, make] {
             std::unique_ptr<GraphicsDialog> dialog(make(bridge("graphics_tables")));
+            lockProtected(*dialog, QStringLiteral("graphics"));
             if (dialog->exec() != QDialog::Accepted)
                 return;
             if (const QJsonObject c = dialog->changes(); !c.isEmpty())
@@ -3556,6 +3557,7 @@ void MainWindow::addLevelDialog()
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     form->addRow(buttons);
+    lockProtected(dialog, QStringLiteral("levels"));
     if (dialog.exec() != QDialog::Accepted || nameEdit->text().trimmed().isEmpty())
         return;
     addLevel(nameEdit->text().trimmed(), elev->value(), fit->isChecked());
@@ -3568,6 +3570,7 @@ void MainWindow::levelsDialog()
     const QString unit = m_settings.value("length_unit").toString(QStringLiteral("m"));
     const double factor = unitFactor(unit);
     LevelsDialog dialog(table.value("levels").toArray(), unit, factor, m_settings.value("length_decimals").toInt(2), this);
+    lockProtected(dialog, QStringLiteral("levels"));
     if (dialog.exec() != QDialog::Accepted || !dialog.table().modified())
         return;
     const QJsonObject r = bridge("edit_storeys",
@@ -3590,6 +3593,7 @@ void MainWindow::materialsDialog(MaterialsEdits::Kind kind)
     }
     MaterialsDialog dialog(state, m_viewport->graphics().pens(), this);
     dialog.showTab(kind);
+    lockProtected(dialog, QStringLiteral("types"));
     if (dialog.exec() != QDialog::Accepted || !dialog.edits().modified())
         return;
     const QJsonObject r = bridge("apply_materials",
@@ -6367,11 +6371,19 @@ void MainWindow::applyProjectState(const QJsonObject& s, const QJsonObject& hist
     m_optionActions.clear();
     QString option;
     if (!m_versioned) {
+        if (!m_projectFolder.isEmpty())
+            QTimer::singleShot(0, this, &MainWindow::notePolicy); // no policy: no locks
         m_projectFolder.clear();
         m_history->setVersions({});
         endCompare();
     } else {
-        m_projectFolder = s.value("folder").toString();
+        if (const QString folder = s.value("folder").toString(); folder != m_projectFolder) {
+            m_projectFolder = folder;
+            m_policyNoted.clear();
+            if (!m_quiet)
+                bridge("policy_refresh"); // D399: returns at once; the request runs on its own thread
+            QTimer::singleShot(0, this, &MainWindow::notePolicy);
+        }
         option = s.value("option").toString();
         for (const auto& o : s.value("options").toArray()) {
             const QString name = o.toString();
@@ -6845,6 +6857,74 @@ void MainWindow::gitAutoFetch()
         m_status->showMessage(tr("Fetched %1").arg(remote));
 }
 
+namespace {
+
+// The protected areas of a policy_state answer (D399), by the name the user sees.
+QStringList policyAreas(const QJsonObject& state)
+{
+    static const QHash<QString, const char*> labels{
+        {QStringLiteral("levels"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Levels and grids")},
+        {QStringLiteral("project"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Project info and location")},
+        {QStringLiteral("graphics"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Graphic standards")},
+        {QStringLiteral("sheets"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Title blocks")},
+        {QStringLiteral("types"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Types and materials")},
+        {QStringLiteral("rules"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Rules")}};
+    QStringList names;
+    for (const auto& v : state.value("areas").toArray()) {
+        const QJsonObject area = v.toObject();
+        const char* label = labels.value(area.value("id").toString());
+        names << (label ? QCoreApplication::translate("kimbim::MainWindow", label) : area.value("label").toString());
+    }
+    return names;
+}
+
+} // namespace
+
+// D399: the first change to a protected area is named once. It never blocks: the server decides.
+void MainWindow::notePolicy()
+{
+    const QJsonObject state = m_versioned ? bridge("policy_state") : QJsonObject();
+    m_policyLocked.clear();
+    for (const auto& area : state.value("locked").toArray())
+        m_policyLocked.insert(area.toString());
+    m_levels->setLocked(m_policyLocked.contains(QStringLiteral("levels")));
+    if (state.value("reading").toBool() && !m_policyWaiting) { // the server or a large version still answers
+        m_policyWaiting = true;
+        QTimer::singleShot(500, this, [this] {
+            m_policyWaiting = false;
+            notePolicy();
+        });
+    }
+    QStringList fresh;
+    for (const QString& name : policyAreas(state)) {
+        if (!m_policyNoted.contains(name))
+            fresh << name;
+        m_policyNoted.insert(name);
+    }
+    if (!fresh.isEmpty()) // after the caller's own message
+        QTimer::singleShot(0, this, [this, fresh] {
+            m_status->showMessage(tr("Needs approval from a lead: %1").arg(fresh.join(QStringLiteral(", "))));
+        });
+}
+
+// D399: a lock in the dialogs that edit a protected area. The dialog works as usual.
+void MainWindow::lockProtected(QDialog& dialog, const QString& area)
+{
+    auto* buttons = dialog.findChild<QDialogButtonBox*>();
+    if (!buttons || !m_policyLocked.contains(area))
+        return;
+    const QString text = tr("A change needs approval from a lead");
+    auto* lock = new QPushButton(themedIcon(QStringLiteral("lock")), QString(), &dialog);
+    lock->setObjectName(QStringLiteral("policyLock"));
+    lock->setFlat(true);
+    lock->setAutoDefault(false);
+    lock->setToolTip(text);
+    lock->setAccessibleName(text);
+    buttons->addButton(lock, QDialogButtonBox::HelpRole);
+    connect(lock, &QPushButton::clicked, lock,
+        [lock, text] { QToolTip::showText(lock->mapToGlobal(QPoint(0, lock->height())), text, lock); });
+}
+
 void MainWindow::maybeFetchOnOpen()
 {
     if (m_prefs.gitFetchOnOpen())
@@ -6898,13 +6978,35 @@ void MainWindow::saveVersionDialog()
     layout->addWidget(list);
     layout->addWidget(new QLabel(tr("What changed (the version's message):"), &dialog));
     auto* message = new QLineEdit(&dialog);
+    message->setObjectName(QStringLiteral("versionMessage"));
     layout->addWidget(message);
+    // D399: the policy of the project's server. It informs; the server decides what enters an option.
+    const QJsonObject policy = bridge("policy_state", {QStringLiteral("1")});
+    if (const QStringList areas = policyAreas(policy); !areas.isEmpty()) {
+        auto* approval = new QLabel(tr("Needs approval from a lead: %1").arg(areas.join(QStringLiteral(", "))), &dialog);
+        approval->setObjectName(QStringLiteral("versionApproval"));
+        approval->setWordWrap(true);
+        layout->addWidget(approval);
+    }
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    QLineEdit* option = nullptr;
+    if (policy.value("push_refused").toBool()) { // a version saved here could not be pushed
+        layout->addWidget(new QLabel(tr("%1 is protected. Save to design option:").arg(m_currentOption), &dialog));
+        option = new QLineEdit(policy.value("suggested").toString(), &dialog);
+        option->setObjectName(QStringLiteral("versionOption"));
+        layout->addWidget(option);
+        connect(option, &QLineEdit::textChanged, buttons, [buttons](const QString& name) {
+            buttons->button(QDialogButtonBox::Save)->setEnabled(!name.trimmed().isEmpty());
+        });
+    }
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() == QDialog::Accepted)
-        saveVersion(message->text());
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (option && option->text().trimmed() != m_currentOption && !createOption(option->text().trimmed()))
+        return;
+    saveVersion(message->text());
 }
 
 QJsonArray MainWindow::history()
@@ -7652,6 +7754,7 @@ bool MainWindow::setGraphics(const QString& changesJson)
     refreshAnnotations();
     regenerateOpenDrawings();
     setWindowModified(isDirty());
+    notePolicy();
     return true;
 }
 
@@ -12117,6 +12220,7 @@ void MainWindow::georefDialog()
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     auto* clear = new QPushButton(tr("Clear"), &dialog);
     buttons->addButton(clear, QDialogButtonBox::ResetRole);
+    lockProtected(dialog, QStringLiteral("project"));
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -12163,6 +12267,7 @@ void MainWindow::projectInfoDialog()
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    lockProtected(dialog, QStringLiteral("project"));
     if (dialog.exec() != QDialog::Accepted)
         return;
     QJsonObject info;
@@ -14232,6 +14337,7 @@ void MainWindow::afterEdit(const QJsonObject& result)
     if (!m_traceMode.isEmpty() && m_traceTimer) // D98: the traced plan follows the model, after a pause
         m_traceTimer->start();
     refreshUndoHistory(); // names a new step and lists the steps
+    notePolicy();
 }
 
 // ---------------------------------------------------------------- D102 phase 2: live agents and review
@@ -15016,6 +15122,10 @@ void MainWindow::projectSettingsDialog()
     ProjectSettingsDialog dialog(m_settings, bridge("project_settings").value("kept").toBool(), this);
     const QJsonObject tables = bridge("graphics_tables").value("tables").toObject();
     dialog.setRenovationPresets(tables.value("renovation_styles").toObject().keys());
+    if (m_policyLocked.contains(QStringLiteral("project")))
+        dialog.lockFields({QStringLiteral("lengthUnit"), QStringLiteral("areaUnit"), QStringLiteral("seaLevel")});
+    if (m_policyLocked.contains(QStringLiteral("rules")))
+        dialog.lockFields({QStringLiteral("partialDuplicates")});
     if (dialog.exec() == QDialog::Accepted && !dialog.changes().isEmpty() && setProjectSettings(dialog.changes()))
         m_status->showMessage(tr("Project settings changed"));
 }
@@ -15136,6 +15246,7 @@ bool MainWindow::setProjectSettings(const QJsonObject& changes)
     refreshGraphics();
     if (changes.contains("sun"))
         applySun();
+    notePolicy();
     return true;
 }
 
