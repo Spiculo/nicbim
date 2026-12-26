@@ -2,6 +2,7 @@
 """A NicBim project: IFC versions stored as canonical records in Git (docs/03-versioning.md)."""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -34,6 +35,15 @@ DECOMPOSE_CACHE_KEEP = 3  # files per project (about 100 MB each on a 100k-objec
 
 class KimbimError(Exception):
     pass
+
+
+@contextlib.contextmanager
+def _git_errors():
+    """Callers of `Project` handle KimbimError: git's own errors become one, with the same text."""
+    try:
+        yield
+    except G.GitError as ex:
+        raise KimbimError(str(ex)) from None
 
 
 class NotAProject(KimbimError):
@@ -683,13 +693,14 @@ class Project:
         self._git("remote", "remove", name)
 
     def remote_url(self, name: str) -> str:
-        return G.remote_url(self.path / ".git", name)
+        with _git_errors():
+            return G.remote_url(self.path / ".git", name)
 
     def fetch(self, remote: str = "origin", username: str = "", token: str = "",
               proxy: str = "") -> dict:
         """Fetch every branch and tag of a remote into its remote-tracking refs."""
         self._git("fetch", "--prune", "--tags", remote, f"+refs/heads/*:refs/remotes/{remote}/*",
-                  username=username, token=token, proxy=proxy)
+                  url=self.remote_url(remote), username=username, token=token, proxy=proxy)
         return {"remote": remote, "url": self.remote_url(remote),
                 "branches": G.remote_branches(self.path / ".git", remote)}
 
@@ -705,8 +716,8 @@ class Project:
 
     def delete_remote_branch(self, remote: str, branch: str, username: str = "", token: str = "",
                              proxy: str = "") -> dict:
-        self._git("push", "--porcelain", remote, "--delete", branch, username=username, token=token,
-                  proxy=proxy)
+        self._git("push", "--porcelain", remote, "--delete", branch, url=self.remote_url(remote), username=username,
+                  token=token, proxy=proxy)
         self._git("update-ref", "-d", f"refs/remotes/{remote}/{branch}")
         return {"remote": remote, "branch": branch}
 
@@ -719,8 +730,9 @@ class Project:
         """
         branch = branch or self.current_branch()
         url = self.remote_url(remote)
-        G.push(self.path / ".git", remote, branch, force=force, tags=tags, username=username,
-               token=token, proxy=proxy)
+        with _git_errors():
+            G.push(self.path / ".git", remote, branch, force=force, tags=tags, username=username,
+                   token=token, proxy=proxy)
         # Keep the remote-tracking ref in step so the dialog shows the pushed state before a fetch.
         self._git("update-ref", f"refs/remotes/{remote}/{branch}", f"refs/heads/{branch}")
         return {"remote": remote, "branch": branch, "url": url, "forced": force, "tags": tags}
@@ -728,7 +740,8 @@ class Project:
     def push_tags(self, remote: str = "origin", username: str = "", token: str = "",
                   proxy: str = "") -> dict:
         url = self.remote_url(remote)
-        G.push_tags(self.path / ".git", remote, username=username, token=token, proxy=proxy)
+        with _git_errors():
+            G.push_tags(self.path / ".git", remote, username=username, token=token, proxy=proxy)
         return {"remote": remote, "url": url, "tags": [t.name for t in self.tags()]}
 
     def pull(self, remote: str = "origin", branch: str = "", merge: bool = False,
@@ -770,8 +783,9 @@ class Project:
             return {"remote": remote, "branch": branch, "status": "forced_remote",
                     "head": self.head_commit()}
         if mode == "force_local":
-            G.push(self.path / ".git", remote, branch, force=True, username=username, token=token,
-                   proxy=proxy)
+            with _git_errors():
+                G.push(self.path / ".git", remote, branch, force=True, username=username, token=token,
+                       proxy=proxy)
             self._git("update-ref", f"refs/remotes/{remote}/{branch}", f"refs/heads/{branch}")
             return {"remote": remote, "branch": branch, "status": "forced_local", "head": head}
         if mode != "merge":

@@ -590,7 +590,7 @@ def cmd_policy(ns) -> int:
     when = datetime.datetime.fromtimestamp(record["time"]).strftime("%Y-%m-%d %H:%M")
     print(f"your role: {record['role']} (read {when})")
     for option, areas in sorted(record["options"].items()):
-        print(f"{option_label(option)}: protected, only a lead can push")
+        print(f"{option_label(option)}: protected, {'nobody can push' if record.get('leads') else 'only a lead can push'}")
         for area, mode in areas.items():
             print(f"  {policyareas.LABELS[area]}: {'every change' if mode == 'all' else 'a change or a deletion'} "
                   "needs approval from a lead")

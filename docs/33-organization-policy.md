@@ -1,7 +1,7 @@
 # 33 — Organization policy and protected areas
 
-Status: **Design decided** (D399, 2026-12-23 and 2026-12-24, owner). Steps 1 and 2 are built. The NicGit part is on
-its branch `feat/protected-areas` and is not released. Step 3, one policy for each organization, is not built.
+Status: **Built** (D399, 2026-12-23 and 2026-12-24, owner): steps 1 to 3 of section 7. The NicGit part is on its branch
+`feat/protected-areas` and is not released.
 
 An organization can protect parts of its projects, such as levels or pen sets. NicGit stores the rules and
 enforces them. The app reads the rules and warns the user early. A project without a policy has no limits, so a
@@ -29,7 +29,7 @@ person who works without an organization uses the whole app.
 | A member changes a level by mistake | Yes | Warning in the app, then approval |
 | A script, an agent or a modified app changes it | Yes | The server compares versions. It does not trust the client |
 | A member pushes directly to `main` | Yes | The push hook refuses it (built) |
-| A lead pushes directly to `main` | Yes, with the switch on | The hook must be extended (section 6) |
+| A lead pushes directly to `main` | Yes, with the switch on | The push hook refuses it (built) |
 | A person edits their own copy, or removes the remote | No | They have all the files. Their copy is not the official one |
 | A member reads a part of the project | No | A member has the full history. Use separate projects for private data |
 | A stolen token | No | NicGit's token expiry and scopes are separate work |
@@ -106,19 +106,25 @@ hosts later.
 | Protected areas, and the mode of each | Organization. A project can add more | All areas, with the modes of section 3 |
 | Protected options | Organization. A project can add more | The project's default option |
 | Number of approvals | Organization. A project can ask for more | 1 |
-| Roles that can approve | Organization | Lead and admin |
-| The rules apply to leads | Organization | Yes |
+| Role that can approve: lead or admin | Organization | Lead (an admin also counts) |
+| Leads cannot push to a protected option | Organization | Yes |
 | A new version cancels earlier approvals | Organization | Yes |
-| Override without approval: allowed, and by which role | Organization | Organization admins, with a written reason |
+| Override without approval: nobody, organization admins, or leads | Organization | Organization admins, with a written reason |
 | A person who pushed versions to the proposal can approve it | Project | No |
 
-A project cannot weaken a setting of the organization. The last row belongs to the project alone.
+The policy is off until an organization admin turns it on. The defaults are the values that it starts with.
+
+A project cannot weaken a setting of the organization. The policy also holds for an option that only the project
+protects. The last row belongs to the project alone, and it holds in every project, with or without an organization.
 
 **Who edits it.** Organization admins edit the organization's settings. Project admins edit the project's.
 
 **A new default option.** Organization admins and project admins can change it. The new default option is protected
 at once. The old one keeps its protection until an organization admin removes it. Otherwise a project admin could
 avoid the policy.
+
+**The first version.** Nobody can review the first version of a new project. A lead can therefore push it to the
+protected option. After that, a lead can create another protected option only from a version that is already in one.
 
 ## 5. In NicBim
 
@@ -148,7 +154,8 @@ avoid the policy.
 - After an edit, the app compares the settings, the levels and grids, and the project data. This takes
   milliseconds. **Types and materials** needs the records of the whole model, so it is compared in *Save version*.
 - The common version of a large project takes seconds to read. A separate thread reads it. An edit does not wait.
-- The app warns only members. A lead gives the approval, and a viewer or reviewer cannot push.
+- The app warns members. It also warns leads and admins when the policy applies to them, because another person must
+  approve their changes. A viewer or reviewer cannot push, so the app does not warn them.
 - All text is in English and Spanish.
 - A lock shows what is protected: on each level in the level list, beside the fields in *Project settings*, and in
   the dialogs for levels, georeferencing, project info, graphics, materials and types. The dialogs work as usual.
@@ -172,13 +179,13 @@ that agents cannot change (`agent_changes`, `agent_scripts`) stay refused.
 
 ## 6. In NicGit
 
-This work belongs to the NicGit repository. Each item below is needed for the guarantee in section 2. Items 2 to 5 are
-built, and so is the project part of item 1 (NicGit N71 and N72).
+This work belongs to the NicGit repository. Each item below is needed for the guarantee in section 2. All are built
+(NicGit N71, N72 and N73).
 
 1. **Policy storage and API.** One policy per organization, and
-   `GET /api/projects/{owner}/{slug}/policy` for the combined result. It returns the caller's role, the protected
-   options and the settings of section 4. It replaces `GET …/rules` and the `protected_settings` keys. No migration
-   is needed. The app then reads this address only.
+   `GET /api/projects/{owner}/{slug}/policy` for the combined result. It returns the caller's role, the default option,
+   the protected options with their areas and approvals, the role that approves, and whether the rules apply to
+   leads. The app reads this address only.
 2. **Policy check job.** The engine worker runs the section 3 comparison for each proposal, and again when its source
    or target moves.
 3. **The check is not an Action.** NicGit skips required checks when the Actions budget is spent. *Combine* then waits
@@ -188,13 +195,16 @@ built, and so is the project part of item 1 (NicGit N71 and N72).
    `source_head` and then read the option's current head again. A push between the two steps could be
    combined without review. *Combine* now uses the evaluated commit, and stops if the source option moved. An approval
    covers a protected change only if it was given on the version that holds the change.
-6. **Leads.** The hook accepts a lead's direct push to a protected option. With the switch on, it must refuse it.
-   *Combine* jobs also run as a lead, so the hook must recognize them by their job rule (`NICGIT_JOB_REFS`).
-7. **Self-approval.** An author cannot approve their own proposal (built). A person who pushed versions to the source
-   option cannot either, unless the project allows it.
+6. **Leads.** With the switch on, the hook refuses a lead's direct push to a protected option. *Combine* jobs also run
+   as a lead. The hook recognizes them by their job rule (`NICGIT_JOB_REFS`). The web app has the same limits when it
+   creates or deletes an option.
+7. **Self-approval.** An author cannot approve their own proposal. A person who pushed its versions cannot either,
+   unless the project allows it. NicGit records who pushed each version, to any option.
 8. **Override.** A person with the role that the organization chose can combine without the approval, with a written
-   reason. Without it, an organization with one lead cannot approve that lead's changes.
-9. **Audit.** Record policy changes, approvals of protected areas, overrides and changes of the default option.
+   reason. Without it, an organization with one lead cannot approve that lead's changes. An override replaces the
+   approvals only. The comparison and the required checks must still finish.
+9. **Audit.** The log records policy changes, approvals of protected areas, overrides and changes of the default option.
+   Organization admins read it on the organization's page, and project admins in the project's settings.
 
 Projects of personal accounts have no organization policy. Their owner can still protect options and areas.
 
@@ -204,16 +214,17 @@ Projects of personal accounts have no organization policy. Their owner can still
 |---|---|---|---|
 | 1. Read and warn (**built**) | NicBim | The app reads the role and the present rules (`GET …/rules`), warns about protected settings, and offers a new option on a protected one | A member changes a protected pen set, sees the warning, and saves to a new option. A project without a remote shows no change and makes no request |
 | 2. Areas (**built**) | NicBim, then NicGit | Model data in `policy.py`, `kimbim policy check`, the lock icons, the policy check job, and *Combine* on fixed commits | The section 8 tests pass. A proposal that moves a level needs a lead. A proposal that adds 100 walls does not |
-| 3. Organizations | NicGit, then NicBim | One policy for all projects, its settings, the override and the audit entries | A new project of the organization is protected without setup. A lead cannot push to `main` |
+| 3. Organizations (**built**) | NicGit, then NicBim | One policy for all projects, its settings, the override and the audit entries | A new project of the organization is protected without setup. A lead cannot push to `main` |
 | 4. Later | Both | Approval by team, `policy check` for other Git hosts, element reservation | — |
 
-Before the release of step 2, NicGit's `engine.rev` must name a NicBim commit that has `policyareas.py`. An older engine
+Before the release, NicGit's `engine.rev` must name a NicBim commit that has `policyareas.py`. An older engine
 does not know the job, and then nothing can enter a protected option.
 
 ## 8. Tests
 
 NicBim: `tests/python/test_policy.py` and `test_policyareas.py`, and `protectedAreasWarnAndOfferAnOption` in
-`test_main_window.cpp`. NicGit: `crates/nicgit-server/tests/proposals.rs` and `workers/engine/tests/test_handlers.py`.
+`test_main_window.cpp`. NicGit: `crates/nicgit-server/tests/proposals.rs` and `org_policy.rs`, and
+`workers/engine/tests/test_handlers.py`.
 
 - **No policy:** a project with no remote, a GitHub remote, and a NicGit project without rules. No warning, no lock, no
   difference in *Save version*.

@@ -81,13 +81,19 @@ def read(url: str, token: str) -> dict | None:
         return None
     role = found.get("role")
     return {"url": url, "time": int(time.time()), "role": role if role in ROLES else "viewer",
-            "default_option": str(found["default_option"]),
+            "leads": found.get("applies_to_leads") is True, "default_option": str(found["default_option"]),
             "options": {str(o): known_areas(rule.get("areas")) for o, rule in options.items() if isinstance(rule, dict)}}
 
 
 def known_areas(areas) -> dict[str, str]:
     """{area: mode} without what this version does not know: the server still checks those."""
     return {a: areas[a] for a in P.AREAS if areas.get(a) in P.MODES} if isinstance(areas, dict) else {}
+
+
+def bound(record: dict) -> bool:
+    """This person's changes to a protected area need approval: a member's, and a lead's when the organization's
+    policy says so. A viewer or reviewer cannot push to any option."""
+    return record["role"] == "member" or (record["role"] in ("lead", "admin") and record.get("leads") is True)
 
 
 def _file(url: str) -> pathlib.Path:
@@ -221,9 +227,11 @@ def state(project, current: dict | None = None, wait: bool = True) -> dict:
     option, options = project.current_branch(), record["options"]
     target = option if option in options else record["default_option"]
     out = {**none, "active": True, "role": record["role"], "time": record["time"], "target": target}
-    if record["role"] != "member":
-        return out  # a lead approves; a viewer or reviewer cannot push to any option
-    out["push_refused"] = option in options
+    if not bound(record):
+        return out
+    # A lead makes the first version of a protected option: nobody can review it.
+    out["push_refused"] = option in options and (
+        record["role"] == "member" or bool(G.rev_parse(project.path / ".git", f"refs/remotes/{where[0]}/{option}")))
     rule = options.get(target) or {}
     out["locked"] = list(rule)
     if rule and project.head_commit():
@@ -290,7 +298,7 @@ def policy_refresh() -> str:
 
     def work():
         record = update(where[1])
-        if record and record["role"] == "member" and project.head_commit():
+        if record and bound(record) and project.head_commit():
             own = type(project).open(project.path)  # this thread's own handle on the repository
             option = project.current_branch()
             target = option if option in record["options"] else record["default_option"]

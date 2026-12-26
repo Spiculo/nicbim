@@ -17,8 +17,8 @@ POLICY = "/api/projects/ana/casa/policy"
 AREAS = {"levels": "all", "graphics": "changes", "types": "changes", "rules": "all"}
 
 
-def answer(role="member", options=None):
-    return 200, {"role": role, "default_option": "main", "options": {"main": {"areas": AREAS}} if options is None else options}
+def answer(role="member", options=None, leads=False):
+    return 200, {"role": role, "applies_to_leads": leads, "default_option": "main", "options": {"main": {"areas": AREAS}} if options is None else options}
 
 
 class Server:
@@ -203,6 +203,19 @@ def test_roles(project, server, role, refused):
     change(precommit_checks=PRECOMMIT)
     out = state("1")
     assert out["active"] and out["push_refused"] is refused and bool(out["areas"]) is refused
+
+
+@pytest.mark.parametrize("role", ["lead", "admin"])
+def test_a_policy_that_binds_leads(project, server, role):
+    server.routes[POLICY] = answer(role, leads=True)
+    project.add_remote("origin", server.url)
+    policy.update(policy.remote_of(project)[1])
+    change(precommit_checks=PRECOMMIT)
+    out = state("1")
+    assert ids(out) == ["rules"] and set(out["locked"]) == set(AREAS)
+    assert not out["push_refused"], "nobody can review the first version"
+    policy.G.run(["update-ref", "refs/remotes/origin/main", project.head_commit()], git_dir=project.path / ".git")
+    assert state("1")["push_refused"]
 
 
 def test_offline_keeps_the_stored_policy(project, server):
