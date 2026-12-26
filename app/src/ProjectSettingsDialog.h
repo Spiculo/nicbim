@@ -21,6 +21,8 @@ public:
     ProjectSettingsDialog(const QJsonObject& settings, bool kept, QWidget* parent);
     QJsonObject changes() const; // only the settings that differ from the ones passed in
     // D93: the renovation style presets to choose from (the active one is a project setting).
+    // D399: a lock beside the fields (by object name) where a change needs approval.
+    void lockFields(const QStringList& names);
     void setRenovationPresets(const QStringList& presets);
 
 private:

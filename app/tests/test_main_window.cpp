@@ -32,7 +32,9 @@
 #include "TitleBar.h"
 #include <QComboBox>
 #include <QColor>
+#include <QCryptographicHash>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QLocale>
 #include <QSpinBox>
@@ -1766,6 +1768,93 @@ private slots:
         QCOMPARE(versions->text(), QStringLiteral("Option B"));
         QCOMPARE(w.viewport()->elementCount(), 1);
         QVERIFY(w.close());
+    }
+
+    // D399: the stored policy of the project's server. A member on the protected option is told once which
+    // areas need approval, and Save version offers a new option; the work goes there.
+    void protectedAreasWarnAndOfferAnOption()
+    {
+        auto call = [](const char* fn, const QStringList& args) {
+            return kimbim::PythonEngine::instance().callJson(fn, args, nullptr).object();
+        };
+        QTemporaryDir tmp;
+        const QString url = QStringLiteral("https://nicgit.example.com/ana/casa");
+        const QString file = QString::fromLatin1(QCryptographicHash::hash(url.toUtf8(), QCryptographicHash::Sha256).toHex().first(32));
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        const auto restore = qScopeGuard([&] { call("set_app_paths", {QString()}); });
+        QVERIFY(call("set_app_paths", {tmp.filePath("data")}).value("ok").toBool());
+        QVERIFY(QDir(tmp.path()).mkpath("data/policies"));
+        QFile policy(tmp.filePath("data/policies/" + file + ".json"));
+        QVERIFY(policy.open(QIODevice::WriteOnly));
+        policy.write(QJsonDocument(QJsonObject{{"url", url}, {"time", 1}, {"role", "member"}, {"default_option", "main"},
+            {"options", QJsonObject{{"main", QJsonObject{{"rules", "all"}, {"levels", "all"}, {"project", "all"}, {"graphics", "changes"}}}}}}).toJson());
+        policy.close();
+
+        QVERIFY(w.newProject());
+        QVERIFY(w.enableVersioning(tmp.filePath("casa")));
+        QVERIFY(w.setProjectSettings({{"check_clearance", 0.06}}));
+        QCoreApplication::processEvents();
+        auto* strip = w.findChild<kimbim::StatusStrip*>();
+        QVERIFY(strip);
+        const QString rules = QCoreApplication::translate("kimbim::MainWindow", "Rules");
+        const QString warning = QCoreApplication::translate("kimbim::MainWindow", "Needs approval from a lead: %1").arg(rules);
+        QVERIFY(strip->message() != warning); // no remote, no policy
+
+        QVERIFY(call("add_remote", {"origin", url + ".git"}).value("ok").toBool());
+        QVERIFY(w.setProjectSettings({{"check_clearance", 0.07}}));
+        QTRY_COMPARE(strip->message(), warning);
+        strip->showMessage(QString());
+        QVERIFY(w.setProjectSettings({{"check_clearance", 0.08}}));
+        QCoreApplication::processEvents();
+        QVERIFY(strip->message() != warning); // once
+
+        // Locks: on the levels, in the dialogs, and beside the settings of a protected area.
+        QVERIFY(!w.levelsBar()->combo()->itemIcon(0).isNull());
+        auto lockIn = [&](const char* name, const char* object, const char* shotName) {
+            bool found = false;
+            QTimer::singleShot(0, &w, [&] {
+                auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                if (!d)
+                    return;
+                auto* lock = d->findChild<QWidget*>(object);
+                found = lock && !lock->isHidden() && !lock->toolTip().isEmpty();
+                if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                    d->grab().save(shot + "/" + shotName + ".png");
+                d->reject();
+            });
+            action(w, name)->trigger();
+            return found;
+        };
+        QVERIFY(lockIn("actionPenSets", "policyLock", "lock-pens"));
+        QVERIFY(lockIn("actionLevels", "policyLock", "lock-levels"));
+        QVERIFY(lockIn("actionProjectSettings", "seaLevelLock", "lock-settings"));
+        QVERIFY(!lockIn("actionBuildingMaterials", "policyLock", "no-lock")); // types are not protected here
+
+        bool seen = false;
+        QTimer::singleShot(0, &w, [&] {
+            auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(d);
+            auto done = qScopeGuard([d] { d->reject(); });
+            auto* option = d->findChild<QLineEdit*>("versionOption");
+            auto* save = d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save);
+            QVERIFY(option && save);
+            QCOMPARE(d->findChild<QLabel*>("versionApproval")->text(), warning);
+            QCOMPARE(option->text(), QStringLiteral("main 2"));
+            option->clear();
+            QVERIFY(!save->isEnabled());
+            option->setText(QStringLiteral("Clearances"));
+            d->findChild<QLineEdit*>("versionMessage")->setText(QStringLiteral("Wider clearance"));
+            if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                d->grab().save(shot + "/save-version.png");
+            done.dismiss();
+            save->click();
+            seen = true;
+        });
+        action(w, "actionSaveVersion")->trigger();
+        QVERIFY(seen);
+        QVERIFY(w.windowTitle().contains(QStringLiteral("Clearances")));
+        QCOMPARE(w.history().size(), 2);
+        QVERIFY(!w.isDirty());
     }
 
     // M5 exit (Slice 22): two design options are created, edited separately, compared and combined

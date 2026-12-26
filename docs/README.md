@@ -35,6 +35,7 @@ These documents guide development. They come from the original spec (`../doc.md`
 | 24 | [Revit Parity Gaps](24-revit-parity-gaps.md) | An honest comparison with Revit: missing core features, shallow features, and a recommended sequence |
 | 25 | [Revit Gap Closure Programme](25-revit-gap-closure-programme.md) | The plan to close every gap: waves, workstreams, decision gates, acceptance tests and programme size |
 | 31 | [Render Quality](31-render-quality.md) | Proposed: why pictures are limited on macOS, a Cycles render path, materials, lamps, export faults, and when a GPU server helps |
+| 33 | [Organization Policy](33-organization-policy.md) | Protected areas, one policy for each organization, approval on NicGit, warnings in the app, and no limits without a policy |
 | — | [Decision Log](decisions.md) | Every architectural decision and its status |
 | — | [Open Questions](open-questions.md) | What is still undecided |
 | — | [Glossary](glossary.md) | BIM / IFC / VCS terms |

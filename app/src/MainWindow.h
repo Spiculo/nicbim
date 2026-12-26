@@ -327,6 +327,8 @@ public:
     void restartGitFetchTimer();
     void gitAutoFetch();
     void maybeFetchOnOpen();
+    void notePolicy();
+    void lockProtected(QDialog& dialog, const QString& area);
     void pushQuiet();
     QJsonArray history();
     bool compareWith(const QString& revA, const QString& revB = QStringLiteral("WORKING"));
@@ -1168,6 +1170,9 @@ private:
     QTimer m_recoveryTimer;       // D72: the recovery copy
     QTimer* m_gitFetchTimer = nullptr; // R4: periodic fetch
     bool m_gitFetching = false;
+    QSet<QString> m_policyNoted; // D399: the protected areas already named for this project
+    QSet<QString> m_policyLocked; // the areas where this person's changes need approval
+    bool m_policyWaiting = false;
     bool m_proxySet = false; // the app put the proxy in the environment
     QLineEdit* m_lengthInput = nullptr;
     InputAidsController* m_inputAids = nullptr; // D89

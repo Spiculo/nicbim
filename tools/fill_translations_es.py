@@ -2957,6 +2957,16 @@ ES = {
     "Turn selected 2D lines into walls, or selected closed loops into a slab or a flat roof": "Convierte las líneas 2D seleccionadas en muros, o los contornos cerrados seleccionados en una losa o una cubierta plana",
     "Select 2D lines or closed shapes first": "Selecciona primero líneas 2D o formas cerradas",
     "Converted: %n element(s)": ("Convertido: %n elemento", "Convertidos: %n elementos"),
+    # D399: organization policy
+    "Needs approval from a lead: %1": "Necesita la aprobación de un responsable: %1",
+    "%1 is protected. Save to design option:": "%1 está protegida. Guardar en la opción de diseño:",
+    "Levels and grids": "Niveles y ejes",
+    "Project info and location": "Información y ubicación del proyecto",
+    "A change needs approval from a lead": "Un cambio necesita la aprobación de un responsable",
+    "Graphic standards": "Normas gráficas",
+    "Title blocks": "Cajetines",
+    "Types and materials": "Tipos y materiales",
+    "Rules": "Reglas",
 }
 
 # Words that mean something else in another context ("Back" is the view cube's "Posterior"): by

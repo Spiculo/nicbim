@@ -32,6 +32,7 @@ GROUP_HELP = {
     "sheets": "sheets", "schedules": "schedules", "checks": "model checks", "levels": "levels",
     "selection": "the app's selection", "script": "run Python scripts", "snapshot": "pictures of the model",
     "nicgit": "the project on NicGit: create, push, pull requests, checks, releases, renders",
+    "policy": "the changes in protected areas",
     "serve": "keep a project open for agent commands", "mcp": "MCP server for AI agents",
     "setup": "configure an AI client or the file associations", "sessions": "stored conversations, branches and worktrees (D111)",
     "help": "this help, or the agent tools as a Markdown table",

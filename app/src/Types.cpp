@@ -24,6 +24,7 @@ namespace kimbim {
 void MainWindow::openTypeManager()
 {
     TypeManagerDialog dialog(m_selection, this);
+    lockProtected(dialog, QStringLiteral("types"));
     connect(&dialog, &TypeManagerDialog::changed, this, [this] { afterEdit(); });
     dialog.exec();
 }
