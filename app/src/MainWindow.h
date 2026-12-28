@@ -650,6 +650,11 @@ public:
     bool exportIdsReport(const QString& path);
     bool saveClashSet(const QString& name, const QJsonObject& set, const QString& replaces = QString());
     bool deleteClashSet(const QString& name);
+    // D414: an IFC file comes back from another program: its changes, then the chosen ones (Exchange.cpp)
+    QJsonObject reviewReturned(const QString& path, const QString& sent = QString());
+    bool reviewReturnedFile(const QString& path); // with the dialog
+    bool applyReturned(const QJsonArray& ids);
+    void rememberSentFile(const QString& path); // the last whole export: what a returned file is compared with
     // D413: project rules (rules.py), and the check of what an edit touched, a moment after it.
     bool editRules(const char* fn, const QStringList& args); // "save_rule", "change_rules", "import_rules"
     void checkLive();                                       // now, without the wait
@@ -818,6 +823,8 @@ private:
     bool commitVersion(const QString& message);
     void saveAsFolderDialog();
     void exportIfcDialog();
+    void reviewReturnedDialog(); // D414
+    QString sentFileKey();
     void newProjectDialog();
     void saveAsTemplateDialog();
     void changeSchemaDialog();

@@ -719,6 +719,10 @@ void MainWindow::buildMenus()
     exportIfc->setObjectName(QStringLiteral("actionExportIfc"));
     exportIfc->setToolTip(tr("Export the model, a selection, a level or some classes to an IFC file"));
     connect(exportIfc, &QAction::triggered, this, &MainWindow::exportIfcDialog);
+    QAction* reviewIfc = file->addAction(tr("Merge a returned &IFC...")); // D414
+    reviewIfc->setObjectName(QStringLiteral("actionReviewIfc"));
+    reviewIfc->setToolTip(tr("Review the changes that Revit, Archicad or another program made in an exported IFC"));
+    connect(reviewIfc, &QAction::triggered, this, &MainWindow::reviewReturnedDialog);
     QAction* changeSchema = file->addAction(tr("Change IFC &schema...")); // D241: IFC2X3 / IFC4 / IFC4X3
     changeSchema->setObjectName(QStringLiteral("actionChangeSchema"));
     changeSchema->setToolTip(tr("Convert the model to IFC4 or IFC4X3 (in a project, as a version of its own)"));
@@ -11082,6 +11086,8 @@ void MainWindow::exportIfcDialog()
         showError(tr("Export IFC"), r.value("error").toString());
         return;
     }
+    if (scope->currentData().toString() == QLatin1String("all"))
+        rememberSentFile(path->text().trimmed()); // D414
     m_status->showMessage(tr("IFC exported: %n product(s)", nullptr, r.value("products").toInt()));
 }
 

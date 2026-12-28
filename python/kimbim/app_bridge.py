@@ -1779,6 +1779,7 @@ _EXPORTS = {
         "visible_on",
     ),
     "rules": ("rule_choices", "rule_list", "save_rule", "change_rules", "propose_rules", "export_rules", "import_rules", "live_check"),  # D413
+    "exchange": ("review_file", "apply_changes"),  # D414
     "checks": (
         "_write_sample_house",
         "cancel_checks",

@@ -9,6 +9,7 @@ from ... import cobie as CO
 from ... import results as RS
 from ... import saf as SF
 from ... import gbxml as GX
+from ... import exchange as X
 from ... import ifcexport as E
 from ..catalogue import bridge, tool
 
@@ -93,3 +94,33 @@ def import_saf(session, path, level=""):
 def validate_cobie(session, path):
     """Check a COBie workbook's required sheets, columns and keys."""
     return bridge(CO.validate_cobie, path)
+
+
+@tool("exchange.review", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "The IFC file that came back."},
+    "sent": {"type": "string", "description": "The IFC file that was sent: only what the other program changed is listed."},
+    "limit": {"type": "integer", "minimum": 1, "description": "Changes to list (default 200)."}}})
+def exchange_review(session, path, sent="", limit=200):
+    """Compare an IFC file that comes back from Revit, Archicad or another program with the model: moved, other shape,
+    properties, new and missing elements. conflict: it was changed here too. on: safe to accept."""
+    r = bridge(X.review_file, path, sent)
+    return {**{k: r[k] for k in ("program", "schema", "elements", "identity", "counts", "total", "notes")},
+            "changes": r["changes"][:limit]}
+
+
+@tool("exchange.apply", {"required": ["path"], "properties": {
+    "path": {"type": "string", "description": "The IFC file that came back."},
+    "sent": {"type": "string", "description": "As in exchange.review."},
+    "ids": {"type": "array", "items": {"type": "integer"}, "description": "The changes, by the id exchange.review gave."},
+    "kinds": {"type": "array", "items": {"type": "string", "enum": list(X.KINDS)},
+              "description": "Without ids: the changes of these kinds that are safe to accept (default all kinds)."}}}, writes=True)
+def exchange_apply(session, path, sent="", ids=None, kinds=None):
+    """Merge changes of a returned IFC file into the model, as one undo step. Ask the user about conflicts and missing
+    elements first."""
+    r = bridge(X.review_file, path, sent)  # the same files give the same ids
+    if ids is None:
+        ids = [c["id"] for c in r["changes"] if c["on"] and (not kinds or c["kind"] in kinds)]
+    if not ids:
+        return {"applied": 0, "failed": []}
+    done = bridge(X.apply_changes, json.dumps(ids))
+    return {k: done[k] for k in ("applied", "failed")}

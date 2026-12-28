@@ -123,6 +123,7 @@ Most of these were settled while building; the remaining ones are marked open.
 | IFC2X3: convert on import or store by schema? | Settled: a project keeps its file's schema; changing it is an explicit, checked step (D241). New projects are IFC4 or IFC4X3 |
 | Where saved views, drawings and library references live | Settled: in the model (`KIMBIM_Views` on `IfcProject`, D57; drawings as `IfcAnnotation`, D60) and in the versioned project settings (D72) |
 | Undo across *Save version* | Open: not decided; restoring a saved version is the documented way back past one ([04](04-app-features.md)) |
+| IFC round trip (D414) | Open: needed from the owner: one recent IFC export from Revit and one from Archicad, and someone who can open a NicBim file in both programs and send it back |
 | Uruguay rules (D413) | Open: the rule engine is ready. Needed from the owner: the regulation to start with and its official text (suggested: the Montevideo building rules on room sizes, heights, light and ventilation) |
 | Spanish variant | Open: one Spanish translation (`kimbim_es`); presets default to Uruguay (D93) |
 | Community: channel, relationship with OSArch / IfcOpenShell | Partly settled: code on GitHub (D226); channel and upstreaming plan still open |

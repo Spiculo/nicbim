@@ -250,7 +250,9 @@ void ModelTreePanel::refreshTree(const QJsonObject& root)
         if ((*it)->isExpanded())
             expanded.insert(rowKey(*it));
     const QString filter = m_search->text();
+    m_programmatic = true; // new rows: the user did not deselect anything
     setTree(root);
+    m_programmatic = false;
     for (QTreeWidgetItemIterator it(m_tree); *it; ++it)
         if (expanded.contains(rowKey(*it)))
             (*it)->setExpanded(true);

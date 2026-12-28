@@ -146,6 +146,13 @@ NicBim has no building code in it (D413). An agent can read one and propose its 
 
 A scanned PDF has no text, so `rules_read` cannot read it.
 
+## A returned IFC file
+
+`exchange_review` compares an IFC file from Revit, Archicad or another program with the model and lists the changes, each
+with an id. Give it the file that was sent too (`sent`): then it knows who made a change. `exchange_apply` merges the
+changes with the given ids, or all that are safe to accept, as one undo step. See
+[03](03-versioning.md#a-returned-ifc-file-in-the-app).
+
 ## The Assistant panel
 
 *View › Panels › Assistant* docks a chat with the model. It uses the same tools and the same live session as an
@@ -341,6 +348,8 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `rules_propose` | `kimbim rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | yes |
 | `rules_read` | `kimbim rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
 | `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
+| `exchange_apply` | `kimbim exchange apply` | Merge changes of a returned IFC file into the model, as one undo step. | yes |
+| `exchange_review` | `kimbim exchange review` | Compare an IFC file that comes back from Revit, Archicad or another program with the model: moved, other shape, properties, new and missing elements. |  |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |
 | `levels_edit` | `kimbim levels edit` | Rename a level or move it to a new elevation. | yes |
