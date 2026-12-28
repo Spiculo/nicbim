@@ -291,6 +291,7 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
         }
     });
     connect(m_status, &StatusStrip::agentDisconnectRequested, this, &MainWindow::stopAgentLive);
+    connect(m_status, &StatusStrip::liveIssuesRequested, this, &MainWindow::showLiveIssues); // D413
     m_agentPoll = new QTimer(this);
     m_agentPoll->setInterval(150);
     connect(m_agentPoll, &QTimer::timeout, this, &MainWindow::pollAgentLive);
@@ -14195,6 +14196,7 @@ void MainWindow::afterEdit(const QJsonObject& result)
         m_schedules->modelChanged();
     refreshConstruction(); // D411
     refreshCost(); // D412
+    noteLiveEdit(result.value("geometry").toObject()); // D413
     if (!m_traceMode.isEmpty() && m_traceTimer) // D98: the traced plan follows the model, after a pause
         m_traceTimer->start();
     refreshUndoHistory(); // names a new step and lists the steps

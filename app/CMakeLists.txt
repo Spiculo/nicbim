@@ -66,7 +66,7 @@ qt_add_library(kimbim_core STATIC
     src/GitDialog.cpp src/GitDialog.h
     src/Theme.cpp src/Theme.h
     src/FindSelectPanel.cpp src/FindSelectPanel.h src/SelectionTools.cpp
-    src/ChecksPanel.cpp src/ChecksPanel.h src/Checks.cpp
+    src/ChecksPanel.cpp src/ChecksPanel.h src/Checks.cpp src/RuleDialog.cpp src/RuleDialog.h
     src/ConsolePanel.cpp src/ConsolePanel.h src/ConsoleTools.cpp
     src/DxfExportDialog.cpp src/DxfExportDialog.h src/DxfExport.cpp
     src/Underlay.cpp src/Underlay.h src/ViewportUnderlays.cpp

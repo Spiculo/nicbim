@@ -3435,6 +3435,32 @@ Bnd_Box Viewport::boundsOf(const QStringList& guids) const
     return box;
 }
 
+QStringList Viewport::elementsNear(const QStringList& guids, double gap) const
+{
+    std::vector<Bnd_Box> boxes;
+    Bnd_Box all;
+    for (const QString& g : guids) {
+        const auto it = m_scene->locate.constFind(g);
+        if (it == m_scene->locate.constEnd())
+            continue;
+        Bnd_Box b = m_scene->batches[size_t(it->batch)]->elementBounds(it->index);
+        if (b.IsVoid())
+            continue;
+        b.Enlarge(gap);
+        all.Add(b);
+        boxes.push_back(b);
+    }
+    QStringList out;
+    if (boxes.empty())
+        return out;
+    for (auto it = m_scene->locate.constBegin(); it != m_scene->locate.constEnd(); ++it) {
+        const Bnd_Box b = m_scene->batches[size_t(it->batch)]->elementBounds(it->index);
+        if (!b.IsVoid() && !all.IsOut(b) && std::any_of(boxes.begin(), boxes.end(), [&b](const Bnd_Box& x) { return !x.IsOut(b); }))
+            out << it.key();
+    }
+    return out;
+}
+
 Bnd_Box Viewport::buildingBounds(const QStringList& guids) const
 {
     // The elements' mesh boxes (exact: roofs and gables included, unlike the placements), less the

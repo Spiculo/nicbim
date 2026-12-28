@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ChecksPanel.h"
 
+#include "RuleDialog.h"
+
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QDoubleSpinBox>
 #include <QFormLayout>
+#include <QGridLayout>
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QHash>
@@ -15,10 +18,13 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMenu>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSet>
+#include <QSignalBlocker>
 #include <QStyle>
+#include <QTabWidget>
 #include <QToolButton>
 #include <QTreeWidget>
 #include <QVBoxLayout>
@@ -61,12 +67,16 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     , m_ids(new QCheckBox(tr("IDS"), this))
     , m_clash(new QCheckBox(tr("Clash detection"), this))
     , m_model(new QCheckBox(tr("Model checks"), this))
+    , m_ruleCheck(new QCheckBox(tr("Rules"), this))
+    , m_live(new QCheckBox(tr("Check while drawing"), this))
     , m_saveSchema(new QComboBox(this))
     , m_saveIds(new QComboBox(this))
     , m_saveClash(new QComboBox(this))
     , m_saveModel(new QComboBox(this))
+    , m_saveRules(new QComboBox(this))
     , m_idsList(new QListWidget(this))
     , m_clashList(new QListWidget(this))
+    , m_ruleList(new QListWidget(this))
     , m_results(new QTreeWidget(this))
     , m_summary(new QLabel(this))
 {
@@ -89,7 +99,12 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     m_clash->setToolTip(tr("Hard clashes and clearances between the project's clash sets"));
     m_model->setToolTip(tr("Duplicates, rooms without a number or name, zero-length walls, elements not on a level, "
                            "doors and windows without a host"));
-    for (QCheckBox* c : {m_schema, m_rules, m_ids, m_clash, m_model})
+    m_ruleCheck->setObjectName(QStringLiteral("checkProjectRules"));
+    m_ruleCheck->setToolTip(tr("The project's own limits: a building code, an office standard"));
+    m_live->setObjectName(QStringLiteral("checkLive"));
+    m_live->setToolTip(tr("Check the rules and clash sets of the elements you change"));
+    connect(m_live, &QCheckBox::clicked, this, &ChecksPanel::liveToggled);
+    for (QCheckBox* c : {m_schema, m_rules, m_ids, m_clash, m_model, m_ruleCheck, m_live})
         c->setChecked(true);
     connect(m_schema, &QCheckBox::toggled, m_rules, &QCheckBox::setEnabled);
 
@@ -100,18 +115,17 @@ ChecksPanel::ChecksPanel(QWidget* parent)
 
     auto* which = new QGroupBox(tr("Checks"), this);
     auto* whichLayout = new QVBoxLayout(which);
-    auto* schemaRow = new QHBoxLayout;
-    schemaRow->addWidget(m_schema);
-    schemaRow->addWidget(m_rules);
-    schemaRow->addStretch(1);
-    whichLayout->addLayout(schemaRow);
-    auto* otherRow = new QHBoxLayout;
-    otherRow->addWidget(m_model);
-    otherRow->addWidget(m_ids);
-    otherRow->addWidget(m_clash);
-    otherRow->addStretch(1);
-    whichLayout->addLayout(otherRow);
+    auto* grid = new QGridLayout; // two columns: the panel is narrow
+    grid->setContentsMargins(0, 0, 0, 0);
+    grid->addWidget(m_ruleCheck, 0, 0);
+    grid->addWidget(m_clash, 0, 1);
+    grid->addWidget(m_model, 1, 0);
+    grid->addWidget(m_ids, 1, 1);
+    grid->addWidget(m_schema, 2, 0);
+    grid->addWidget(m_rules, 2, 1);
+    whichLayout->addLayout(grid);
     whichLayout->addWidget(run);
+    whichLayout->addWidget(m_live);
 
     // M6: the checks that run on Save version, each off, a warning or a block.
     auto saveCombo = [this](const char* name) {
@@ -127,9 +141,11 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     m_saveIds = saveCombo("precommitIds");
     m_saveClash = saveCombo("precommitClash");
     m_saveModel = saveCombo("precommitModel");
+    m_saveRules = saveCombo("precommitRules");
     connect(m_rules, &QCheckBox::toggled, this, &ChecksPanel::emitPrecommit);
-    auto* saving = new QGroupBox(tr("Before saving a version"), this);
+    auto* saving = new QWidget(this);
     auto* savingForm = new QFormLayout(saving);
+    savingForm->addRow(tr("Rules:"), m_saveRules);
     savingForm->addRow(tr("Schema validation:"), m_saveSchema);
     savingForm->addRow(tr("IDS:"), m_saveIds);
     savingForm->addRow(tr("Clash detection:"), m_saveClash);
@@ -137,7 +153,6 @@ ChecksPanel::ChecksPanel(QWidget* parent)
 
     // IDS files: kept in the project settings (their XML, so they are versioned).
     m_idsList->setObjectName(QStringLiteral("idsFiles"));
-    m_idsList->setMaximumHeight(46);
     QToolButton* addIds = button(tr("Add..."), tr("Add an .ids file to the project"), "addIds");
     QToolButton* linkIds = button(tr("Link..."), tr("Link an .ids file from a folder (kept as its path, not embedded)"), "linkIds"); // D92
     QToolButton* removeIds = button(tr("Remove"), tr("Remove the selected IDS file from the project"), "removeIds");
@@ -149,7 +164,7 @@ ChecksPanel::ChecksPanel(QWidget* parent)
             emit removeIdsRequested(i->text());
     });
     connect(report, &QToolButton::clicked, this, &ChecksPanel::exportReportRequested);
-    auto* ids = new QGroupBox(tr("IDS files"), this);
+    auto* ids = new QWidget(this);
     auto* idsLayout = new QVBoxLayout(ids);
     idsLayout->addWidget(m_idsList);
     auto* idsButtons = new QHBoxLayout;
@@ -162,7 +177,6 @@ ChecksPanel::ChecksPanel(QWidget* parent)
 
     // Clash sets.
     m_clashList->setObjectName(QStringLiteral("clashSets"));
-    m_clashList->setMaximumHeight(46);
     QToolButton* newSet = button(tr("New..."), tr("A new clash set: two groups of elements and a tolerance"), "newClashSet");
     QToolButton* editSet = button(tr("Edit..."), tr("Edit the selected clash set"), "editClashSet");
     QToolButton* deleteSet = button(tr("Delete"), tr("Delete the selected clash set"), "deleteClashSet");
@@ -177,7 +191,7 @@ ChecksPanel::ChecksPanel(QWidget* parent)
         if (QListWidgetItem* i = m_clashList->currentItem())
             emit deleteClashSetRequested(i->data(Qt::UserRole).toString());
     });
-    auto* clash = new QGroupBox(tr("Clash sets"), this);
+    auto* clash = new QWidget(this);
     auto* clashLayout = new QVBoxLayout(clash);
     clashLayout->addWidget(m_clashList);
     auto* clashButtons = new QHBoxLayout;
@@ -186,6 +200,56 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     clashButtons->addWidget(deleteSet);
     clashButtons->addStretch(1);
     clashLayout->addLayout(clashButtons);
+
+    // Rules (D413): a tick turns one off without deleting it.
+    m_ruleList->setObjectName(QStringLiteral("projectRules"));
+    QToolButton* newRule = button(tr("New..."), tr("A new rule: what elements must have"), "newRule");
+    QToolButton* editRuleButton = button(tr("Edit..."), tr("Edit the selected rule"), "editRule");
+    QToolButton* deleteRule = button(tr("Delete"), tr("Delete the selected rule"), "deleteRule");
+    QToolButton* fileRules = button(tr("File"), tr("Take the rules to another project"), "rulesFile");
+    fileRules->setPopupMode(QToolButton::InstantPopup);
+    auto* fileMenu = new QMenu(fileRules);
+    fileMenu->addAction(tr("Import..."), this, &ChecksPanel::importRulesRequested);
+    fileMenu->addAction(tr("Export..."), this, &ChecksPanel::exportRulesRequested);
+    fileRules->setMenu(fileMenu);
+    connect(newRule, &QToolButton::clicked, this, [this] { editRule(QString()); });
+    connect(editRuleButton, &QToolButton::clicked, this, [this] {
+        if (QListWidgetItem* i = m_ruleList->currentItem())
+            editRule(i->data(Qt::UserRole).toString());
+    });
+    connect(m_ruleList, &QListWidget::itemDoubleClicked, this,
+        [this](QListWidgetItem* i) { editRule(i->data(Qt::UserRole).toString()); });
+    connect(m_ruleList, &QListWidget::itemChanged, this, [this](QListWidgetItem* i) {
+        const QString name = i->data(Qt::UserRole).toString();
+        QJsonObject rule = m_projectRules.value(name).toObject();
+        rule.insert("enabled", i->checkState() == Qt::Checked);
+        // Queued: the answer fills this list again.
+        QMetaObject::invokeMethod(this, [this, name, rule] { emit saveRuleRequested(name, rule, name); }, Qt::QueuedConnection);
+    });
+    connect(deleteRule, &QToolButton::clicked, this, [this] {
+        if (QListWidgetItem* i = m_ruleList->currentItem())
+            emit deleteRuleRequested(i->data(Qt::UserRole).toString());
+    });
+    auto* rules = new QWidget(this);
+    auto* rulesLayout = new QVBoxLayout(rules);
+    rulesLayout->addWidget(m_ruleList);
+    auto* ruleButtons = new QHBoxLayout;
+    for (QToolButton* b : {newRule, editRuleButton, deleteRule})
+        ruleButtons->addWidget(b);
+    ruleButtons->addStretch(1);
+    ruleButtons->addWidget(fileRules);
+    rulesLayout->addLayout(ruleButtons);
+    auto* setup = new QTabWidget(this);
+    setup->setObjectName(QStringLiteral("checkSetup"));
+    setup->addTab(rules, tr("Rules"));
+    setup->addTab(clash, tr("Clashes"));
+    setup->addTab(ids, tr("IDS"));
+    setup->addTab(saving, tr("On save"));
+    setup->setTabToolTip(3, tr("Before saving a version"));
+    for (QWidget* page : {rules, clash, ids, saving})
+        page->layout()->setContentsMargins(4, 4, 4, 4);
+    setup->setUsesScrollButtons(true);
+    setup->setMaximumHeight(190);
 
     // Results.
     m_results->setObjectName(QStringLiteral("checkResults"));
@@ -210,9 +274,7 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(4, 4, 4, 4);
     layout->addWidget(which);
-    layout->addWidget(saving);
-    layout->addWidget(ids);
-    layout->addWidget(clash);
+    layout->addWidget(setup);
     layout->addWidget(m_summary);
     layout->addWidget(m_results, 1);
     // Clashes and other findings become BCF issues (with their elements as the viewpoint's components).
@@ -240,6 +302,8 @@ QStringList ChecksPanel::checkedChecks() const
         out << QStringLiteral("clash");
     if (m_model->isChecked())
         out << QStringLiteral("model");
+    if (m_ruleCheck->isChecked())
+        out << QStringLiteral("rules");
     return out;
 }
 
@@ -249,7 +313,8 @@ void ChecksPanel::setChecked(const QString& check, bool on)
         : check == QLatin1String("ids")              ? m_ids
         : check == QLatin1String("clash")            ? m_clash
         : check == QLatin1String("model")            ? m_model
-        : check == QLatin1String("rules")            ? m_rules
+        : check == QLatin1String("rules")            ? m_ruleCheck
+        : check == QLatin1String("express_rules")    ? m_rules
                                                      : nullptr;
     if (box)
         box->setChecked(on);
@@ -276,6 +341,7 @@ QJsonArray ChecksPanel::precommit() const
     add(m_saveIds, "ids", {});
     add(m_saveClash, "clash", {});
     add(m_saveModel, "model", {});
+    add(m_saveRules, "rules", {});
     return out;
 }
 
@@ -283,7 +349,7 @@ void ChecksPanel::setPrecommit(const QJsonArray& entries)
 {
     QHash<QString, QComboBox*> combos{{QStringLiteral("schema"), m_saveSchema},
         {QStringLiteral("ids"), m_saveIds}, {QStringLiteral("clash"), m_saveClash},
-        {QStringLiteral("model"), m_saveModel}};
+        {QStringLiteral("model"), m_saveModel}, {QStringLiteral("rules"), m_saveRules}};
     for (QComboBox* combo : std::as_const(combos))
         combo->blockSignals(true);
     for (QComboBox* combo : std::as_const(combos))
@@ -376,6 +442,41 @@ void ChecksPanel::editClashSet(const QString& name)
     emit saveClashSetRequested(dialog.name(), dialog.set(), name);
 }
 
+void ChecksPanel::setRules(const QJsonObject& rules)
+{
+    if (rules == m_projectRules && m_ruleList->count() == rules.size())
+        return;
+    const QString current = m_ruleList->currentItem() ? m_ruleList->currentItem()->data(Qt::UserRole).toString() : QString();
+    m_projectRules = rules;
+    const QSignalBlocker block(m_ruleList);
+    m_ruleList->clear();
+    for (auto it = rules.begin(); it != rules.end(); ++it) {
+        const QJsonObject rule = it.value().toObject();
+        const QString text = RuleDialog::ruleText(rule, m_ruleSubjects), reference = rule.value("reference").toString();
+        auto* item = new QListWidgetItem(QStringLiteral("%1: %2").arg(it.key(), text), m_ruleList);
+        item->setData(Qt::UserRole, it.key());
+        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
+        item->setCheckState(rule.value("enabled").toBool(true) ? Qt::Checked : Qt::Unchecked);
+        item->setToolTip(reference.isEmpty() ? item->text() : item->text() + QLatin1Char('\n') + reference);
+        if (it.key() == current)
+            m_ruleList->setCurrentItem(item);
+    }
+}
+
+void ChecksPanel::setLive(bool on)
+{
+    m_live->setChecked(on);
+}
+
+void ChecksPanel::editRule(const QString& name)
+{
+    RuleDialog dialog(m_ruleSubjects, m_classes, this);
+    if (!name.isEmpty())
+        dialog.setRule(name, m_projectRules.value(name).toObject());
+    if (dialog.exec() == QDialog::Accepted)
+        emit saveRuleRequested(dialog.name(), dialog.rule(), name);
+}
+
 void ChecksPanel::clearResults()
 {
     m_results->clear();
@@ -465,6 +566,8 @@ void ChecksPanel::addResult(const QJsonObject& r)
         new QTreeWidgetItem(top, {tr("No IDS files: add one above")});
     else if (empty == QLatin1String("no_clash_sets"))
         new QTreeWidgetItem(top, {tr("No clash sets: add one above")});
+    else if (empty == QLatin1String("no_rules"))
+        new QTreeWidgetItem(top, {tr("No rules: add one above")});
     if (r.value("truncated").toBool())
         new QTreeWidgetItem(top, {tr("%n more not shown", nullptr, total - int(r.value("issues").toArray().size()))});
     top->setExpanded(true);

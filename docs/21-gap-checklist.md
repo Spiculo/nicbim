@@ -254,8 +254,10 @@ worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXM
 | 19. Analysis and checking | Measure distance, angle, area | **Done** | D79: Shift+M, snaps, 3D surfaces, copy to clipboard |
 | 19. Analysis and checking | IFC schema validation in the app | **Done** | Checks panel, EXPRESS rules included (D81) |
 | 19. Analysis and checking | IDS checks | **Done** | IfcTester; IDS files kept in the project; HTML/JSON report (D81) |
-| 19. Analysis and checking | Clash detection | **Done** | Hard and clearance between classes or Find & Select criteria (D81); no BCF yet |
+| 19. Analysis and checking | Clash detection | **Done** | Hard and clearance between classes or Find & Select criteria (D81); D232: findings become BCF issues |
 | 19. Analysis and checking | Model checks (duplicates, overlaps, rooms without a number) | **Done** | Duplicates, rooms, zero-length walls, not on a level, hostless openings (D81) |
+| 19. Analysis and checking | Rules (building code, office standards) | **Done** | D413: rules that the user writes, with conditions, a limit, a severity and a reference; no limits are built in |
+| 19. Analysis and checking | Check while drawing | **Done** | D413: rules and clash sets, for the elements that each edit changes |
 | 19. Analysis and checking | Energy evaluation, daylight | **Done** | D222: `energy.energy_report` gives a steady-state heating/lighting estimate and average daylight factor per level from the envelope and rooms, with `energy_settings` U-values/use figures; Model > *Energy and daylight...* shows the table, total and inputs. Early-stage comparison, not a compliance calculation. |
 | 19. Analysis and checking | Structural analytical model | **Done** | D224: `structural.create_analysis_model` derives an `IfcStructuralAnalysisModel` (LOADING_3D) with curve members from columns/beams and surface members from slabs/roofs, tagged with their source; re-derive replaces in place and removal leaves the physical model. Geometry-only idealisation, no loads or results. |
 | 19. Analysis and checking | Structural analysis and member checks | **Done** | D247: loads (self-weight, use, snow), supports, a 3D frame solve, EN 1993/1995-style utilisation and deflection checks, results in IFC and as colours; design aid |

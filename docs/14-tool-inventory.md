@@ -354,6 +354,8 @@ are covered in [24](24-revit-parity-gaps.md).
 | IDS checks | AC BB | ✅ | P1 | IfcTester; IDS files kept in the project; HTML/JSON report (D81) |
 | Clash detection | AC RV VW BB | ✅ | P2 | Hard and clearance between classes or Find & Select criteria (D81); D232: the Checks panel's *Send to issues* makes a BCF issue of each finding |
 | Model checks (duplicates, overlaps, rooms without a number) | AC RV | ✅ | P2 | Duplicates, rooms, zero-length walls, not on a level, hostless openings (D81) |
+| Rules (building code, office standards) | AC RV | ✅ | new | D413: the *Rules* tab of the Checks panel. Each rule has a subject, conditions, a limit, a severity and a reference; no limits are built in. Also run on Save version |
+| Check while drawing | — | ✅ | new | D413: rules and clash sets are checked for the elements that each edit changes; the status bar shows the issues |
 | Energy evaluation, daylight | AC RV VW | ✅ | new | D222: `energy.energy_report` gives a steady-state heating/lighting estimate and an average daylight factor per level from the envelope areas, rooms and `energy_settings` (U-values, glazing transmittance, air changes, degree days, lighting power, occupied hours); Model > *Energy and daylight...* shows the table, total and inputs. Early-stage comparison, not a compliance calculation |
 | Structural analytical model | AC RV | ✅ | new | D224: `structural.create_analysis_model` derives an `IfcStructuralAnalysisModel` (LOADING_3D) from columns/beams (curve members along the extrusion axis) and slabs/roofs (surface members from the footprint), tagged with their source; re-derive replaces in place, removal leaves the physical model. Geometry-only idealisation, no loads/results |
 

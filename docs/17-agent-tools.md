@@ -317,7 +317,13 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `cost_over_time` | `kimbim cost over-time` | The cost of the works in each period of the construction schedule, and the sum up to it. |  |
 | `cost_set_prices` | `kimbim cost set-prices` | Set the prices of types and the project's currency. | yes |
 | `checks_ids_report` | `kimbim checks ids-report` | Write the report of the last IDS check as a file. |  |
-| `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model (duplicates, rooms, zero-length walls...). |  |
+| `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see rules.list). |  |
+| `rules_delete` | `kimbim rules delete` | Delete a rule of the project. | yes |
+| `rules_export` | `kimbim rules export` | Write the project's rules as a JSON file, for another project. |  |
+| `rules_fields` | `kimbim rules fields` | What a rule can ask of each subject (rooms, doors, stairs, building...): its fields, with their kind (length in m, area in m2, percent, count or text). |  |
+| `rules_import` | `kimbim rules import` | Add the rules of a file made with rules.export. | yes |
+| `rules_list` | `kimbim rules list` | The project's rules by name. |  |
+| `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |
 | `levels_edit` | `kimbim levels edit` | Rename a level or move it to a new elevation. | yes |

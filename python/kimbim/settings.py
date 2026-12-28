@@ -64,6 +64,8 @@ DEFAULTS = {
     "selection_sets": {},
     "ids_files": {},  # IDS files by name: their XML, kept in the project so it is versioned (D81)
     "clash_sets": {},  # clash detection sets by name (D81)
+    "check_rules": {},  # D413: the project's rules by name (rules.py)
+    "live_checks": True,  # D413: rules and clash sets are checked after each edit
     "precommit_checks": [],  # M6: [{"check", "mode" ("warn"|"block"), "options"}] run on Save version
     "underlays": [],  # DXF, PDF and image underlays on levels: file, placement, display (D85)
     "sheet_files": [],  # D98: the picture files placed on sheets (so versions and .nic files keep them)
@@ -668,6 +670,12 @@ def _error(key: str, value) -> str | None:
 
         if value not in configure.REFERENCES:
             return f"unknown wall reference line {value}"
+    if key == "check_rules":  # D413
+        from . import rules
+
+        return rules.validate(value)
+    if key == "live_checks" and not isinstance(value, bool):
+        return "live_checks must be true or false"
     if key in ("ids_files", "clash_sets", "precommit_checks"):
         from . import checks
 

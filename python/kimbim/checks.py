@@ -15,6 +15,7 @@ specification, a clash set, a model check), then the issue; clicking one selects
   hard clashes = `clash_intersection_many` with a tolerance, clearance = `clash_clearance_many`)
   between two sets picked by IFC class, by a saved Find & Select criteria set (D78) or a selection
   set. Clash sets are the `clash_sets` project settings table.
+- **Rules** (D413, rules.py): the limits the user wrote for the project (a building code, an office standard).
 - **Model** (Archicad/Solibri-lite): duplicate elements, rooms without a number or name, walls of
   zero length, elements not on a level, doors and windows without an opening in a host.
 
@@ -37,7 +38,7 @@ import ifcopenshell.util.unit
 
 from . import app_bridge as B
 
-CHECKS = ("schema", "ids", "clash", "model")
+CHECKS = ("schema", "ids", "clash", "model", "rules")
 MODEL_CHECKS = ("duplicates", "rooms", "zero_walls", "not_on_level", "no_host",
                 "mep_open_ports", "mep_no_system", "mep_no_source", "mep_sizing")  # D242-D245: MEP checks
 CLASH_MODES = ("hard", "clearance")
@@ -480,7 +481,8 @@ def _overlapping(meshes: dict, a, b, tolerance: float, known: set) -> list:
     return out
 
 
-def clash(model, clash_set: dict, name: str = "") -> list[dict]:
+def clash(model, clash_set: dict, name: str = "", focus: set | None = None, near: set | None = None) -> list[dict]:
+    """The clashes of a set. `focus` (entity ids): only those of these elements, with the ones in `near`."""
     import multiprocessing
 
     import ifcopenshell.geom
@@ -488,6 +490,10 @@ def clash(model, clash_set: dict, name: str = "") -> list[dict]:
 
     a = _side_elements(model, clash_set["a"])
     b = _side_elements(model, clash_set["b"]) if clash_set.get("b") else a
+    if focus is not None:
+        a, b = ([e for e in side if e.id() in focus or e.id() in near] for side in (a, b))
+        if not any(e.id() in focus for e in (*a, *b)):
+            return []
     if not a or not b:
         return []
     everything = list(dict.fromkeys(a + b))
@@ -527,7 +533,7 @@ def clash(model, clash_set: dict, name: str = "") -> list[dict]:
     issues, seen = [], set()
     for ea, eb, distance in found:
         key = frozenset((ea.id(), eb.id()))
-        if ea.id() == eb.id() or key in seen or key in skip:
+        if ea.id() == eb.id() or key in seen or key in skip or (focus is not None and not focus & key):
             continue
         seen.add(key)
         d = abs(distance) * 1000.0
@@ -796,8 +802,15 @@ def check_model(model, options: dict) -> dict:
     return {"issues": issues, "groups": groups, "timings": timings}
 
 
-RUNNERS = {"schema": check_schema, "ids": check_ids, "clash": check_clash, "model": check_model}
-TITLES = {"schema": "Schema validation", "ids": "IDS", "clash": "Clash detection", "model": "Model checks"}
+def check_rules(model, options: dict) -> dict:
+    from . import rules
+
+    return rules.check_rules(model, options)
+
+
+RUNNERS = {"schema": check_schema, "ids": check_ids, "clash": check_clash, "model": check_model, "rules": check_rules}
+TITLES = {"schema": "Schema validation", "ids": "IDS", "clash": "Clash detection", "model": "Model checks",
+          "rules": "Rules"}
 
 
 def run(model, name: str, options: dict | None = None) -> dict:
@@ -824,7 +837,8 @@ def precommit_entries() -> list[dict]:
 def run_precommit(model=None) -> dict:
     """Run the project's pre-commit checks on `model` (default: the open one).
 
-    A check fails when it reports any issue. "block" checks stop the save; "warn" checks let it
+    A check fails when it reports any issue; a rule (D413) that could not be measured is recorded and does not fail, and
+    only a rule of severity "error" blocks. "block" checks stop the save; "warn" checks let it
     through and their results are recorded with the version. Returns the per-check results in the
     shape checks.json keeps: counts and groups, with at most PRECOMMIT_RECORDED_ISSUES issues each.
     """
@@ -840,11 +854,14 @@ def run_precommit(model=None) -> dict:
                       "total": out["total"], "counts": out["counts"], "groups": out["groups"],
                       "issues": out["issues"][:PRECOMMIT_RECORDED_ISSUES], "truncated": out["total"] > PRECOMMIT_RECORDED_ISSUES,
                       "seconds": out["seconds"], "failed": out["total"] > 0}
+            if name == "rules":
+                result["failed"] = out["counts"]["error"] + out["counts"]["warning"] > 0
         except Exception as ex:  # a broken checker never lets a save through unnoticed
             result = {"check": name, "title": TITLES[name], "mode": mode, "ok": False,
                       "error": f"{type(ex).__name__}: {ex}", "total": 1, "counts": {"error": 1, "warning": 0, "info": 0},
                       "groups": [], "issues": [], "truncated": False, "seconds": 0.0, "failed": True}
-        blocked = blocked or (result["failed"] and mode == "block")
+        stops = result["counts"]["error"] > 0 if name == "rules" else result["failed"]
+        blocked = blocked or (stops and mode == "block")
         results.append(result)
     return {"ok": True, "checks": results, "blocked": blocked,
             "failed": any(r["failed"] for r in results)}

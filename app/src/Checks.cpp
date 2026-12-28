@@ -24,12 +24,14 @@
 #include <QPointer>
 #include <QProgressDialog>
 #include <QStyle>
+#include <QTimer>
 #include <QTreeWidget>
 #include <QVBoxLayout>
 
 #include <DockManager.h>
 #include <DockWidget.h>
 
+#include <algorithm>
 #include <limits>
 
 namespace kimbim {
@@ -57,6 +59,8 @@ QString checkTitle(const QString& check)
         return MainWindow::tr("IDS");
     if (check == QLatin1String("clash"))
         return MainWindow::tr("Clash detection");
+    if (check == QLatin1String("rules"))
+        return MainWindow::tr("Rules");
     return MainWindow::tr("Model checks");
 }
 
@@ -114,6 +118,32 @@ ChecksPanel* MainWindow::checksPanel()
     connect(m_checks, &ChecksPanel::deleteClashSetRequested, this, &MainWindow::deleteClashSet);
     connect(m_checks, &ChecksPanel::precommitChanged, this,
         [this](const QJsonArray& entries) { setProjectSettings({{"precommit_checks", entries}}); }); // M6
+    // D413: the rules
+    m_checks->setRuleChoices(bridge("rule_choices").value("subjects").toArray());
+    connect(m_checks, &ChecksPanel::saveRuleRequested, this, [this](const QString& name, const QJsonObject& rule, const QString& replaces) {
+        editRules("save_rule", {name, compact(rule), replaces});
+    });
+    connect(m_checks, &ChecksPanel::deleteRuleRequested, this, [this](const QString& name) { editRules("delete_rule", {name}); });
+    connect(m_checks, &ChecksPanel::importRulesRequested, this, [this] {
+        const QString path = QFileDialog::getOpenFileName(this, tr("Import rules"), QString(), tr("NicBim rules (*.json)"));
+        if (!path.isEmpty())
+            editRules("import_rules", {path});
+    });
+    connect(m_checks, &ChecksPanel::exportRulesRequested, this, [this] {
+        const QString path = QFileDialog::getSaveFileName(this, tr("Export rules"), QStringLiteral("rules.json"),
+            tr("NicBim rules (*.json)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("export_rules", {path});
+        if (r.value("ok").toBool())
+            m_status->showMessage(tr("Exported %1").arg(QFileInfo(path).fileName()));
+        else
+            showError(tr("Rules"), r.value("error").toString());
+    });
+    connect(m_checks, &ChecksPanel::liveToggled, this, [this](bool on) {
+        setProjectSettings({{"live_checks", on}});
+        checkLive();
+    });
     refreshChecks();
     m_dock->raisePanel(QStringLiteral("checks"));
     return m_checks;
@@ -126,6 +156,8 @@ void MainWindow::refreshChecks()
     m_checks->setIdsFiles(m_settings.value("ids_files").toObject().keys());
     m_checks->setClashSets(m_settings.value("clash_sets").toObject());
     m_checks->setPrecommit(m_settings.value("precommit_checks").toArray());
+    m_checks->setRules(bridge("rule_list").value("rules").toObject());
+    m_checks->setLive(m_settings.value("live_checks").toBool(true));
     const QJsonObject choices = bridge("query_choices");
     m_checks->setChoices(strings(choices.value("classes")), m_settings.value("selection_criteria").toObject().keys(),
         m_settings.value("selection_sets").toObject().keys());
@@ -142,6 +174,7 @@ bool MainWindow::runChecks(const QStringList& checks, const QJsonObject& options
     // nothing edits the model meanwhile, and Cancel stops the running check (kimbim.checks).
     m_recoveryTimer.stop();
     panel->clearResults();
+    m_liveShown = false;
     QProgressDialog progress(tr("Checking..."), tr("Cancel"), 0, int(checks.size()), this);
     progress.setWindowTitle(tr("Checks"));
     progress.setWindowModality(Qt::WindowModal);
@@ -195,6 +228,113 @@ bool MainWindow::runChecks(const QStringList& checks, const QJsonObject& options
     panel->setSummary(summary);
     m_status->showMessage(tr("Checks: %1").arg(summary));
     return !cancelled && ran == checks.size();
+}
+
+// ---------------------------------------------------------------- D413: rules and the check while drawing
+
+bool MainWindow::editRules(const char* fn, const QStringList& args)
+{
+    const QJsonObject r = bridge(fn, args);
+    if (!r.value("ok").toBool()) {
+        showError(tr("Rules"), r.value("error").toString());
+        refreshChecks();
+        return false;
+    }
+    loadProjectSettings();
+    afterEdit(r);
+    refreshChecks();
+    return true;
+}
+
+void MainWindow::noteLiveEdit(const QJsonObject& geometry)
+{
+    if (!m_liveTimer) {
+        m_liveTimer = new QTimer(this);
+        m_liveTimer->setSingleShot(true);
+        connect(m_liveTimer, &QTimer::timeout, this, &MainWindow::checkLive);
+        connect(this, &MainWindow::loadFinished, m_liveTimer, [this] { // another model
+            m_liveTimer->stop();
+            m_liveChanged.clear();
+            m_liveRemoved.clear();
+            m_liveIssues = QJsonArray();
+            updateLiveIssues(QString());
+        });
+    }
+    for (const QString& g : strings(geometry.value("changed"))) {
+        m_liveChanged.insert(g);
+        m_liveRemoved.remove(g);
+    }
+    for (const QString& g : strings(geometry.value("removed"))) {
+        m_liveRemoved.insert(g);
+        m_liveChanged.remove(g);
+    }
+    if (m_selection.size() <= 200) // a property or a name changed: no geometry did
+        for (const QString& g : std::as_const(m_selection))
+            m_liveChanged.insert(g);
+    if (m_checks && m_checks->isVisible())
+        m_checks->setRules(bridge("rule_list").value("rules").toObject()); // undo changes them too
+    // After a pause, and a longer one where the check takes longer.
+    m_liveTimer->start(int(std::clamp(m_liveSeconds * 4000.0, 400.0, 6000.0)));
+}
+
+void MainWindow::checkLive()
+{
+    if (m_loading || !PythonEngine::instance().isRunning())
+        return;
+    if (m_liveTimer && (QApplication::mouseButtons() != Qt::NoButton || m_snapPending)) { // in the middle of a drag
+        m_liveTimer->start(400);
+        return;
+    }
+    if (m_liveTimer)
+        m_liveTimer->stop();
+    QElapsedTimer clock;
+    clock.start();
+    double gap = 0.01;
+    const QJsonObject sets = m_settings.value("clash_sets").toObject();
+    for (const auto& s : sets)
+        if (s.toObject().value("mode").toString() == QLatin1String("clearance"))
+            gap = std::max(gap, s.toObject().value("clearance").toDouble(m_settings.value("check_clearance").toDouble(0.05)));
+    const QStringList changed(m_liveChanged.begin(), m_liveChanged.end()), removed(m_liveRemoved.begin(), m_liveRemoved.end());
+    m_liveChanged.clear();
+    m_liveRemoved.clear();
+    const QStringList near = sets.isEmpty() || changed.size() > 500 ? QStringList() : m_viewport->elementsNear(changed, gap);
+    auto list = [](const QStringList& l) {
+        return QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(l)).toJson(QJsonDocument::Compact));
+    };
+    const QJsonObject r = bridge("live_check", {list(changed), list(removed), list(near)});
+    if (r.value("more").toBool() && m_liveTimer) { // the first shapes of a large model: a slice at a time
+        m_liveTimer->start(60);
+        return;
+    }
+    m_liveSeconds = double(clock.elapsed()) / 1000.0;
+    m_timings[QStringLiteral("check_live")] += m_liveSeconds * 1000.0;
+    m_liveIssues = r.value("issues").toArray();
+    const QJsonArray fresh = r.value("new").toArray();
+    updateLiveIssues(fresh.isEmpty() ? QString() : fresh.last().toObject().value("message").toString());
+}
+
+void MainWindow::updateLiveIssues(const QString& newest)
+{
+    QStringList lines;
+    for (int i = 0; i < std::min<int>(10, int(m_liveIssues.size())); ++i)
+        lines << m_liveIssues[i].toObject().value("message").toString();
+    m_status->setLiveIssues(int(m_liveIssues.size()), newest, lines.join(QLatin1Char('\n')));
+    if (m_liveShown && m_checks)
+        showLiveIssues();
+}
+
+void MainWindow::showLiveIssues()
+{
+    ChecksPanel* panel = m_liveShown && m_checks ? m_checks : checksPanel(); // already there: don't take the focus
+    m_liveShown = true;
+    int errors = 0;
+    for (const auto& i : std::as_const(m_liveIssues))
+        errors += i.toObject().value("severity").toString() == QLatin1String("error");
+    const int total = int(m_liveIssues.size());
+    panel->clearResults();
+    panel->addResult({{"ok", true}, {"title", tr("Your changes")}, {"issues", m_liveIssues}, {"total", total},
+        {"counts", QJsonObject{{"error", errors}, {"warning", total - errors}}}, {"seconds", m_liveSeconds}});
+    panel->setSummary(tr("%n issue(s)", nullptr, total));
 }
 
 void MainWindow::showVersionChecks(const QString& rev)

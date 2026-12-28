@@ -40,7 +40,11 @@ public:
     // D102 phase 2: the live agent session ("" hides it); connected shows the Disconnect button.
     void setAgentStatus(const QString& text, bool connected);
 
+    // D413: what the check while drawing found; clicking it asks for the list. Hidden at 0.
+    void setLiveIssues(int count, const QString& newest, const QString& details);
+
 signals:
+    void liveIssuesRequested();
     void agentDisconnectRequested();
     void activeLayerRequested(const QString& layer);
     void layerVisibilityToggled(const QString& layer, bool visible);
@@ -60,6 +64,7 @@ private:
     QLabel* m_selection;
     QLabel* m_agent = nullptr;
     QToolButton* m_agentOff = nullptr;
+    QToolButton* m_live = nullptr;
     QLabel* m_message;
     QTimer* m_timer;
     QString m_zoomText, m_layersText;

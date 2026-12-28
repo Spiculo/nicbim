@@ -650,6 +650,10 @@ public:
     bool exportIdsReport(const QString& path);
     bool saveClashSet(const QString& name, const QJsonObject& set, const QString& replaces = QString());
     bool deleteClashSet(const QString& name);
+    // D413: project rules (rules.py), and the check of what an edit touched, a moment after it.
+    bool editRules(const char* fn, const QStringList& args); // "save_rule", "delete_rule", "import_rules"
+    void checkLive();                                       // now, without the wait
+    int liveIssueCount() const { return int(m_liveIssues.size()); }
     void showIssue(const QStringList& guids);
     // M6: the pre-commit check results recorded with a version, in a dialog.
     void showVersionChecks(const QString& rev);
@@ -1000,6 +1004,15 @@ private:
     QStringList m_selection;
     UndoHistoryPanel* m_undoPanel = nullptr;
     QPointer<QAction> m_lastCommand;
+    // D413: the check while drawing (Checks.cpp)
+    void noteLiveEdit(const QJsonObject& geometry);
+    void showLiveIssues();
+    void updateLiveIssues(const QString& newest);
+    QTimer* m_liveTimer = nullptr;
+    QSet<QString> m_liveChanged, m_liveRemoved;
+    QJsonArray m_liveIssues;
+    double m_liveSeconds = 0;
+    bool m_liveShown = false; // the panel's results are these
     // D412: the cost estimate (CostEstimate.cpp)
     void editCost(const char* fn, const QString& argument);
     void refreshCost(bool now = false);
