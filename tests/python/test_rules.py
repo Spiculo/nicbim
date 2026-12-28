@@ -249,3 +249,31 @@ def test_a_bad_clash_set_does_not_stop_the_drawing(flat):
     ok("set_project_settings", json.dumps({"clash_sets": {"Gone": {
         "a": {"criteria": "Deleted"}, "mode": "hard", "tolerance": 0.002}}}))
     assert not call("live_check", json.dumps(flat["walls"]))["ok"]  # an answer, not an exception
+
+
+def test_the_montevideo_rules_load_and_check_a_dwelling(flat):
+    """docs/rules: the file loads as it is, picks rooms by their Spanish names and finds what is too small."""
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[2] / "docs" / "rules" / "uy-montevideo-vivienda.json"
+    for r in json.loads(path.read_text(encoding="utf-8"))["rules"].values():
+        assert r["reference"].startswith("D.33") and r["quote"] and r["source"].startswith("https://normativa.montevideo.gub.uy/")
+    ok("import_rules", str(path))
+    bedroom, kitchen = flat["rooms"]["Bedroom"], flat["rooms"]["Kitchen"]
+    ok("edit_room", bedroom, json.dumps({"name": "Dormitorio"}))
+    ok("edit_room", kitchen, json.dumps({"name": "Cocina"}))
+
+    def found(guid):
+        return {i["group"]: i["severity"] for i in check()["issues"] if i["guids"] == [guid]}
+
+    assert found(bedroom) == {"Habitación: iluminación y ventilación": "error"}  # big enough, without a window
+    assert found(kitchen) == {"Cocina: ventana": "warning", "Cocina: superficie mínima de la ventana": "warning"}
+    t = call("opening_types", "window")["types"][0]
+    ok("insert_opening", "window", flat["walls"][3], t["guid"], 3.0, 2.0, 1.2, 0.9)  # 2.4 of about 21 m2
+    assert found(bedroom) == {}
+    ok("edit_room", bedroom, json.dumps({"name": "Pasillo"}))  # not a habitable room any more
+    assert found(bedroom) == {}
+    ok("move_elements", json.dumps([flat["partition"]]), -1.0, 0.0)
+    ok("create_wall", flat["level"], flat["outer"], 1.3, 0, 1.3, 6, 3.0, "", "")  # under 1.8 m is left
+    ok("edit_room", bedroom, json.dumps({"name": "Dormitorio"}))
+    assert found(bedroom)["Habitación: lado"] == "error"

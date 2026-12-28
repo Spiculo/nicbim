@@ -146,6 +146,8 @@ NicBim has no building code in it (D413). An agent can read one and propose its 
 
 A scanned PDF has no text, so `rules_read` cannot read it.
 
+The Montevideo rules for dwellings are ready as a file to load: [rules](rules/README.md).
+
 ## A returned IFC file
 
 `exchange_review` compares an IFC file from Revit, Archicad or another program with the model and lists the changes, each

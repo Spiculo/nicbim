@@ -38,6 +38,7 @@ These documents guide development. They come from the original spec (`../doc.md`
 | 33 | [Organization Policy](33-organization-policy.md) | Protected areas, one policy for each organization, approval on NicGit, warnings in the app, and no limits without a policy |
 | — | [Decision Log](decisions.md) | Every architectural decision and its status |
 | — | [Open Questions](open-questions.md) | What is still undecided |
+| — | [Rule files](rules/README.md) | Building rules to load in a project: Montevideo dwellings |
 | — | [Glossary](glossary.md) | BIM / IFC / VCS terms |
 
 ## Status labels used in these docs
