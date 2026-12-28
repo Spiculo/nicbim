@@ -26,6 +26,8 @@ from . import layers
 from . import renovation
 
 PSET = "KIMBIM_Room"
+SEPARATOR_PSET = "KIMBIM_RoomSeparator"  # D392: on a 2D line that bounds rooms where there is no wall
+_REACH = 0.05  # metres a separator reaches past its open ends, so an end drawn on a wall face crosses it
 QTO = "Qto_SpaceBaseQuantities"
 DEFAULT_HEIGHT = 3.0  # metres, on the top level (else up to the next level)
 _EPS = 1e-7
@@ -65,6 +67,42 @@ def _faces(storey):
             segments.append((a, b))
         segments.append((p1 + n * t / 2, p1 - n * t / 2))
         segments.append((p2 + n * t / 2, p2 - n * t / 2))
+    return segments + _separator_segments(storey)
+
+
+def is_separator(e) -> bool:
+    return e.is_a("IfcAnnotation") and bool(ifcopenshell.util.element.get_pset(e, SEPARATOR_PSET))
+
+
+def _separators(storey) -> list:
+    """The level's room separators, found through their property sets (few models have any)."""
+    out = []
+    for pset in B._model.by_type("IfcPropertySet"):
+        if pset.Name == SEPARATOR_PSET:
+            out += [e for e in B._pset_users(pset) if ifcopenshell.util.element.get_container(e) == storey]
+    return out
+
+
+def _separator_segments(storey) -> list:
+    from . import annotations as N
+    from . import drafting as D
+
+    segments = []
+    for e in _separators(storey):
+        data = N._read(e)
+        if data is None:
+            continue
+        extra = N.extra_of(e)
+        closed = bool(extra.get("Closed"))
+        for curve in D.outline(data[0], N.world_points(e), closed, D._bulges(extra)):
+            pts = [np.array(p, dtype=float) for p in curve]
+            pts = [p for i, p in enumerate(pts) if i == 0 or np.linalg.norm(p - pts[i - 1]) > _EPS]
+            if len(pts) < 2:
+                continue
+            if not closed:
+                pts[0] = pts[0] + (pts[0] - pts[1]) / np.linalg.norm(pts[0] - pts[1]) * _REACH
+                pts[-1] = pts[-1] + (pts[-1] - pts[-2]) / np.linalg.norm(pts[-1] - pts[-2]) * _REACH
+            segments += list(zip(pts, pts[1:]))
     return segments
 
 
@@ -361,11 +399,35 @@ def edit_room(guid: str, changes_json: str) -> str:
     return B._dump(B._run(action))
 
 
-def _is_wall(guid) -> bool:
+def create_room_separator(storey_guid: str, points_json: str) -> str:
+    """D392: a line that bounds rooms where there is no wall (an open kitchen, a corridor's end), through
+    `points` (world metres) on a level. The rooms it crosses are re-fitted in the same undo step. It shows in
+    the model's plan view, and not on drawings."""
+    if B._model is None:
+        return A._fail("no model open")
+    from . import console
+    from . import drafting as D
+
     try:
-        return B._model.by_guid(guid).is_a("IfcWall")
+        with console.edit():
+            r = json.loads(D.add_drafting(storey_guid, "polyline", points_json, json.dumps({"line_type": "Dashed"})))
+            if not r.get("ok"):
+                raise ValueError(r.get("error") or "could not draw the separator")
+            e = B._model.by_guid(r["guid"])
+            e.Name = "Room separator"
+            pset = ifcopenshell.api.pset.add_pset(B._model, product=e, name=SEPARATOR_PSET)
+            ifcopenshell.api.pset.edit_pset(B._model, pset=pset, properties={"IsRoomSeparator": True})
+    except ValueError as ex:
+        return A._fail(str(ex))
+    return B._dump({"ok": True, "guid": r["guid"], "geometry": console.step_geometry()})
+
+
+def _shapes_rooms(guid) -> bool:
+    try:
+        e = B._model.by_guid(guid)
     except RuntimeError:
         return False
+    return e.is_a("IfcWall") or is_separator(e)
 
 
 def _refit(changed, removed):
@@ -373,8 +435,8 @@ def _refit(changed, removed):
     A room whose walls no longer enclose it keeps its last shape."""
     if B._model is None or not B._model.by_type("IfcSpace"):
         return []
-    if not removed and not any(_is_wall(g) for g in changed):
-        return []  # only walls shape rooms (cheap check for every edit)
+    if not removed and not any(_shapes_rooms(g) for g in changed):
+        return []  # only walls and room separators shape rooms (cheap check for every edit)
     levels = set()
     for g in list(changed) + list(removed):
         try:
@@ -382,7 +444,7 @@ def _refit(changed, removed):
         except RuntimeError:
             levels = None  # something was deleted: check every level
             break
-        if e.is_a("IfcWall"):
+        if e.is_a("IfcWall") or is_separator(e):
             container = ifcopenshell.util.element.get_container(e)
             if container is not None:
                 levels.add(container)

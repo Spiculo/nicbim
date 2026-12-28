@@ -122,6 +122,7 @@ def _system(config: dict) -> str:
         "Use the tools to read, change and picture the model. Never claim a change you did not make.",
         "A write tool called without a task starts one; prefer task_start with a short title, then the changes, then",
         "task_finish with a summary. Changes go in a design option the architect reviews; never accept your own work.",
+        "Change shortcuts or preferences (app_set_shortcuts, app_set_preferences) only when the architect asks for it.",
         "Take a snapshot (snapshot_take) when seeing the result helps. Lengths take units such as \"50cm\".",
         "Answer in the language the architect writes in. Be concise.",
     ]
@@ -278,7 +279,8 @@ def _tool(public: str, args: dict, back: dict[str, str], session: str = "") -> d
     name = back.get(public)
     if name is None:
         return {"ok": False, "error": {"code": "unknown_tool", "message": f"unknown tool {public}"}}
-    project = _session_worker(session)
+    # D390: shortcuts and preferences belong to the running app, never to a session's worktree
+    project = "" if name.startswith("app.") else _session_worker(session)
     if project and name == "task.start":
         _save_owner(str((args or {}).get("title") or ""))
     try:

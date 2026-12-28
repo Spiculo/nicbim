@@ -28,6 +28,8 @@ DEFAULTS = {
     "sheet_paper": "A1",
     "length_unit": "m",
     "length_decimals": 2,
+    "document_language": "en",  # D400: the headings and totals of the tables on sheets: "en" or "es"
+    "currency": "",  # D400: shown with the prices of a schedule
     "area_unit": "m²",  # D92: how areas are shown (project setting)
     "level_reference": "project",  # D92: level dimensions from project zero, the level or sea level
     "north_arrow_style": "circle",  # D92: the plan north arrow's symbol
@@ -230,6 +232,10 @@ def _error(key: str, value) -> str | None:
         return f"unknown paper size {value}"
     if key == "length_unit" and value not in UNITS:
         return f"unknown length unit {value}"
+    if key == "document_language" and value not in ("en", "es"):
+        return f"unknown document language {value}"
+    if key == "currency" and not (isinstance(value, str) and len(value) <= 8):
+        return "the currency is a short text"
     if key == "area_unit" and value not in AREA_UNITS:
         return f"unknown area unit {value}"
     if key == "level_reference" and value not in ("project", "level", "sea"):

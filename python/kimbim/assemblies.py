@@ -87,9 +87,39 @@ def create_assembly(name: str, guids_json: str) -> str:
 
 
 def _quantity(element) -> tuple[float, str]:
+    """(quantity, unit) of one element: Qto volume, geometry volume or a count."""
+    import ifcopenshell.geom
+    import ifcopenshell.util.shape
+
     from . import costing
 
-    return costing._quantity(element)
+    if element.is_a() in costing.COUNTED:
+        return 1.0, "pcs"
+    psets = ifcopenshell.util.element.get_psets(element, qtos_only=True)
+    if element.is_a("IfcSpace"):
+        for qto in psets.values():
+            for key in ("NetArea", "GrossArea"):
+                value = qto.get(key)
+                if isinstance(value, (int, float)) and value > 0:
+                    return float(value), "m2"
+    for qto in psets.values():
+        for key in ("NetVolume", "GrossVolume"):
+            value = qto.get(key)
+            if isinstance(value, (int, float)) and value > 0:
+                return float(value), "m3"
+    try:
+        shape = ifcopenshell.geom.create_shape(ifcopenshell.geom.settings(), element)
+        volume = float(ifcopenshell.util.shape.get_volume(shape.geometry))
+        if volume > 1e-9:
+            return volume, "m3"
+    except Exception:
+        pass
+    for qto in psets.values():
+        for key in ("NetArea", "GrossArea"):
+            value = qto.get(key)
+            if isinstance(value, (int, float)) and value > 0:
+                return float(value), "m2"
+    return 1.0, costing._unit_for(element)
 
 
 def assemblies() -> str:

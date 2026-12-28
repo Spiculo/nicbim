@@ -1,0 +1,52 @@
+---
+description: Validate the IFC model, check IDS requirements, find clashes, run checks before saving a version, and manage BCF issues.
+section: Coordinate
+order: 420
+---
+
+# Checks and issues
+
+## Run checks
+
+Choose *Model › Analysis and checking › Check model…*, tick the checks and press *Run checks*. Click a
+result to select its elements.
+
+| Check | What it finds |
+|---|---|
+| Schema validation | Errors against the IFC schema. *EXPRESS rules* adds the schema's rules and is slower |
+| IDS | Elements that do not meet the information requirements in your IDS files |
+| Clash detection | Elements that intersect, or that are closer than a distance |
+| Model checks | Duplicates, rooms without a name or number, walls with no length, elements without a level, doors and windows without a host, and MEP network problems |
+
+### IDS
+
+*Add…* copies an `.ids` file into the project. *Link…* keeps only its path. *Report…* saves the last
+results as HTML or JSON.
+
+### Clash sets
+
+A clash set compares two groups. Each group is a list of IFC classes, a saved
+[Find & Select](navigation-and-selection.md#find--select) criteria set or a selection set. Leave the
+second group empty to check the first one against itself.
+
+- **Hard clash**: the elements intersect by more than the tolerance.
+- **Clearance**: the elements are closer than the distance.
+
+## Before you save a version
+
+For each check, choose *Off*, *Warn and save* or *Block the save*. The results are stored with the
+version. *Checks…* in the *History* panel shows them.
+
+## Issues
+
+*Model › Analysis and checking › Issues…* manages the issues of the project.
+
+- An issue has a title, description, status, priority, assignee and comments.
+- *Show viewpoint* restores the camera and the selection.
+- *Send to issues* in the *Checks* panel makes an issue from each result.
+- *Import BCF…* and *Export BCF…* exchange issues with other programs.
+
+## Energy and daylight
+
+*Model › Analysis and checking › Energy and daylight…* estimates heating, lighting and daylight from the
+model. Use it to compare options. It is not a compliance calculation.

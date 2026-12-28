@@ -1176,7 +1176,9 @@ void Viewport::renderOffscreen()
     const bool rendered = throughMain ? (renderThrough(main, w, h, image), !image.IsEmpty())
                                       : m_view->ToPixMap(image, w, h);
     if (rendered) {
-        QImage frame(image.Data(), int(image.SizeX()), int(image.SizeY()), int(image.SizeRowBytes()), QImage::Format_RGB888);
+        // D398: the pixmap is BGR on a little-endian machine; read as RGB, red and blue were swapped.
+        QImage frame(image.Data(), int(image.SizeX()), int(image.SizeY()), int(image.SizeRowBytes()),
+            image.Format() == Image_Format_BGR ? QImage::Format_BGR888 : QImage::Format_RGB888);
         if (!frame.isNull()) {
             // OCCT's buffer holds the bottom row first (the same reason renderImage reads RawValue from
             // the top). Drawing it as it lies showed every macOS view upside down.
@@ -2437,6 +2439,18 @@ void Viewport::setToolOverlay(const Handle(AIS_InteractiveObject)& overlay)
     if (!m_toolOverlay.IsNull()) {
         m_context->Display(m_toolOverlay, 0, -1, false); // shown, never selectable
         keepHere(m_toolOverlay);
+    }
+    update();
+}
+
+void Viewport::setDiagramOverlay(const Handle(AIS_InteractiveObject)& overlay)
+{
+    if (!m_diagramOverlay.IsNull())
+        m_context->Remove(m_diagramOverlay, false);
+    m_diagramOverlay = overlay;
+    if (!m_diagramOverlay.IsNull()) {
+        m_context->Display(m_diagramOverlay, 0, -1, false);
+        keepHere(m_diagramOverlay);
     }
     update();
 }

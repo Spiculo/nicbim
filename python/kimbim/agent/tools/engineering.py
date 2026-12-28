@@ -6,6 +6,8 @@ from __future__ import annotations
 
 import json
 
+from ... import naturalvent as NV
+from ... import structdiagrams as SD
 from ... import drainage as D
 from ... import electrical as El
 from ... import engsettings as E
@@ -17,6 +19,7 @@ from ... import mep as M
 from ... import plumbing as P
 from ... import structanalysis as SA
 from ..catalogue import bridge, tool
+from .common import level_guid
 
 _SYSTEM = {"type": "string", "description": "System name or GlobalId."}
 _LEVEL = {"type": "string", "description": "Level (storey) GlobalId."}
@@ -220,22 +223,45 @@ def electrical_apply_schedule(session, board):
     return bridge(El.panel_schedule, board, True)
 
 
+def _short(report: dict) -> dict:
+    return {**report, "combinations": len(report["combinations"])} if "combinations" in report else report
+
+
 @tool("structure.analyse", {})
 def structure_analyse(session):
-    """Analyse the structure: loads from the model, a frame solve, member utilisation and deflection checks."""
-    return bridge(SA.analyse_structure, False)
+    """Analyse the structure after the project's design code: loads, wind, earthquake, second-order effects; checks of members,
+    load-bearing walls, slabs and footings, with the concrete's reinforcement. The code, the wind speed (wind_speed), the
+    earthquake (seismic_ag, or seismic_sds and seismic_sd1 for ACI) and the soil (soil_bearing) are engineering settings of
+    the discipline structure. Only walls with Pset_WallCommon.LoadBearing true brace the building."""
+    return _short(bridge(SA.analyse_structure, False))
 
 
 @tool("structure.save_results", {}, writes=True)
 def structure_save_results(session):
-    """Analyse and store the results on the members and the IFC analysis model (one undo step)."""
-    return bridge(SA.analyse_structure, True)
+    """Analyse and store the results on the elements and the IFC analysis model (one undo step)."""
+    return _short(bridge(SA.analyse_structure, True))
 
 
 @tool("structure.results", {})
 def structure_results(session):
     """The stored structural results on the members (from the last applied analysis)."""
     return bridge(SA.structure_results)
+
+
+@tool("structure.diagrams", {"required": ["quantity"], "properties": {
+    "quantity": {"type": "string", "enum": list(SD.QUANTITIES), "description": "N, Vy, Vz, My, Mz or deflection."}}})
+def structure_diagrams(session, quantity):
+    """Each member's peak force, moment or deflection, with where it is (envelope of the ULS combinations; SLS for deflection)."""
+    r = bridge(SD.structure_diagrams, quantity)
+    return {"unit": r["unit"], "peak": r["peak"], "combinations": r["combinations"],
+            "members": [{"guid": m["guid"], "value": m["value"], "at": m["base"][m["curve"].index(m["at"])]} for m in r["members"]]}
+
+
+@tool("hvac.natural_ventilation", {})
+def natural_ventilation(session):
+    """Estimate each room's natural ventilation through its windows, doors and curtain wall vents, and through other rooms, against
+    the fresh air it needs. Not a CFD simulation."""
+    return bridge(NV.natural_ventilation)
 
 
 @tool("engineering.settings", {"required": ["discipline"], "properties": {"discipline": _DISCIPLINE}})
@@ -338,7 +364,7 @@ def mep_zone_equipment(session, zone, elements):
     "system_kind": {"type": "string", "description": "System kind when the system is new."}}}, writes=True)
 def mep_flex_run(session, level, kind, points, diameter=0.2, system="", system_kind=""):
     """A flexible duct or pipe through 3D points. One undo step."""
-    return bridge(ME.create_flex_run3d, level_guid(level), kind, json.dumps(points), diameter,
+    return bridge(M.create_flex_run3d, level_guid(level), kind, json.dumps(points), diameter,
                   system, system_kind)
 
 

@@ -12,45 +12,46 @@ class QGridLayout;
 class QMenu;
 class QScrollArea;
 class QToolButton;
-class QVBoxLayout;
 
 namespace kimbim {
 
-// The tools on the left (D71, D90: Archicad's Toolbox): collapsible groups (3D, Plane, View, Edit) of
-// buttons in a grid whose column count follows the panel's width. Related tools can share one
-// **flyout** button (press and hold, or click its corner triangle, for the others); the button shows
-// the last one used. Three looks from the context menu: icons only, icons and labels (default), a
-// one-column list. The actions stay the window's (shortcuts, menus); a group lists all of its
-// actions, flyout members included, in the order they were given.
+// The toolbar on the left (D71, D90, D407): one button per tool, in the user's choice and order, in a
+// grid whose column count follows the width (one column of icons by default). Every tool it can show is
+// registered in a group (3D, Plane, View, Edit, MEP); setTools says which are shown. A button dragged
+// over another takes its place. Three looks from the context menu: icons only (default), icons and
+// labels, a one-column list. The actions stay the window's (shortcuts, menus).
 class ToolPalette : public QWidget {
     Q_OBJECT
 public:
     enum class Mode { Icons, IconsAndLabels, List };
 
     explicit ToolPalette(QWidget* parent = nullptr);
-    void addGroup(const QString& id, const QString& title, const QList<QAction*>& actions);
-    // Folds `members` (actions of group `id`) into one flyout button where the first of them is.
-    void addFlyout(const QString& id, const QList<QAction*>& members);
+    void addGroup(const QString& id, const QList<QAction*>& actions);
     QStringList groups() const;
     QList<QAction*> actions(const QString& id) const;
-    QList<QToolButton*> buttons(const QString& id) const; // one per tool or flyout, in order
-    QToolButton* buttonFor(const QAction* action) const;  // the button that shows it (its flyout's)
-    void setCollapsed(const QString& id, bool collapsed);
-    bool isCollapsed(const QString& id) const;
+    QList<QAction*> allActions() const; // of every group, in order
+
+    // The tools shown, by action name, in order. A name that no group has is kept but not shown.
+    void setTools(const QStringList& names);
+    QStringList tools() const { return m_tools; }
+    QList<QToolButton*> buttons() const { return m_buttons; }
+    QToolButton* buttonFor(const QAction* action) const; // nullptr when the tool isn't shown
+
     void setMode(Mode mode);
     Mode mode() const { return m_mode; }
-    void setCompact(bool iconsOnly) { setMode(iconsOnly ? Mode::Icons : Mode::IconsAndLabels); }
-    bool isCompact() const { return m_mode == Mode::Icons; }
     int columns() const { return m_columns; }
     QMenu* contextMenu() const { return m_menu; } // the looks; the window adds its own entries
+    QSize minimumSizeHint() const override;
 
     static QString modeKey(Mode mode);               // "icons", "labels", "list"
-    static Mode modeFromKey(const QString& key);     // anything else: icons and labels
+    static Mode modeFromKey(const QString& key);     // anything else: icons only
     // The icon a tool without one gets: "actionSlabOpeningTool" -> "tool-slab-opening" (:/icons/<name>.svg).
     static QString iconName(const QAction* action);
 
 signals:
     void modeChanged(kimbim::ToolPalette::Mode mode);
+    void toolsChanged(const QStringList& names);
+    void used(); // a button was clicked
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -59,27 +60,28 @@ protected:
 private:
     struct Group {
         QString id;
-        QToolButton* header = nullptr;
-        QWidget* body = nullptr;
-        QGridLayout* grid = nullptr;
         QList<QAction*> actions;
-        QList<QList<QAction*>> items; // a tool, or a flyout's members
-        QList<QToolButton*> buttons;
     };
-    Group* group(const QString& id);
-    const Group* group(const QString& id) const;
-    void rebuild(Group& g);
+    QAction* find(const QString& name) const;
+    void rebuild();
     void relayout(bool force = false);
     void styleButton(QToolButton* b) const;
-    void styleHeader(QToolButton* h) const;
+    bool dragButton(QToolButton* b, QEvent* event); // true: the event was a drag's
+    void moveButton(int from, int to);
 
     QVector<Group> m_groups;
-    QVBoxLayout* m_column;
+    QStringList m_tools;
+    QList<QToolButton*> m_buttons;
+    QWidget* m_body;
+    QGridLayout* m_grid;
     QScrollArea* m_scroll;
     QMenu* m_menu;
+    QAction* m_remove; // the context menu's "Remove <tool>"
     QActionGroup* m_looks;
-    Mode m_mode = Mode::IconsAndLabels;
+    Mode m_mode = Mode::Icons;
     int m_columns = 0;
+    QToolButton* m_pressed = nullptr;
+    bool m_dragging = false;
 };
 
 } // namespace kimbim

@@ -7,6 +7,7 @@ import json
 import math
 
 from ... import app_bridge as B
+from ... import areas
 from ... import authoring as A
 from ... import levels as L
 from ... import parcels
@@ -149,12 +150,12 @@ def update_curtain_wall(session, curtain_wall, height=None, spacing=None, panel_
 @tool("create.curtain_panel", {"required": ["curtain_wall", "index"], "properties": {
     "curtain_wall": {"type": "string", "description": "GlobalId of the curtain wall."},
     "index": {"type": "integer", "description": "Bay index, from 0 at the wall's start (create.curtain_wall_info lists them)."},
-    "kind": {"type": "string", "enum": ["glass", "solid", "open"],
-             "description": "Glass (default), an opaque solid panel, or an open bay with no panel."},
+    "kind": {"type": "string", "enum": ["glass", "vent", "solid", "open"],
+             "description": "Glass (default), glass with a part that opens for air, an opaque solid panel, or an open bay with no panel."},
     "thickness": {**_LENGTH, "description": "Panel thickness; solid panels default to 10 cm."}}},
     writes=True)
 def curtain_panel(session, curtain_wall, index, kind="glass", thickness=None):
-    """Change one bay of a curtain wall: make it glass, an opaque solid panel, or open."""
+    """Change one bay of a curtain wall: make it glass, glass that opens (vent), an opaque solid panel, or open."""
     changes = {"kind": kind}
     if thickness is not None:
         changes["thickness"] = lengths(session, thickness)[0]
@@ -262,6 +263,15 @@ def room(session, level, at, name=""):
     return {"guids": [r["guid"]]}
 
 
+@tool("rooms.separator", {"required": ["level", "points"], "properties": {
+    "level": _LEVEL, "points": {"type": "array", "minItems": 2, "items": _POINT}}}, writes=True)
+def room_separator(session, level, points):
+    """Draw a room separator: a line that bounds rooms where there is no wall. Its ends should touch walls or
+    other separators; the rooms it crosses are re-fitted. Not shown on drawings. One undo step."""
+    path = [list(point(session, p, "points")) for p in points]
+    return {"guids": [bridge(rooms.create_room_separator, level_guid(level), json.dumps(path))["guid"]]}
+
+
 @tool("rooms.color_scheme", {})
 def rooms_color_scheme(session):
     """The room colour scheme: the field, the colour per value, and every room's value and colour."""
@@ -288,6 +298,18 @@ def rooms_set_color_scheme(session, field=None, entries=None, default=None):
 def area_plan(session, level):
     """Gross and rentable areas of a level (m2), with each room's area."""
     return bridge(B.area_plan, level_guid(level))
+
+
+@tool("areas.create", {"required": ["level", "points"], "properties": {
+    "level": _LEVEL, "points": {"type": "array", "minItems": 1, "items": _POINT,
+                               "description": "The outline (at least 3 points), or one point inside a walled-in space."},
+    "scheme": {"type": "string", "enum": ["gross", "rentable"]},
+    "name": {"type": "string"}}}, writes=True)
+def area_create(session, level, points, scheme="rentable", name=""):
+    """Create an area with its tag (its name, or its scheme, and its area). One undo step."""
+    path = [list(point(session, p, "points")) for p in points]
+    r = bridge(areas.create_area, level_guid(level), json.dumps(path), scheme, name)
+    return {"guids": [r["guid"], r["tag"]], "area": r.get("area")}
 
 
 @tool("areas.create_boundary", {"required": ["level", "points"], "properties": {

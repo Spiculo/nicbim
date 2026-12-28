@@ -1277,7 +1277,10 @@ void MainWindow::shaftCommand()
 void MainWindow::mepCommand(const QString& kind)
 {
     const QString title = kind == QLatin1String("duct") ? tr("Duct") : kind == QLatin1String("pipe") ? tr("Pipe") : tr("Cable tray");
-    double width = kind == QLatin1String("pipe") ? 0.1 : 0.4, height = 0.25, elevation = 2.6;
+    // D394: the sizes of the last run of this kind, so a network is not typed again for each piece.
+    double width = m_mepInputs.value(kind + QStringLiteral("_width")).toDouble(kind == QLatin1String("pipe") ? 0.1 : 0.4),
+           height = m_mepInputs.value(kind + QStringLiteral("_height")).toDouble(0.25),
+           elevation = m_mepInputs.value(kind + QStringLiteral("_elevation")).toDouble(2.6);
     QString system;
     if (!m_quiet) {
         QDialog dialog(this);
@@ -1296,7 +1299,7 @@ void MainWindow::mepCommand(const QString& kind)
         sys->setEditable(true);
         for (const auto& v : bridge("mep_systems").value("systems").toArray())
             sys->addItem(v.toObject().value("name").toString());
-        sys->setCurrentText(QString());
+        sys->setCurrentText(m_mepInputs.value(kind + QStringLiteral("_system")).toString());
         sys->lineEdit()->setPlaceholderText(tr("%1 system").arg(title));
         form->addRow(kind == QLatin1String("pipe") ? tr("Diameter:") : tr("Width:"), w);
         if (kind != QLatin1String("pipe"))
@@ -1313,6 +1316,10 @@ void MainWindow::mepCommand(const QString& kind)
         height = h->value();
         elevation = e->value();
         system = sys->currentText().trimmed();
+        m_mepInputs.insert(kind + QStringLiteral("_width"), width);
+        m_mepInputs.insert(kind + QStringLiteral("_height"), height);
+        m_mepInputs.insert(kind + QStringLiteral("_elevation"), elevation);
+        m_mepInputs.insert(kind + QStringLiteral("_system"), system);
     }
     // The run's points, then segments with an elbow at each bend, in one system, as one undo step.
     pickPoints(-2, false, {tr("Click where the run starts"), tr("Click the next point of the run; Enter finishes, Esc cancels")},
@@ -1605,7 +1612,7 @@ void MainWindow::printSheetDialog()
 
 // ---------------------------------------------------------------- clicking points instead of typing them
 
-void MainWindow::pickPoints(int count, bool rectangle, const QStringList& hints, PointPick::Done done)
+void MainWindow::pickPoints(int count, bool rectangle, const QStringList& hints, PointPick::Done done, bool repeat)
 {
     setTool(Tool::None);
     m_pick = std::make_shared<PointPick>();
@@ -1614,6 +1621,7 @@ void MainWindow::pickPoints(int count, bool rectangle, const QStringList& hints,
     m_pick->rectangle = rectangle;
     m_pick->hints = hints;
     m_pick->done = std::move(done);
+    m_pick->repeat = repeat;
     Snapper& s = m_pick->snapper;
     s.setWalls(m_twoPointTool->snapper().walls());
     s.setGridLines(m_twoPointTool->snapper().gridLines());
@@ -1682,6 +1690,8 @@ void MainWindow::finishPick()
     m_viewport->setToolOverlay({});
     m_viewport->setDrawingMode(false);
     pick->done(pick->points, pick->wall);
+    if (pick->repeat && !m_pick && m_tool == Tool::None) // D394: the next one, until Esc
+        pickPoints(pick->count, pick->rectangle, pick->hints, pick->done, true);
 }
 
 void MainWindow::massingBoxCommand()

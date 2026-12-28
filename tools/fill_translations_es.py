@@ -2967,6 +2967,18 @@ ES = {
     "Title blocks": "Cajetines",
     "Types and materials": "Tipos y materiales",
     "Rules": "Reglas",
+    "Project settings": "Configuración del proyecto",
+    # D407: the left toolbar
+    "Shortcut": "Atajo",
+    "Customize tools": "Personalizar herramientas",
+    "&Customize tools...": "&Personalizar herramientas...",
+    "Search tools or keys": "Buscar herramientas o teclas",
+    "Tool": "Herramienta",
+    "Reset...": "Restablecer...",
+    "Reset tools": "Restablecer herramientas",
+    "Restore the default tools, order and shortcuts?": "¿Restaurar las herramientas, el orden y los atajos predeterminados?",
+    "&Remove %1": "&Quitar %1",
+    "&Dock on the left": "&Acoplar a la izquierda",
 }
 
 # Words that mean something else in another context ("Back" is the view cube's "Posterior"): by

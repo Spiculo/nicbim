@@ -313,13 +313,27 @@ def read_pages(directory: Path, kind: str) -> list[dict]:
     return pages
 
 
-def doc_body(page: dict, pages: list[dict], content: str) -> str:
-    index = pages.index(page)
-    links = []
+def doc_nav(page: dict, pages: list[dict]) -> str:
+    """The sidebar: pages in order, under a heading per `section`. Pages without one come first."""
+    rows = []
+    section = ""
+    seen: set[str] = set()
     for other in pages:
+        if other["section"] != section:
+            section = other["section"]
+            if section in seen:
+                raise SystemExit(f"{other['path']}: the pages of section '{section}' are not next to each other: check `order`")
+            seen.add(section)
+            if section:
+                rows.append(f'          <p class="doc-nav-section">{html.escape(section)}</p>')
         marker = ' aria-current="page"' if other["slug"] == page["slug"] else ""
         label = "Overview" if other["slug"] == "index" else other["title"]
-        links.append(f'        <a href="{other["url"]}"{marker}>{html.escape(label)}</a>')
+        rows.append(f'          <a href="{other["url"]}"{marker}>{html.escape(label)}</a>')
+    return "\n".join(rows)
+
+
+def doc_body(page: dict, pages: list[dict], content: str) -> str:
+    index = pages.index(page)
 
     lede = ""
     if page["lede"]:
@@ -347,9 +361,13 @@ def doc_body(page: dict, pages: list[dict], content: str) -> str:
         )
 
     return f"""    <div class="wrap doc">
-      <aside class="doc-nav" aria-label="Documentation">
-        <p class="doc-nav-title">Documentation</p>
-{chr(10).join(links)}
+      <aside class="doc-nav" data-doc-nav>
+        <button class="doc-nav-toggle" type="button" data-doc-nav-toggle aria-expanded="false" aria-controls="doc-nav-list">
+          All pages
+        </button>
+        <nav class="doc-nav-list" id="doc-nav-list" aria-label="Documentation">
+{doc_nav(page, pages)}
+        </nav>
       </aside>
 
       <article class="doc-body">

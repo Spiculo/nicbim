@@ -480,3 +480,65 @@ def test_place_a_picture_in_3d(s, tmp_path):
     assert e.is_a("IfcBuildingElementProxy") and e.Name.startswith("Picture: person")
     assert run(s, "objects.place_picture", path=str(tmp_path / "nope.txt"), level=level["guid"], at=[0, 0],
                width=1)["error"]["code"] == "bridge_error"
+
+
+def test_drawing_on_an_elevation(s):
+    """D393: draft.on_drawing finishes a facade; draft.list_on_drawing reads it back."""
+    if not json.loads(B.drawings())["drawings"]:
+        B.create_drawings()
+    south = next(d for d in json.loads(B.drawings())["drawings"] if d.get("side") == "south")
+    made = run(s, "draft.on_drawing", drawing=south["name"], kind="fill", points=[[0, 0], [2, 0], [2, 1]], pattern="Brick")
+    note = run(s, "draft.on_drawing", drawing=south["guid"], kind="text", points=[[1, 2]], text="Lime render", size=5)
+    out = run(s, "draft.list_on_drawing", drawing=south["guid"])
+    made, note, out = made["result"], note["result"], out["result"]
+    rows = out["elements"]
+    assert {r["guid"]: r["kind"] for r in rows} == {made["guids"][0]: "fill", note["guids"][0]: "text"}
+    assert next(r for r in rows if r["kind"] == "text")["text"] == "Lime render"
+
+
+def test_editing_tagging_and_applying_on_an_elevation(s):
+    """D401: points, trim, offset, fills of enclosed areas, tags, and a fill as a finish of the wall."""
+    from kimbim import viewdraft as V
+
+    if not json.loads(B.drawings())["drawings"]:
+        B.create_drawings()
+    south = next(d for d in json.loads(B.drawings())["drawings"] if d.get("side") == "south")
+    line = run(s, "draft.on_drawing", drawing=south["name"], kind="line", points=[[1, 1], [3, 1]])["result"]["guids"][0]
+    points = lambda g: next(r for r in run(s, "draft.list_on_drawing", drawing=south["guid"])["result"]["elements"]  # noqa: E731
+                            if r["guid"] == g)["points"]
+    assert run(s, "draft.edit_on_drawing", element=line, action="set_points", points=[[1, 1], ["4m", 1]])["ok"]
+    assert points(line)[1][0] == pytest.approx(4)
+    assert run(s, "draft.edit_on_drawing", element=line, action="trim", points=[[1.5, 1], [2, 0], [2, 2]])["ok"]
+    assert points(line)[1][0] == pytest.approx(2)
+    copy = run(s, "draft.edit_on_drawing", element=line, action="offset", points=[[1.5, 1.5]])["result"]["guids"][0]
+    assert points(copy)[0][1] == pytest.approx(1.5)
+    assert not run(s, "draft.edit_on_drawing", element=line, action="offset", points=[[1, 1], [2, 2]])["ok"]
+
+    wall = next(w for w in B._model.by_type("IfcWall"))
+    found = None
+    for x in range(-20, 40):
+        r = json.loads(V.element_at(south["guid"], x * 0.5 + 0.2, 0.7))
+        if r["ok"] and r.get("guid") and B._model.by_guid(r["guid"]).is_a("IfcWall"):
+            found = (x * 0.5 + 0.2, r["guid"])
+            break
+    assert found, wall
+    tag = run(s, "draft.tag_on_drawing", drawing=south["guid"], point=[found[0], 0.7], template="$type$")
+    assert tag["ok"] and tag["result"]["element"] == found[1] and tag["result"]["text"]
+    fill = run(s, "draft.on_drawing", drawing=south["guid"], kind="fill",
+               points=[[found[0] - 0.1, 0.5], [found[0] + 0.1, 0.5], [found[0] + 0.1, 0.8], [found[0] - 0.1, 0.8]])["result"]["guids"][0]
+    done = run(s, "draft.apply_fill", fill=fill, material=B._model.by_type("IfcMaterial")[0].Name)
+    assert done["ok"] and done["result"]["area_m2"] == pytest.approx(0.06, abs=0.01), done
+    assert B._model.by_guid(done["result"]["guids"][0]).is_a("IfcCovering")
+    enclosed = run(s, "draft.fill_on_drawing", drawing=south["guid"], point=[found[0], 0.2])
+    assert enclosed["ok"] or "enclose" in json.dumps(enclosed)
+
+
+def test_areas_and_mep_tools_that_take_a_level(s):
+    level = json.loads(B.storeys())["storeys"][0]["name"]
+    made = ok(s, "areas.create", level=level, points=[[20, 0], [24, 0], [24, 3], [20, 3]], name="Patio")
+    assert len(made["guids"]) == 2 and made["area"] == pytest.approx(12)
+    assert "Patio" in json.dumps(ok(s, "areas.boundaries", level=level))
+    ok(s, "areas.colors")
+    ok(s, "mep.spaces", level=level)
+    ok(s, "fire.sprinkler", level=level, at=[2, 2])
+    ok(s, "mep.flex_run", level=level, kind="duct", points=[[1, 1, 2.5], [2, 1, 2.5], [2, 2, 2.6]], diameter=0.2)

@@ -714,6 +714,9 @@ def _sync(force_all=False) -> list:
             text = resolved.get(e.GlobalId + "|" + effective(N.extra_of(t))["Template"]) if e is not None else None
             if _sync_one(t, force=force_all, text=text):
                 changed.append(guid)
+    from . import viewdraft
+
+    changed += viewdraft.sync_tags()  # D401: the tags of sections and elevations
     for a in f.by_type("IfcAnnotation"):
         if a.ObjectType not in ("LEVEL", "SPOT"):
             continue

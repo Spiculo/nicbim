@@ -82,6 +82,25 @@ def _area_of(points) -> float:
                    for i in range(n))) / 2
 
 
+def _boundary_area(annotation) -> float:
+    """m² inside an area boundary, with its curved edges."""
+    from . import annotations as N
+    from . import drafting as D
+
+    data = N._read(annotation)
+    ring = D.closed_polygon(data[0], N.world_points(annotation), True, D._bulges(N.extra_of(annotation))) if data else None
+    return _area_of(ring) if ring else 0.0
+
+
+def tag_text(boundary) -> str:
+    """What an area's tag shows: its name (else its scheme) and its area in the project's unit."""
+    from . import settings
+
+    data = ifcopenshell.util.element.get_pset(boundary, AREA_PSET) or {}
+    label = str(data.get("Name") or "") or str(data.get("Scheme") or "rentable").title()
+    return f"{label} {settings.format_area(_boundary_area(boundary))}"
+
+
 def _boundary_points(annotation) -> list:
     from . import annotations as N
 
@@ -128,6 +147,53 @@ def create_area_boundary(storey_guid: str, points_json: str, scheme: str = "rent
                     "area": round(_area_of(points), 3)})
 
 
+def create_area(storey_guid: str, points_json: str, scheme: str = "rentable", name: str = "") -> str:
+    """D392: an area in one step: its boundary and its tag. `points` is the outline (world metres), or one
+    point inside a space that walls and room separators enclose."""
+    if B._model is None:
+        return A._fail("no model open")
+    storey = A._by_guid(storey_guid)
+    if storey is None or not storey.is_a("IfcBuildingStorey"):
+        return A._fail("unknown level")
+    from . import console
+    from . import drafting as D
+
+    try:
+        points = [(float(x), float(y)) for x, y in json.loads(points_json)]
+    except (TypeError, ValueError) as ex:
+        return A._fail(f"bad points: {ex}")
+    if len(points) == 1:
+        points = R.boundary(storey, *points[0])
+        if points is None:
+            return A._fail("click inside a space enclosed by walls")
+    if not D.is_simple(points):
+        return A._fail("the outline crosses itself")
+    try:
+        with console.edit():
+            made = json.loads(create_area_boundary(storey_guid, json.dumps(points), scheme, name))
+            if not made.get("ok"):
+                raise ValueError(made.get("error"))
+            tag = json.loads(create_area_tag(storey_guid, *R._label_point(points)))
+            if not tag.get("ok"):
+                raise ValueError(tag.get("error"))
+            # the tag stands for this area even where areas overlap (a gross area around rentable ones)
+            _link_tag(B._model.by_guid(tag["guid"]), B._model.by_guid(made["guid"]))
+    except ValueError as ex:
+        return A._fail(str(ex))
+    return B._dump({"ok": True, "guid": made["guid"], "tag": tag["guid"], "scheme": scheme, "area": made["area"],
+                    "geometry": console.step_geometry()})
+
+
+def _link_tag(tag, boundary) -> None:
+    import ifcopenshell.api.pset
+
+    from . import annotations as N
+
+    data = ifcopenshell.util.element.get_pset(tag, N.PSET) or {}
+    ifcopenshell.api.pset.edit_pset(B._model, pset=B._model.by_id(data["id"]), properties={
+        "AreaBoundary": boundary.GlobalId, "Text": tag_text(boundary)})
+
+
 def mark_area_boundary(guid: str, scheme: str = "rentable", name: str = "") -> str:
     """Mark an existing closed polyline or fill as an area boundary. One undo step."""
     annotation = A._by_guid(guid) if B._model is not None else None
@@ -172,7 +238,7 @@ def area_boundaries(storey_guid: str) -> str:
             continue
         points = _boundary_points(annotation)
         out.append({"guid": annotation.GlobalId, "scheme": data.get("Scheme") or "rentable",
-                    "name": data.get("Name") or "", "area": round(_area_of(points), 3),
+                    "name": data.get("Name") or "", "area": round(_boundary_area(annotation), 3),
                     "points": [[round(x, 6), round(y, 6)] for x, y in points]})
     return B._dump({"ok": True, "boundaries": out})
 
@@ -214,7 +280,7 @@ def create_area_tag(storey_guid: str, x, y) -> str:
             break
     if found is None:
         return A._fail("no area boundary contains that point")
-    text = f"{found['scheme'].title()} {found['area']:.2f} m²"
+    text = tag_text(B._model.by_guid(found["guid"]))
     from . import console
 
     made = {}

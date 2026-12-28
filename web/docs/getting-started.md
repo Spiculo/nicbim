@@ -1,17 +1,18 @@
 ---
-description: Install NicBim with pixi, open the desktop app and model the first wall.
+description: Install NicBim with pixi, open the desktop app and model the first walls.
+section: Start
 order: 10
 ---
 
 # Getting started
 
-NicBim runs on Windows, Linux and macOS 15 or later on Apple Silicon. The source build is the
-supported path today. Published installers are not available yet.
+NicBim runs on Windows, Linux and macOS 15 or later on Apple Silicon. Install it from source.
+Published installers are not available yet.
 
 ## Before you start
 
 - [pixi](https://pixi.sh) and Git.
-- A working OpenGL driver. Software OpenGL works, but the 3D view is slow.
+- A graphics driver with OpenGL 3.3. Software OpenGL works, but the 3D view is slow.
 
 ## Install from source
 
@@ -22,15 +23,15 @@ pixi install
 pixi run app
 ```
 
-`pixi install` creates the environment from conda-forge. The first `pixi run app` builds the Rust
-engine and the desktop app, so it takes a few minutes. Later starts are immediate.
+`pixi install` creates the environment from conda-forge. The first `pixi run app` builds the engine
+and the desktop app, so it takes longer than later starts.
 
 After the first build, the app also starts without pixi:
 
 - Windows: `build/app/kimbim-app.cmd`
 - Linux and macOS: `build/app/kimbim-app.sh`
 
-The launcher carries the pixi environment with it. Set `KIMBIM_ENV` to point at a different one.
+Set `KIMBIM_ENV` to make the launcher use a different environment.
 
 ## Open a model
 
@@ -39,8 +40,11 @@ pixi run app -- model.ifc
 pixi run app -- model.ifc --lang es
 ```
 
-Without a file, the app opens its start screen. It opens IFC files and NicBim project folders. The
-interface is in English or Spanish; it follows your system language unless `--lang` says otherwise.
+You can also use *File › Open…*, or drag a file onto the window. The interface is in English or
+Spanish. It follows your system language unless you use `--lang` or change it in the preferences.
+
+By default, NicBim makes a `.nic` project beside an IFC file that you open, and leaves the IFC file
+unchanged. See [Files and saving](files-and-saving.md).
 
 ## The sample house
 
@@ -49,20 +53,26 @@ pixi run house
 pixi run app -- build/house.ifc
 ```
 
-`pixi run house` builds a two-storey house through the same modeling commands the app uses. It
-writes `build/house.ifc` with floor plans, a section, elevations and sheet A01.
+`pixi run house` writes `build/house.ifc`: a two-storey house with floor plans, a section, elevations
+and sheet A01. The pictures in this manual show that model.
 
-## Model the first wall
+![Floor plan of the sample house](img/floor-plan.webp)
 
-1. Pick the active level in the Levels toolbar. Drawing happens at that level.
-2. Press **W**, then click two points. Walls snap to ends, midpoints, perpendiculars and 15° angles;
-   hold **Shift** for right angles. Press **Esc** to finish.
-3. Press **P** for the plan view, **3** for the 3D view and **F** to fit the model.
-4. Press **Ctrl+S** to save.
+## Model a room
 
-**F1** lists every menu command and tool with its shortcut.
+1. Choose *File › New project…* (**Ctrl+N**).
+2. Pick the active level in the title bar. You draw on that level.
+3. Press **P** for the plan view.
+4. Press **W** and click the corners of the room. To set an exact length, type it and press **Enter**.
+   Hold **Shift** for right angles. Press **Esc** to finish.
+5. Press **D** and click a wall to place a door. Press **N** and click a wall to place a window.
+6. Press **Z** and click inside the walls. The room takes the shape that the walls enclose.
+7. Press **3** for the 3D view and **F** to fit the model.
+8. Press **Ctrl+S** to save.
 
-## Next
+On macOS, use **Command** where this manual says **Ctrl**.
 
-- [Projects and versions](projects-and-versions.md): save versions, compare them and branch a design
-  option.
+## Find a command
+
+- **Ctrl+K** searches the commands by name.
+- **F1** lists every command and tool with its shortcut.

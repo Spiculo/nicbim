@@ -148,6 +148,9 @@ def drawings() -> str:
     out = []
     if B._model is not None:
         key = _state_key()
+        from . import viewdraft
+
+        drawn = viewdraft.digests()  # D393: what was drawn on each view, for the open ones to follow
         for d in _drawings():
             s = G.settings_of(d)
             storey = G._storey(d, s) if s["kind"] == "plan" else None
@@ -165,6 +168,7 @@ def drawings() -> str:
                             "view_depth": resolve_view_depth(s["storey"], s)} if storey else {}),
                         **({"direction": s.get("direction") or [], "up": s.get("up") or []}
                            if s["kind"] == "3d" else {}),
+                        "drawn": drawn.get(d.GlobalId, "") + drawn.get(s.get("parent") or "", ""),
                         "stale": not any(k[:2] == key for k in _cache.get(d.GlobalId, {}))})
         # Archicad's Project Map order: floor plans (by story height), sections, elevations, details/3D.
         order = {"plan": 0, "section": 1, "elevation": 2, "detail": 3, "3d": 4}
@@ -748,7 +752,9 @@ def rename_drawing(guid: str, name: str) -> str:
 def delete_drawing(guid: str) -> str:
     def change(d):
         from . import sheets  # late: sheets imports this module
+        from . import viewdraft
 
+        viewdraft.remove(viewdraft.drawn_on(guid))  # D393: what was drawn on it
         for child in json.loads(dependent_views(guid)).get("views", []):  # W5.6: dependents go too
             child_drawing = _drawing(child["guid"])
             if child_drawing is not None:

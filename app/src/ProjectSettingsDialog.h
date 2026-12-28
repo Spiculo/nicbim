@@ -7,6 +7,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QLineEdit;
 class QCheckBox;
 class QDoubleSpinBox;
 class QSpinBox;
@@ -32,6 +33,8 @@ private:
     QComboBox* m_scale;
     QComboBox* m_paper;
     QComboBox* m_unit;
+    QComboBox* m_documentLanguage = nullptr; // D400
+    QLineEdit* m_currency = nullptr;
     QComboBox* m_areaUnit; // D92
     QComboBox* m_levelReference; // D92: project zero, level or sea level
     QDoubleSpinBox* m_seaLevel; // D92: project zero above sea level

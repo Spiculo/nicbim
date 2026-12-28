@@ -17,11 +17,17 @@ From the physical model:
   or along it, a bearing wall, or a column under it — which is the 45° envelope for a slab on
   beams all round (one-way action for long panels follows from it). What reaches walls is reported
   as wall line loads.
-* **Combinations** (EN 1990): ULS 1.35 G + 1.5 Q + 0.75 S and SLS G + Q + 0.5 S (settings).
+  Wind along X and Y when a basic wind speed is set (windload, D396).
+* **Horizontal forces**: wind (windload) and earthquake (seismic) act on a second model with the walls that
+  brace the building (lateral, D402). Its results are added to those of the gravity loads, which stay on the
+  frame above. When the building is flexible, that model has second-order effects (``second_order``, D403).
+* **Combinations** come from the settings, with the defaults of the project's design code (``design_code``), plus
+  the project's own.
 * **Checks**: steel (EN 1993 cross-section N/A + My/Wy + Mz/Wz with the flexural buckling
   reduction χ from curve b for compression, and shear), timber (the same with its bending
-  strength) and concrete (indicative compressive stress only: no reinforcement design), plus
-  deflection against L/250 (L/125 cantilevers) in the SLS combination.
+  strength), concrete (the bars it needs, concrete.py, D404; a section that is not a rectangle or a circle: only
+  its compressive stress), and deflection against L/250 (L/125 cantilevers) in the SLS combination.
+* **Foundations** (soil, D405): pressure on the soil, sliding and lifting of the footings, or the size they need.
 
 Results go to ``KIMBIM_StructuralResult`` on each physical member, and in IFC4 to the analysis
 model: supports (IfcStructuralPointConnection + IfcBoundaryNodeCondition), load cases and
@@ -45,13 +51,14 @@ import numpy as np
 
 from . import app_bridge as B
 from . import authoring as A
-from . import engsettings, frame, sections
+from . import concrete, designcodes, engsettings, frame, lateral, sections, seismic, soil, windload
 
 RESULT_PSET = "KIMBIM_StructuralResult"
 TAG = "KIMBIM analysis"
+RESULT_CLASSES = ("IfcColumn", "IfcBeam", "IfcMember", "IfcWall", "IfcSlab", "IfcRoof", "IfcFooting")
 CASES = ("G", "Q", "S")
-METHOD = ("Linear-elastic 3D frame (direct stiffness, Euler-Bernoulli members); slab loads to the nearest "
-          "support; EN 1990 combinations; EN 1993-1-1 cross-section and flexural buckling (curve b) for steel")
+METHOD = ("Elastic 3D frame (direct stiffness); slab loads to the nearest support; steel after EN 1993-1-1 cross-section "
+          "and flexural buckling (curve b); loads, combinations and concrete after the design code of the settings")
 PINNED = (True, True, True, False, False, False)  # translations held; spin about members held separately
 COLOURS = {"pass": "#2e9e44", "warn": "#e0a100", "fail": "#d0312d", "none": "#9a9a9a"}
 
@@ -86,6 +93,12 @@ class Analysis:
     warnings: list
     excluded: list  # physical members left out (unsupported parts)
     support_kind: dict  # node -> "fixed" | "pinned" | "wall"
+    wind: dict | None = None  # what windload applied (D396)
+    suction: dict | None = None  # on roofs (D402)
+    wall_nodes: dict = field(default_factory=dict)  # support node on a wall -> the wall's guid
+    lateral: object = None  # lateral.Lateral (D402)
+    quake: dict | None = None
+    slab_columns: dict = field(default_factory=dict)  # slab guid -> [(ultimate kN is found later) node, tributary m2]
 
 
 # ---------------------------------------------------------------- geometry
@@ -428,6 +441,7 @@ def _material_names(element) -> list[tuple[str, str]]:
 
 
 CATEGORY_WORDS = {
+    "masonry": ("masonry", "mampost", "brick", "ladrillo", "block", "bloque", "cerámic", "ceramic", "mauerwerk", "brique"),
     "steel": ("steel", "acero", "s235", "s275", "s355", "s420", "s460", "metal", "acier", "stahl"),
     "concrete": ("concrete", "hormig", "concreto", "beton", "c20", "c25", "c30", "c35", "c40", "cement"),
     "timber": ("timber", "wood", "madera", "glulam", "gl24", "gl28", "c16", "c24", "clt", "holz", "bois"),
@@ -571,6 +585,7 @@ def build(settings: dict | None = None) -> Analysis:
     end_nodes = [(index[2 * k], index[2 * k + 1]) for k in range(len(members))]
     # where a beam passes over a bearing wall's top away from its ends, it bears there too
     bearing_nodes: set[int] = set()
+    wall_nodes: dict[int, str] = {}
     over_wall: dict[int, list] = {}
     for k, m in enumerate(members):
         if m.kind == "column":
@@ -587,6 +602,7 @@ def build(settings: dict | None = None) -> Analysis:
                 nodes.append(q)
                 over_wall.setdefault(k, []).append((t, len(nodes) - 1))
                 bearing_nodes.add(len(nodes) - 1)
+                wall_nodes[len(nodes) - 1] = _w.GlobalId
     # split members at nodes lying on them, and subdivide beams about every metre
     frame_members = []
     for k, m in enumerate(members):
@@ -653,14 +669,19 @@ def build(settings: dict | None = None) -> Analysis:
                 if dist[0] <= thick / 2 + tol + 0.05 and bottom - tol <= p[2] <= top + m.section["h"] + 0.3:
                     supports[node] = PINNED
                     support_kind[node] = "wall"
+                    wall_nodes[node] = w.GlobalId
                     break
     for node in bearing_nodes:
         supports[node] = PINNED
         support_kind[node] = "wall"
+    soil.springs(supports, nodes, settings)
     analysis = Analysis(nodes=nodes, members=members, frame_members=frame_members, supports=supports,
                         cases={c: {"node": {}, "member": []} for c in CASES}, wall_loads={}, slab_loads={},
-                        warnings=warnings, excluded=[], support_kind=support_kind)
+                        warnings=warnings, excluded=[], support_kind=support_kind, wall_nodes=wall_nodes)
     _self_weight(analysis)
+    analysis.suction = windload.roof(analysis, settings, walls)
+    if analysis.suction:
+        analysis.cases["U"] = {"node": {}, "member": []}
     _slab_loads(analysis, settings, walls)
     _drop_unsupported(analysis)
     return analysis
@@ -768,6 +789,7 @@ def _slab_loads(an: Analysis, settings: dict, walls: list) -> None:
         if not len(grid):
             grid = poly.mean(axis=0)[None, :]
         weight = area / len(grid)  # m2 per sample
+        lift = windload.roof_suction(an.suction, grid) if roof and an.suction else None
         dists, params = [], []
         for _kind, _ref, a2, b2 in lines:
             dd, tt = _seg_distance(grid, a2, b2)
@@ -779,6 +801,8 @@ def _slab_loads(an: Analysis, settings: dict, walls: list) -> None:
         D = np.vstack(dists)
         ties = D <= D.min(axis=0) + 1e-9  # a cell equally near several supports is shared between them
         fraction = ties / ties.sum(axis=0)
+        record["reach"], record["thickness"] = float(D.min(axis=0).max()), thickness
+        record["material"], record["category"] = _name, _cat
         for si in range(len(lines) + len(points)):
             mask = fraction[si] > 0
             if not mask.any():
@@ -791,6 +815,8 @@ def _slab_loads(an: Analysis, settings: dict, walls: list) -> None:
                     rec = an.wall_loads.setdefault(ref, {c: 0.0 for c in CASES})
                     for c, v in (("G", g), ("Q", q), ("S", sn)):
                         rec[c] += v * share
+                    if lift is not None:
+                        rec["U"] = rec.get("U", 0.0) - float((cell_share * lift[mask]).sum())
                     continue
                 m = an.members[ref]
                 tt = params[si][mask]
@@ -803,6 +829,7 @@ def _slab_loads(an: Analysis, settings: dict, walls: list) -> None:
                     local = (tt[sel] - t0) / (t1 - t0)
                     which = np.minimum((local * bins).astype(int), bins - 1)
                     area = np.bincount(which, weights=cell_share[sel], minlength=bins)
+                    up = np.bincount(which, weights=(cell_share * lift[mask])[sel], minlength=bins) if lift is not None else None
                     for bi in range(bins):
                         if area[bi] <= 0:
                             continue
@@ -811,12 +838,18 @@ def _slab_loads(an: Analysis, settings: dict, walls: list) -> None:
                             if v:
                                 an.cases[c]["member"].append({"member": idx, "w": (0.0, 0.0, -v * per_m),
                                                               "a": bi / bins, "b": (bi + 1) / bins})
+                        if up is not None:
+                            an.cases["U"]["member"].append({"member": idx, "w": (0.0, 0.0, up[bi] / (length / bins)),
+                                                            "a": bi / bins, "b": (bi + 1) / bins})
             else:
                 _kind, node, _xy = points[si - len(lines)]
                 for c, v in (("G", g), ("Q", q), ("S", sn)):
                     if v:
                         load = an.cases[c]["node"].setdefault(node, np.zeros(6))
                         load[2] -= v * share
+                if lift is not None:
+                    an.cases["U"]["node"].setdefault(node, np.zeros(6))[2] += float((cell_share * lift[mask]).sum())
+                an.slab_columns.setdefault(slab.GlobalId, []).append((node, share))
 
 
 def _seg_dist_poly(p: np.ndarray, poly: np.ndarray) -> float:
@@ -919,7 +952,18 @@ def _drop_unsupported(an: Analysis) -> None:
 # ---------------------------------------------------------------- solving and checking
 
 def combinations(settings: dict) -> dict:
-    return {"ULS": dict(settings["uls"]), "SLS": dict(settings["sls"])}
+    """The gravity combinations and the project's own."""
+    out = {"ULS": dict(settings["uls"]), "SLS": dict(settings["sls"])}
+    for name, key in (("ULS dead", "uls_dead"), ("ULS snow", "uls_snow")):
+        if any(settings[key].values()):
+            out[name] = dict(settings[key])
+    if not float(settings["snow"]):
+        out.pop("ULS snow", None)
+    for name, factors in settings["combinations"].items():
+        clean = {k: float(v) for k, v in factors.items() if isinstance(v, (int, float))}
+        if any(clean.values()):
+            out[name if name.startswith(("ULS", "SLS")) else f"ULS {name}"] = clean
+    return out
 
 
 def _spin_axes(an: Analysis) -> dict:
@@ -962,8 +1006,8 @@ def _drop_mechanisms(an: Analysis) -> None:
 
 def _solve_cases(an: Analysis, stations: int) -> dict:
     """Every load case in one factorisation."""
-    loaded = [c for c in CASES if an.cases[c]["member"] or an.cases[c]["node"]]
-    out = {c: None for c in CASES}
+    loaded = [c for c in an.cases if an.cases[c]["member"] or an.cases[c]["node"]]
+    out = {c: None for c in an.cases}
     if not loaded:
         return out
     results = frame.solve_many(an.nodes, an.frame_members, an.supports,
@@ -973,27 +1017,13 @@ def _solve_cases(an: Analysis, stations: int) -> dict:
     return out
 
 
-def _combine(results: dict, factors: dict, n_members: int, n_nodes: int, supports: dict, stations: int):
-    """Superpose case results (linear): member force arrays, deflections via displacement fields."""
-    keys = ("N", "Vy", "Vz", "T", "My", "Mz")
-    members = [{k: np.zeros(stations + 1) for k in keys} | {"disp": np.zeros((stations + 1, 3))}
-               for _ in range(n_members)]
-    disp = np.zeros((n_nodes, 6))
-    reactions = {n: np.zeros(6) for n in supports}
-    for case, r in results.items():
-        if r is None:
-            continue
-        fct = float(factors.get(case, 0.0))
-        if not fct:
-            continue
-        disp += fct * r["displacements"]
-        for n, v in r["reactions"].items():
-            reactions[n] += fct * v
-        for i, mr in enumerate(r["members"]):
-            for k in keys:
-                members[i][k] += fct * mr[k]
-            members[i]["disp"] += fct * mr["disp"]
-    return members, disp, reactions
+FORCES = ("N", "Vy", "Vz", "T", "My", "Mz")
+
+
+def _stack(results: dict, n_members: int, stations: int) -> dict:
+    """{case: {force: (members, stations + 1)}} of the gravity solves, as arrays."""
+    return {case: {k: np.array([m[k] for m in r["members"]]).reshape(n_members, stations + 1) for k in FORCES}
+            for case, r in results.items() if r is not None}
 
 
 def _buckling_chi(lam_bar: float) -> float:
@@ -1002,19 +1032,19 @@ def _buckling_chi(lam_bar: float) -> float:
     return min(1.0, 1.0 / (phi + math.sqrt(max(phi * phi - lam_bar * lam_bar, 0.0))))
 
 
-def _check_member(m: Member, uls: list[dict], sls_disp: np.ndarray, settings: dict, cantilever: bool) -> dict:
+def _check_member(m: Member, F: dict, names: list[str], sls_disp: np.ndarray, settings: dict, cantilever: bool, up: bool) -> dict:
+    """F: N, Vy, Vz, My, Mz of the ultimate combinations `names`, as (combinations, stations) arrays."""
     sec, mat = m.section, m.material
     f = float(mat["f"]) / float(mat.get("gamma", 1.0) or 1.0)
-    N = np.concatenate([r["N"] for r in uls])
-    My = np.concatenate([np.abs(r["My"]) for r in uls])
-    Mz = np.concatenate([np.abs(r["Mz"]) for r in uls])
-    V = np.concatenate([np.hypot(r["Vy"], r["Vz"]) for r in uls])
+    N, My, Mz = F["N"], np.abs(F["My"]), np.abs(F["Mz"])
+    V = np.hypot(F["Vy"], F["Vz"])
     compression = float(max(0.0, -N.min()))
     tension = float(max(0.0, N.max()))
     i_min = math.sqrt(min(sec["Iy"], sec["Iz"]) / sec["A"])
     lam = m.length / i_min if i_min > 0 else 0.0
     chi = 1.0
     notes = []
+    extra = {}
     if m.category == "steel":
         eps_lam = 93.9 * math.sqrt(235e3 / float(mat["f"]))
         chi = _buckling_chi(lam / eps_lam) if compression > 0 else 1.0
@@ -1022,19 +1052,25 @@ def _check_member(m: Member, uls: list[dict], sls_disp: np.ndarray, settings: di
             notes.append(f"slenderness {lam:.0f} > 200")
     elif m.category == "timber":
         chi = _buckling_chi(lam / (math.pi * math.sqrt(mat["E"] / mat["f"]))) if compression > 0 else 1.0
-    else:
-        notes.append("indicative concrete stress only, no reinforcement design")
-    if m.category == "concrete":
-        sigma = np.abs(N) / sec["A"] + My / sec["Wy"] + Mz / sec["Wz"]
-        util = float(sigma.max() / f)
-        governing = "stress (concrete, indicative)"
-        shear = 0.0
+    combination = names[0]
+    designed = concrete.member(m, F, up, settings) if m.category == "concrete" else None
+    if designed is not None:
+        util, governing, shear = designed["utilisation"], designed["governing"], designed["shear_utilisation"]
+        combination = "ULS" if len(names) == 1 else "all ULS"  # its bars are for all of them together
+        extra = {"reinforcement": designed["reinforcement"], "steel_cm2": round(designed["steel"] * 1e4, 2), "fc": designed["fc"]}
+    elif m.category in ("concrete", "masonry"):
+        sigma = (np.abs(N) / sec["A"] + My / sec["Wy"] + Mz / sec["Wz"]) / f
+        util, governing, shear = float(sigma.max()), "stress (concrete, indicative)", 0.0
+        combination = names[int(sigma.max(axis=1).argmax())]
+        notes.append("indicative stress only: bars are designed for rectangles and circles")
     else:
         axial = np.where(N < 0, -N / (chi * sec["A"] * f), N / (sec["A"] * f))
         combined = axial + My / (sec["Wy"] * f) + Mz / (sec["Wz"] * f)
-        shear = float(V.max() / (0.5 * sec["A"] * f / math.sqrt(3)))
+        shears = V / (0.5 * sec["A"] * f / math.sqrt(3))
+        shear = float(shears.max())
         util = float(max(combined.max(), shear))
         governing = "shear" if shear >= combined.max() else ("N + M with buckling" if chi < 1 and compression > 0 else "N + M")
+        combination = names[int(np.maximum(combined, shears).max(axis=1).argmax())]
     # deflection: the largest displacement across the member relative to its chord (SLS)
     d = m.b - m.a
     axis = d / np.linalg.norm(d)
@@ -1051,42 +1087,77 @@ def _check_member(m: Member, uls: list[dict], sls_disp: np.ndarray, settings: di
         deflection_util = deflection / limit if limit > 0 else 0.0
     if deflection_util > util:
         governing = f"deflection (L/{limit_ratio:.0f})"
+        combination = "SLS"
     worst = max(util, deflection_util)
     warn = float(settings["warn_utilisation"])
     status = "fail" if worst > 1.0 else ("warn" if worst > warn else "pass")
     return {"guid": m.element.GlobalId, "name": m.element.Name or m.kind, "kind": m.kind,
             "material": m.material_name, "category": m.category, "length": round(m.length, 3),
             "utilisation": round(worst, 3), "strength_utilisation": round(util, 3),
-            "deflection_utilisation": round(deflection_util, 3), "governing": governing,
+            "deflection_utilisation": round(deflection_util, 3), "governing": governing, "combination": combination,
             "N_compression": round(compression, 2), "N_tension": round(tension, 2),
             "My": round(float(My.max()), 2), "Mz": round(float(Mz.max()), 2), "V": round(float(V.max()), 2),
             "shear_utilisation": round(shear, 3), "chi": round(chi, 3), "slenderness": round(lam, 1),
             "deflection": round(deflection, 5), "deflection_limit": round(limit, 5), "cantilever": cantilever,
-            "status": status, "notes": notes}
+            "status": status, "notes": notes, **extra}
 
 
-def _report_walls_and_slabs(an: Analysis, report: dict, f_uls: dict) -> None:
-    for guid, loads in an.wall_loads.items():
-        wall = B._model.by_guid(guid)
-        line = _wall_line(wall)
-        length = float(np.linalg.norm(line[1] - line[0])) if line else 1.0
+def _report_walls_and_slabs(an: Analysis, report: dict, f_uls: dict, settings: dict, model, totals: dict, walls: list, combos: dict,
+                            names: list[str], F: dict) -> None:
+    warn = float(settings["warn_utilisation"])
+
+    def status(u):
+        return "fail" if u > 1.0 else "warn" if u > warn else "pass"
+
+    by_guid = {w.element.GlobalId: w for w in walls}
+    piers: dict[str, list] = {}
+    for p in model.piers if model is not None else ():
+        piers.setdefault(p.wall.element.GlobalId, []).append(p)
+    for guid in [*an.wall_loads, *(g for g in piers if g not in an.wall_loads)]:
+        loads = an.wall_loads.get(guid, {})
+        wall = by_guid.get(guid)
+        length = wall.length if wall else 1.0
         total = sum(float(f_uls.get(c, 0.0)) * v for c, v in loads.items())
-        report["walls"].append({"guid": guid, "name": wall.Name or "Wall", "uls_kN": round(total, 2),
-                                "uls_kN_per_m": round(total / max(length, 0.01), 2)})
+        row = {"guid": guid, "name": B._model.by_guid(guid).Name or "Wall", "uls_kN": round(total, 2),
+               "uls_kN_per_m": round(total / max(length, 0.01), 2)}
+        if guid in totals:
+            row["base_kN"] = round(sum(float(f_uls.get(c, 0.0)) * v for c, v in totals[guid].items()), 2)
+        if guid not in piers:
+            report["walls"].append(row)
+            continue
+        weight = np.array([sum(float(combos[n].get(c, 0.0)) * v for c, v in totals[guid].items()) for n in names])
+        for i, p in enumerate(piers[guid]):
+            N = weight * p.share - F["N"][:, p.member, 0]
+            M, V = np.abs(F["My"][:, p.member, :]).max(axis=1), np.abs(F["Vz"][:, p.member, 0])
+            r = concrete.wall(p.length, p.wall.thickness, p.top - p.bottom, N, M, V, p.wall.material, p.wall.category,
+                              " ".join(n for n, _c in _material_names(p.wall.element)), settings)
+            report["walls"].append({**(row if i == 0 else {**row, "uls_kN": 0.0}), "pier": i + 1, "length": round(p.length, 2),
+                                    "bottom": round(p.bottom, 2), "category": p.wall.category, "N": round(float(N.max()), 1),
+                                    "N_min": round(float(N.min()), 1), "M": round(float(M.max()), 1), "V": round(float(V.max()), 1),
+                                    "utilisation": round(min(r["utilisation"], 99.0), 3), "governing": r["governing"],
+                                    "reinforcement": r["reinforcement"], "status": status(r["utilisation"])})
     for guid, rec in an.slab_loads.items():
         slab = B._model.by_guid(guid)
-        report["slabs"].append({"guid": guid, "name": slab.Name or "Slab", "area": rec["area"], "use": rec["use"],
-                                "G": round(rec["G"], 2), "Q": round(rec["Q"], 2), "S": round(rec["S"], 2),
-                                "dropped": rec["dropped"]})
+        row = {"guid": guid, "name": slab.Name or "Slab", "area": rec["area"], "use": rec["use"], "G": round(rec["G"], 2),
+               "Q": round(rec["Q"], 2), "S": round(rec["S"], 2), "dropped": rec["dropped"]}
+        if rec.get("category") == "concrete" and not rec["dropped"] and rec["reach"] > 0.05:
+            w = max(sum(float(combos[n].get(c, 0.0)) * rec[c] for c in CASES) for n in names) / max(rec["area"], 0.01)
+            sides = {}
+            for m in an.members:
+                if m.kind == "column" and m.subs:
+                    for i, _a, _b in m.subs:
+                        for n in (an.frame_members[i]["i"], an.frame_members[i]["j"]):
+                            sides[n] = (m.section["b"], m.section["h"])
+            on = [(w * share, *sides[n]) for n, share in an.slab_columns.get(guid, ()) if n in sides]
+            r = concrete.slab(w, rec["reach"], rec["thickness"], rec["material"], settings, on)
+            row.update(r, status=status(r["utilisation"]))
+        report["slabs"].append(row)
 
 
-def run_analysis(settings: dict | None = None) -> dict:
-    """Build, solve and check. Returns the report (no model change)."""
-    settings = settings or engsettings.get("structure_settings")
-    an = build(settings)
-    stations = int(settings["stations"])
-    combos = combinations(settings)
-    assumptions = [
+def _assumptions(settings: dict, combos: dict, an: Analysis) -> list[str]:
+    code = designcodes.NAMES[settings["design_code"]]
+    return [
+        f"Design code: {code}. Its values can be changed in the engineering settings",
         f"Supports: column bases {settings['base_support']}; beam ends on bearing walls pinned "
         f"(walls: {settings['bearing_walls'].replace('_', ' ')})",
         f"G: member and slab self-weight + {settings['superimposed_dead']:g} kN/m² superimposed",
@@ -1095,77 +1166,301 @@ def run_analysis(settings: dict | None = None) -> dict:
         "ULS " + " + ".join(f"{v:g} {k}" for k, v in combos["ULS"].items()) + "; SLS "
         + " + ".join(f"{v:g} {k}" for k, v in combos["SLS"].items()),
         f"Deflection limits L/{settings['deflection_span']:g} (cantilevers L/{settings['deflection_cantilever']:g})",
-        "Slab load to the nearest support (45° envelope); members rigidly connected; linear, first order",
-        "Design aid for early checks, not a certified calculation: check with the engineer of record",
+        "Slab load to the nearest support (45° envelope); members rigidly connected",
     ]
-    report = {"ok": True, "method": METHOD, "assumptions": assumptions, "warnings": list(an.warnings),
-              "members": [], "reactions": [], "walls": [], "slabs": [], "excluded": an.excluded,
-              "combinations": combos, "counts": {}}
-    _report_walls_and_slabs(an, report, combos["ULS"])
+
+
+def _lateral_assumptions(settings: dict, report: dict) -> list[str]:
+    out = []
+    wind, quake = report["wind"], report["seismic"]
+    if wind:
+        gust = max(wind["gust"].values())
+        out.append(f"W: wind {wind['speed']:g} m/s, terrain {wind['terrain']}: up to {wind['pressure']:.2f} kN/m² on the facades, along X and "
+                   f"Y, at an angle and off centre; suction on the roofs; gust factor {gust:.2f}, hill factor {wind['hill']:.2f}")
+    else:
+        out.append("No wind: set the basic wind speed in the engineering settings")
+    if quake:
+        out.append("E: static earthquake forces, " + ", ".join(
+            f"{d['direction']} {d['coefficient'] * 100:.1f} % of {quake['weight']:g} kN (T {d['period']:.2f} s)" for d in quake["directions"])
+            + "; for regular buildings, no modal analysis")
+    else:
+        out.append("No earthquake: set the site's acceleration in the engineering settings")
+    if wind or quake:
+        n = sum(1 for w in report["walls"] if "pier" in w)
+        out.append(("The frame and " + (f"{n} wall piers" if n else "no walls") + " take the horizontal forces")
+                   + ": only walls marked as load-bearing (LoadBearing) brace the building")
+    return out
+
+
+def _gravity(an: Analysis, stations: int) -> dict:
+    results = _solve_cases(an, stations) if an.frame_members else {}
+    return {c: r for c, r in results.items() if r is not None}
+
+
+def _wall_totals(an: Analysis, model_walls: list, gravity: dict) -> dict:
+    """{wall guid: {case: kN at its foot}}: slabs and beams on it, its own weight, and the walls that stand on it."""
+    out = {w.element.GlobalId: {"G": w.weight, **{}} for w in model_walls}
+    for guid, loads in an.wall_loads.items():
+        for c, v in loads.items():
+            if guid in out:
+                out[guid][c] = out[guid].get(c, 0.0) + v
+    for node, guid in an.wall_nodes.items():
+        for c, r in gravity.items():
+            if guid in out and node in r["reactions"]:
+                out[guid][c] = out[guid].get(c, 0.0) + float(r["reactions"][node][2])
+    order = sorted(model_walls, key=lambda w: -w.bottom)
+    for w in order:
+        middle = (w.a + w.b) / 2
+        for o in order:
+            if o is w or abs(o.top - w.bottom) > 0.6:
+                continue
+            d, _t = _seg_distance(middle[None, :], o.a, o.b)
+            if d[0] <= 0.35:
+                for c, v in out[w.element.GlobalId].items():
+                    out[o.element.GlobalId][c] = out[o.element.GlobalId].get(c, 0.0) + v
+                break
+    return out
+
+
+def run_analysis(settings: dict | None = None) -> dict:
+    """Build, solve and check. Returns the report (no model change)."""
+    settings = settings or engsettings.get("structure_settings")
+    an = build(settings)
+    stations = int(settings["stations"])
+    combos = combinations(settings)
+    report = {"ok": True, "method": METHOD, "assumptions": [], "warnings": [], "members": [], "reactions": [], "walls": [], "slabs": [],
+              "footings": [], "excluded": an.excluded, "combinations": combos, "counts": {}, "wind": None, "seismic": None,
+              "design_code": settings["design_code"]}
     report["_analysis"] = an
-    if not an.frame_members:
-        if an.wall_loads:  # a masonry building: the slabs bear on walls, nothing to solve
-            report["warnings"].append("no supported columns or beams to check: the slab loads go to the bearing walls")
-            report["total_uls_kN"] = round(sum(w["uls_kN"] for w in report["walls"]), 2)
-            report["total_reaction_kN"] = report["total_uls_kN"]
-            report["max_utilisation"] = 0.0
-            report["counts"] = {"pass": 0, "warn": 0, "fail": 0}
-            report["_uls"] = ([], {})
-            return report
+    try:
+        _drop_mechanisms(an) if an.frame_members else None
+        gravity = _gravity(an, stations)
+        model = an.lateral = lateral.build(an, settings)
+        walls = lateral.walls(settings)
+        totals = _wall_totals(an, walls, gravity)
+        cases: dict = {}
+        if model is not None and (windy := float(settings["wind_speed"]) > 0) | (shaky := designcodes.seismic_active(settings)):
+            periods = lateral.periods(model, seismic.level_weights(model, settings))
+            if windy:
+                loads, an.wind = windload.cases(model, settings, periods)
+                cases.update(loads)
+                combos.update(windload.combinations(settings))
+            if shaky and (made := seismic.cases(model, settings, periods)) is not None:
+                loads, an.quake = made
+                cases.update(loads)
+                combos.update(seismic.combinations(settings, an.quake["vertical"]))
+        elif float(settings["wind_speed"]) > 0 or designcodes.seismic_active(settings):
+            an.warnings.append("wind and earthquake: there are no columns or load-bearing walls to take them")
+        report["wind"], report["seismic"] = an.wind, an.quake
+        lean = lateral.lean_cases(model, settings) if model is not None and model.levels else {}
+        cases.update(lean)
+        second = False
+        if lean:
+            report["stability"] = lateral.stability(model, settings, lateral.solve(model, list(lean.values())), list(lean))
+            alphas = [row["alpha"] for row in report["stability"] if row["alpha"]]
+            second = bool(settings["second_order"] == "always" or settings["second_order"] == "auto" and min(alphas, default=99) < 10)
+            if second:
+                f = combos["ULS"]
+                for axis in "xy":
+                    for sign, sense in ((1, "+"), (-1, "-")):
+                        combos[f"ULS lean {sense}{axis.upper()}"] = {**f, f"L{axis}": sign}
+        report["second_order"] = second
+        if model is not None:
+            an.warnings += model.warnings
+        moved = _lateral_results(an, model, cases, combos, gravity, totals, second, stations, settings)
+    except frame.Unstable as ex:
+        report.update(ok=False, error=f"the structure is unstable: {ex}", warnings=list(an.warnings))
+        return report
+    report["warnings"], report["excluded"] = list(an.warnings), an.excluded
+    names = [n for n in combos if n.startswith("ULS")]
+    report["_names"] = names
+    n_frame = len(an.frame_members)
+    stacked = _stack(gravity, n_frame, stations)
+    n_lateral = len(model.members) if model is not None else n_frame
+
+    def forces(name):
+        """The member forces of a combination: gravity, plus what the lateral model gives."""
+        out = {k: np.zeros((n_lateral, stations + 1)) for k in FORCES}
+        for case, factor in combos[name].items():
+            if factor and case in stacked:
+                for k in FORCES:
+                    out[k][:n_frame] += factor * stacked[case][k]
+        if name in moved:
+            for k in FORCES:
+                out[k] += moved[name][k]
+        return out
+
+    per = [forces(n) for n in names]
+    F = {k: np.array([f[k] for f in per]) for k in FORCES}  # (combinations, members, stations + 1)
+    del per
+    report["_forces"] = F
+    _report_walls_and_slabs(an, report, combos["ULS"], settings, model, totals, walls, combos, names, F)
+    report["assumptions"] = _assumptions(settings, combos, an) + _lateral_assumptions(settings, report) + [
+        "Second-order effects included: the building is flexible" if second else "First order: the building is stiff enough "
+        "(alpha cr over 10)" if report.get("stability") and settings["second_order"] != "never" else "First order",
+        "Design aid for early checks, not a certified calculation: check with the engineer of record"]
+
+    if not n_frame and not report["walls"]:
         report["ok"] = False
         report["error"] = ("there is nothing to analyse: no supported columns or beams"
                            if an.members else "there are no columns or beams to analyse")
         return report
-    try:
-        _drop_mechanisms(an)
-        report["warnings"] = list(an.warnings)
-        report["excluded"] = an.excluded
-        if not an.frame_members:
-            report["ok"] = False
-            report["error"] = "nothing left to analyse: every part is a mechanism"
-            return report
-        results = _solve_cases(an, stations)
-    except frame.Unstable as ex:
-        report["ok"] = False
-        report["error"] = f"the structure is unstable: {ex}"
-        return report
-    n_members, n_nodes = len(an.frame_members), len(an.nodes)
-    uls, uls_disp, uls_react = _combine(results, combos["ULS"], n_members, n_nodes, an.supports, stations)
-    sls, sls_disp, _ = _combine(results, combos["SLS"], n_members, n_nodes, an.supports, stations)
-    degree = {}
+    if not n_frame:  # a masonry building: the slabs bear on walls
+        report["warnings"].append("no supported columns or beams to check: the slab loads go to the bearing walls")
+        report["total_uls_kN"] = report["total_reaction_kN"] = round(sum(w["uls_kN"] for w in report["walls"]), 2)
+    if an.wind:
+        disp = {n: moved[n]["disp"] for n in combos if n.startswith("SLS wind")}
+        report["sway"] = windload.sway(model, an.wind, disp, settings)
+        if report["sway"] and report["sway"]["status"] == "fail":
+            report["warnings"].append(f"the building sways {report['sway']['displacement'] * 1000:.0f} mm in the wind, over "
+                                      f"the limit of {report['sway']['limit'] * 1000:.0f} mm: brace it or stiffen the frame")
+    if an.quake:
+        report["drift"] = seismic.drift(model, settings, {n: moved[n]["disp"] for n in names if "quake" in n})
+        if report["drift"]["status"] == "fail":
+            report["warnings"].append(f"the storey drift in the earthquake is {report['drift']['drift'] * 100:.2f} % of the height, over the "
+                                      f"limit of {report['drift']['limit'] * 100:.2f} %: brace the building or stiffen the frame")
+    if model is not None and (an.wind or an.quake) and model.soft:
+        shear = max((float(np.abs(moved[n]["reactions"][k][:2]).sum()) for n in names if n in moved for k in model.soft), default=0.0)
+        total = max((abs(row["force_kN"]) for row in [*(an.wind or {}).get("levels", []), *(an.quake or {}).get("levels", [])]), default=0.0)
+        if shear > 0.05 * total > 0:
+            report["warnings"].append("part of the building has no frame and no load-bearing wall to take the horizontal forces: mark the "
+                                      "walls that brace it as load-bearing")
+
+    sls = np.zeros((n_frame, stations + 1, 3))
+    for case, factor in combos["SLS"].items():
+        if factor and case in gravity:
+            sls += factor * np.array([m["disp"] for m in gravity[case]["members"]])
+    report["_sls"] = sls
+    degree: dict = {}
     for fm in an.frame_members:
         for n_ in (fm["i"], fm["j"]):
             degree[n_] = degree.get(n_, 0) + 1
-    for k, m in enumerate(an.members):
+    for m in an.members:
         if not m.subs:
             continue
         subs = [s[0] for s in m.subs]
-        ends = (an.frame_members[subs[0]]["i"], an.frame_members[subs[-1]]["j"])
+        first = an.frame_members[subs[0]]
+        ends = (first["i"], an.frame_members[subs[-1]]["j"])
         cantilever = any(degree.get(n_, 0) == 1 and n_ not in an.supports for n_ in ends)
-        disp = np.vstack([sls[i]["disp"] if j == 0 else sls[i]["disp"][1:] for j, i in enumerate(subs)])
-        report["members"].append(_check_member(m, [uls[i] for i in subs], disp, settings, cantilever))
-    for n, r in uls_react.items():
-        report["reactions"].append({"node": n, "point": [round(float(v), 3) for v in an.nodes[n]],
-                                    "kind": an.support_kind.get(n, ""),
-                                    "force": [round(float(v), 3) for v in r[:3]],
-                                    "moment": [round(float(v), 3) for v in r[3:]]})
-    f_uls = combos["ULS"]
-    total_applied = 0.0
-    for case, factor in f_uls.items():
-        loads = an.cases[case]
-        for l in loads["member"]:
-            fm = an.frame_members[l["member"]]
-            total_applied += factor * -l["w"][2] * _loaded_length(an, l)
-        for v in loads["node"].values():
-            total_applied += factor * -v[2]
-    report["total_uls_kN"] = round(total_applied, 2)
-    report["total_reaction_kN"] = round(sum(r["force"][2] for r in report["reactions"]), 2)
-    statuses = [m["status"] for m in report["members"]]
+        disp = np.vstack([sls[i] if j == 0 else sls[i][1:] for j, i in enumerate(subs)])
+        axes, _L = frame.local_axes(np.asarray(an.nodes[first["i"]]), np.asarray(an.nodes[first["j"]]), first["zref"])
+        report["members"].append(_check_member(m, {k: F[k][:, subs, :].reshape(len(names), -1) for k in FORCES}, names, disp, settings,
+                                               cantilever, axes[2][2] >= 0))
+    _reactions(an, model, report, combos, gravity, moved, totals, settings)
+    if n_frame:
+        report["total_uls_kN"] = round(_applied(an, combos["ULS"]), 2)
+        report["total_reaction_kN"] = round(sum(r["force"][2] for r in report["reactions"]), 2)
+    checked = report["members"] + [w for w in report["walls"] if "status" in w] + [s for s in report["slabs"] if "status" in s] \
+        + [f for f in report["footings"] if not f["proposed"]]
+    statuses = [m["status"] for m in checked]
     report["counts"] = {s: statuses.count(s) for s in ("pass", "warn", "fail")}
-    report["max_utilisation"] = max((m["utilisation"] for m in report["members"]), default=0.0)
-    report["_analysis"] = an
-    report["_uls"] = (uls, uls_react)
+    report["max_utilisation"] = max((m["utilisation"] for m in checked), default=0.0)
     return report
+
+
+def _applied(an: Analysis, factors: dict) -> float:
+    total = 0.0
+    for case, factor in factors.items():
+        loads = an.cases.get(case) or {"member": [], "node": {}}
+        for l in loads["member"]:
+            total += factor * -l["w"][2] * _loaded_length(an, l)
+        for v in loads["node"].values():
+            total += factor * -v[2]
+    return total
+
+
+def _lateral_results(an: Analysis, model, cases: dict, combos: dict, gravity: dict, totals: dict, second: bool, stations: int,
+                     settings: dict) -> dict:
+    """{combination: {forces, disp, reactions}} of the horizontal part of each combination that has one. With second-order
+    effects, each set of gravity factors has its own stiffness."""
+    if model is None or not cases:
+        return {}
+    order = list(cases)
+    for case in order:
+        an.cases[case] = {"node": cases[case], "member": []}
+    N = {c: np.array([m["N"] for m in r["members"]]) for c, r in gravity.items()}
+    solved: dict = {}
+    out = {}
+    for name, factors in combos.items():
+        if not any(factors.get(c) for c in order):
+            continue
+        axial, key = None, ()
+        if second and name.startswith("ULS"):
+            key = tuple(sorted((c, round(v, 4)) for c, v in factors.items() if c not in cases and v))
+            axial = key and lateral.axial_forces(model, an, N, dict(key), totals)
+        if key not in solved:
+            try:
+                solved[key] = lateral.solve(model, list(cases.values()), stations, axial if key else None)
+            except frame.Unstable:
+                if not key:
+                    raise
+                raise frame.Unstable("it falls sideways under its own load (second-order effects): brace the building "
+                                     "or make its columns stiffer") from None
+        r = solved[key]
+        f = np.array([float(factors.get(c, 0.0)) for c in order])
+        out[name] = {**{k: np.tensordot(f, r[k], 1) for k in FORCES}, "disp": np.tensordot(f, r["displacements"], 1),
+                     "reactions": {n: f @ v for n, v in r["reactions"].items()}}
+    return out
+
+
+def _reactions(an: Analysis, model, report: dict, combos: dict, gravity: dict, moved: dict, totals: dict, settings: dict) -> None:
+    """The supports' reactions, those that lift, and the footings under them."""
+    names = list(combos)
+    supports = [n for n in an.supports if gravity]
+    all_of = {n: np.zeros((len(names), 6)) for n in supports}
+    for i, name in enumerate(names):
+        for n in supports:
+            for case, factor in combos[name].items():
+                if factor and case in gravity:
+                    all_of[n][i] += factor * gravity[case]["reactions"][n]
+            if name in moved and n in moved[name]["reactions"]:
+                all_of[n][i] += moved[name]["reactions"][n]
+    uls = names.index("ULS")
+    lifted = []
+    for n in supports:
+        r = all_of[n]
+        low = float(r[:, 2].min())
+        report["reactions"].append({"node": n, "point": [round(float(v), 3) for v in an.nodes[n]], "kind": an.support_kind.get(n, ""),
+                                    "force": [round(float(v), 3) for v in r[uls][:3]], "moment": [round(float(v), 3) for v in r[uls][3:]],
+                                    "min": round(low, 2), "max": round(float(r[:, 2].max()), 2)})
+        if low < -0.5:
+            lifted.append((low, n))
+    if lifted:
+        low, n = min(lifted)
+        p = an.nodes[n]
+        report["warnings"].append(f"{len(lifted)} support(s) are pulled up, at most {-low:.0f} kN at {p[0]:.1f}, {p[1]:.1f}: anchor them")
+    report["_uls"] = {n: all_of[n][uls] for n in supports}
+    bases = []
+    for k, m in enumerate(an.members):
+        for n in {an.frame_members[i][e] for i, _a, _b in m.subs for e in ("i", "j")} & set(all_of):
+            if m.kind == "column" and an.support_kind.get(n) != "wall":
+                bases.append({"point": an.nodes[n], "forces": all_of[n], "side": max(0.1, min(m.section["b"], m.section["h"])),
+                              "name": m.element.Name or "Column", "guid": m.element.GlobalId})
+    ground = min([float(b["point"][2]) for b in bases] + [w.bottom for w in lateral.walls(settings) if w.element.GlobalId in totals], default=0.0)
+    lowest: dict = {}
+    if model is not None:
+        for p in model.piers:
+            foot = model.members[p.member]["i"]
+            if foot in model.supports:
+                lowest.setdefault(p.wall.element.GlobalId, []).append((p, foot))
+    bearing = {g for g in an.wall_loads} | set(an.wall_nodes.values()) | set(lowest)
+    for w in lateral.walls(settings):
+        guid = w.element.GlobalId
+        if guid not in bearing or w.bottom > ground + 0.6:
+            continue
+        forces = np.zeros((len(names), 6))
+        middle = np.array([*((w.a + w.b) / 2), w.bottom])
+        for i, name in enumerate(names):
+            forces[i][2] = sum(f * totals[guid].get(c, 0.0) for c, f in combos[name].items())
+            for _p, foot in lowest.get(guid, ()) if name in moved else ():
+                r = moved[name]["reactions"][foot]
+                arm = np.asarray(model.nodes[foot]) - middle
+                forces[i][:3] += r[:3]
+                forces[i][3:] += r[3:] + np.cross(arm, r[:3])
+        d = (w.b - w.a) / w.length
+        bases.append({"point": middle, "forces": forces, "side": w.thickness, "name": w.element.Name or "Wall", "guid": guid,
+                      "wall": (w.length, d)})
+    report["footings"] = soil.report(an, bases, names, settings)
 
 
 def _public(report: dict) -> dict:
@@ -1177,7 +1472,7 @@ def _public(report: dict) -> dict:
 def _remove_previous(f) -> None:
     import ifcopenshell.api.root
 
-    for cls in ("IfcStructuralPointReaction", "IfcStructuralCurveAction", "IfcStructuralPointConnection"):
+    for cls in ("IfcStructuralPointReaction", "IfcStructuralPointAction", "IfcStructuralCurveAction", "IfcStructuralPointConnection"):
         try:
             found = f.by_type(cls)
         except RuntimeError:
@@ -1185,6 +1480,7 @@ def _remove_previous(f) -> None:
         for e in found:
             if (e.Description or "") == TAG:
                 for rel in list(getattr(e, "AssignedToStructuralItem", ()) or ()) + \
+                        list(getattr(e, "ConnectsStructuralMembers", ()) or ()) + \
                         list(getattr(e, "ConnectedBy", ()) or ()) + list(getattr(e, "AssignedStructuralActivity", ()) or ()):
                     f.remove(rel)
                 ifcopenshell.api.root.remove_product(f, product=e)
@@ -1223,21 +1519,43 @@ def _write_ifc(report: dict, model_guid: str) -> None:
         conn.Description = TAG
         rep = f.createIfcTopologyRepresentation(ctx, "Reference", "Vertex", [vertex(an.nodes[node])])
         conn.Representation = f.createIfcProductDefinitionShape(None, None, [rep])
-        flags = [f.create_entity("IfcBoolean", r is True) for r in restraint]
+        kinds = ("IfcLinearStiffnessMeasure",) * 3 + ("IfcRotationalStiffnessMeasure",) * 3
+        flags = [f.create_entity("IfcBoolean", r is True) if r is True or not r else f.create_entity(k, float(r) * 1000.0)
+                 for r, k in zip(restraint, kinds)]  # D405: springs in N/m and Nm/rad
         conn.AppliedCondition = f.createIfcBoundaryNodeCondition(
             f"{an.support_kind.get(node, 'support')}", *flags)
         connections[node] = conn
         rel_model.append(conn)
     case_groups = {}
-    for case in CASES:
+    used = {c for factors in report["combinations"].values() for c, v in factors.items() if v}
+    for case in [c for c in an.cases if c in CASES or c in used]:
         g = ifcopenshell.api.root.create_entity(f, ifc_class="IfcStructuralLoadCase",
-                                                name={"G": "G dead", "Q": "Q imposed", "S": "S snow"}[case])
+                                                name={"G": "G dead", "Q": "Q imposed", "S": "S snow",
+                                                      **lateral.CASE_NAMES}[case])
         g.Description = TAG
         g.PredefinedType = "LOAD_CASE"
-        g.ActionType = "PERMANENT_G" if case == "G" else "VARIABLE_Q"
-        g.ActionSource = {"G": "DEAD_LOAD_G", "Q": "LIVE_LOAD_Q", "S": "SNOW_S"}[case]
+        g.ActionType = "PERMANENT_G" if case == "G" else "EXTRAORDINARY_A" if case[0] in "ER" else "VARIABLE_Q"
+        g.ActionSource = {"G": "DEAD_LOAD_G", "Q": "LIVE_LOAD_Q", "S": "SNOW_S", "E": "EARTHQUAKE_E", "R": "EARTHQUAKE_E",
+                          "L": "SYSTEM_IMPERFECTION"}.get(case[0], "WIND_W")
         case_groups[case] = g
         rel_model.append(g)
+    lateral_nodes = an.lateral.nodes if an.lateral is not None else an.nodes
+    for case in [c for c in case_groups if c not in (*CASES, "U")]:  # D396: the horizontal force on each node
+        for node, load in an.cases[case]["node"].items():
+            if node not in connections:
+                conn = ifcopenshell.api.root.create_entity(f, ifc_class="IfcStructuralPointConnection", name=f"Node {node}")
+                conn.Description = TAG
+                rep = f.createIfcTopologyRepresentation(ctx, "Reference", "Vertex", [vertex(lateral_nodes[node])])
+                conn.Representation = f.createIfcProductDefinitionShape(None, None, [rep])
+                connections[node] = conn
+                rel_model.append(conn)
+            action = ifcopenshell.api.root.create_entity(f, ifc_class="IfcStructuralPointAction", name=f"{case} on node {node}")
+            action.Description = TAG
+            action.GlobalOrLocal = "GLOBAL_COORDS"
+            action.AppliedLoad = f.createIfcStructuralLoadSingleForce(
+                f"{case} {float(np.abs(load[:2]).max()):.2f} kN", *(float(v) * 1000.0 for v in load[:3]), 0.0, 0.0, 0.0)
+            f.createIfcRelConnectsStructuralActivity(ifcopenshell.guid.new(), None, None, None, connections[node], action)
+            ifcopenshell.api.group.assign_group(f, products=[action], group=case_groups[case])
     # one line action per physical member and case: the average of its sub-member loads
     curves = {}
     for rel in getattr(model, "IsGroupedBy", ()) or ():
@@ -1245,7 +1563,12 @@ def _write_ifc(report: dict, model_guid: str) -> None:
             if item.is_a("IfcStructuralCurveMember"):
                 data = ifcopenshell.util.element.get_pset(item, "KIMBIM_Analytical") or {}
                 curves[data.get("SourceGuid")] = item
-    for case in CASES:
+    joined = {(fm["phys"], n) for fm in an.frame_members for n in (fm["i"], fm["j"]) if n in connections}
+    for k, node in sorted(joined):
+        curve = curves.get(an.members[k].element.GlobalId)
+        if curve is not None:
+            f.createIfcRelConnectsStructuralMember(ifcopenshell.guid.new(), None, None, None, curve, connections[node])
+    for case in [c for c in (*CASES, "U") if c in case_groups]:
         per_member: dict[int, float] = {}
         for l in an.cases[case]["member"]:
             fm = an.frame_members[l["member"]]
@@ -1254,7 +1577,7 @@ def _write_ifc(report: dict, model_guid: str) -> None:
         for k, total in per_member.items():
             m = an.members[k]
             curve = curves.get(m.element.GlobalId)
-            if curve is None or total <= 1e-9:
+            if curve is None or abs(total) <= 1e-9:
                 continue
             action = ifcopenshell.api.root.create_entity(f, ifc_class="IfcStructuralCurveAction",
                                                          name=f"{case} on {m.element.Name or m.kind}")
@@ -1267,7 +1590,7 @@ def _write_ifc(report: dict, model_guid: str) -> None:
             f.createIfcRelConnectsStructuralActivity(ifcopenshell.guid.new(), None, None, None, curve, action)
             ifcopenshell.api.group.assign_group(f, products=[action], group=case_groups[case])
     combos = report["combinations"]
-    uls, uls_react = report["_uls"]
+    uls_react = report["_uls"]
     for name, factors in combos.items():
         g = ifcopenshell.api.root.create_entity(f, ifc_class="IfcStructuralLoadGroup", name=name)
         g.Description = TAG
@@ -1307,18 +1630,30 @@ def _write_ifc(report: dict, model_guid: str) -> None:
 def _write_psets(report: dict) -> list[str]:
     f = B._model
     changed = []
+    others: dict = {}  # D404: walls (their worst pier), slabs and footings
+    for row in [*report["walls"], *report["slabs"], *(x for x in report["footings"] if not x["proposed"])]:
+        if "status" in row and row["utilisation"] >= others.get(row["guid"], {"utilisation": -1})["utilisation"]:
+            others[row["guid"]] = row
+    for row in others.values():
+        e = f.by_guid(row["guid"])
+        pset = ifcopenshell.util.element.get_pset(e, RESULT_PSET)
+        pset = f.by_id(pset["id"]) if pset else ifcopenshell.api.pset.add_pset(f, product=e, name=RESULT_PSET)
+        ifcopenshell.api.pset.edit_pset(f, pset=pset, properties={
+            "MaxUtilisation": float(row["utilisation"]), "Status": row["status"], "GoverningCheck": row["governing"],
+            "Reinforcement": row.get("reinforcement") or None, "Updated": _now()})
+        changed.append(row["guid"])
     for row in report["members"]:
         e = f.by_guid(row["guid"])
         pset = ifcopenshell.util.element.get_pset(e, RESULT_PSET)
         pset = f.by_id(pset["id"]) if pset else ifcopenshell.api.pset.add_pset(f, product=e, name=RESULT_PSET)
         ifcopenshell.api.pset.edit_pset(f, pset=pset, properties={
             "MaxUtilisation": float(row["utilisation"]), "Status": row["status"], "GoverningCheck": row["governing"],
-            "Combination": "ULS/SLS", "Deflection": float(row["deflection"]),
+            "Combination": "ULS/SLS" if row["combination"] in ("ULS", "SLS", "all ULS") else row["combination"], "Deflection": float(row["deflection"]),
             "DeflectionLimit": float(row["deflection_limit"]), "Material": row["material"],
-            "Category": row["category"], "Updated": _now()})
+            "Category": row["category"], "Reinforcement": row.get("reinforcement") or None, "Updated": _now()})
         changed.append(row["guid"])
-    analysed = {row["guid"] for row in report["members"]}
-    for cls in ("IfcColumn", "IfcBeam", "IfcMember"):  # members left out: their old results would mislead
+    analysed = set(changed)
+    for cls in RESULT_CLASSES:  # members left out: their old results would mislead
         for e in f.by_type(cls):
             if e.GlobalId in analysed:
                 continue
@@ -1372,14 +1707,27 @@ def structure_results() -> str:
     if B._model is None:
         return A._fail("no model open")
     rows = []
-    for cls in ("IfcColumn", "IfcBeam", "IfcMember"):
+    for cls in RESULT_CLASSES:
         for e in B._model.by_type(cls):
             data = ifcopenshell.util.element.get_pset(e, RESULT_PSET)
             if data:
                 rows.append({"guid": e.GlobalId, "name": e.Name or "", "utilisation": data.get("MaxUtilisation"),
                              "status": data.get("Status"), "governing": data.get("GoverningCheck"),
+                             "reinforcement": data.get("Reinforcement") or "",
                              "updated": data.get("Updated")})
     return B._dump({"ok": True, "members": rows})
+
+
+def toggle_load_bearing(guids_json: str) -> str:
+    """Mark the walls among these elements as load-bearing, or as not when all of them are. {walls, marked}"""
+    if B._model is None:
+        return A._fail("no model open")
+    walls = [e for g in json.loads(guids_json) if (e := A._by_guid(g)) is not None and e.is_a("IfcWall")]
+    if not walls:
+        return B._dump({"ok": True, "walls": 0, "marked": False})
+    marked = not all((ifcopenshell.util.element.get_pset(w, "Pset_WallCommon") or {}).get("LoadBearing") is True for w in walls)
+    r = json.loads(B.set_property(json.dumps([w.GlobalId for w in walls]), "Pset_WallCommon", "LoadBearing", json.dumps(marked)))
+    return B._dump({**r, "walls": len(walls), "marked": marked})
 
 
 def utilisation_colours() -> str:

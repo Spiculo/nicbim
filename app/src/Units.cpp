@@ -7,6 +7,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QLocale>
+#include <QRegularExpression>
 
 #include <algorithm>
 #include <cmath>
@@ -19,6 +20,7 @@ namespace {
 
 QString s_unit = QStringLiteral("m");
 int s_decimals = 2;
+QString s_areaUnit = QStringLiteral("m²");
 
 // A parsed value: in metres when it carried a unit, else a plain number in the default unit.
 struct Q {
@@ -256,11 +258,46 @@ void setProject(const QString& unit, int decimals)
 QString projectUnit() { return s_unit; }
 int projectDecimals() { return s_decimals; }
 
+void setProjectArea(const QString& unit)
+{
+    const QString u = metresPer(QString(unit).remove(QChar(0x00B2))) > 0 ? unit : QStringLiteral("m²");
+    if (u == s_areaUnit)
+        return;
+    s_areaUnit = u;
+    emit notifier()->changed();
+}
+
+QString lengthText(double metres)
+{
+    return QLocale().toString(metres / metresPer(s_unit), 'f', s_decimals) + QLatin1Char(' ') + s_unit;
+}
+
+QString areaText(double squareMetres)
+{
+    const double side = metresPer(QString(s_areaUnit).remove(QChar(0x00B2)));
+    return QLocale().toString(squareMetres / (side * side), 'f', side < 1 ? s_decimals : std::max(2, s_decimals))
+        + QLatin1Char(' ') + s_areaUnit;
+}
+
+QString volumeText(double cubicMetres)
+{
+    return QLocale().toString(cubicMetres, 'f', std::max(2, s_decimals)) + QStringLiteral(" m³");
+}
+
 std::optional<double> evaluate(const QString& text, double metresPerUnit)
 {
     if (text.trimmed().isEmpty() || metresPerUnit <= 0.0)
         return std::nullopt;
     return Parser(text, metresPerUnit).run();
+}
+
+QString withoutGroups(const QString& text)
+{
+    const QString separator = QLocale().groupSeparator();
+    if (separator.isEmpty() || !text.contains(separator))
+        return text;
+    const QRegularExpression group(QStringLiteral("(?<=\\d)%1(?=\\d{3}(?!\\d))").arg(QRegularExpression::escape(separator)));
+    return QString(text).remove(group);
 }
 
 Notifier* notifier()
@@ -282,23 +319,20 @@ LengthSpinBox::LengthSpinBox(QWidget* parent)
 
 QString LengthSpinBox::textFromValue(double metres) const
 {
-    const QString unit = units::projectUnit();
-    return QLocale().toString(metres / units::metresPer(unit), 'f', units::projectDecimals()) + QLatin1Char(' ') + unit;
+    return units::lengthText(metres);
 }
 
 double LengthSpinBox::valueFromText(const QString& text) const
 {
     const double mpu = units::metresPer(units::projectUnit());
-    QString t = text;
-    t.remove(QLocale().groupSeparator());
+    const QString t = units::withoutGroups(text);
     return units::evaluate(t, mpu).value_or(value() / mpu) * mpu;
 }
 
 QValidator::State LengthSpinBox::validate(QString& text, int& pos) const
 {
     Q_UNUSED(pos);
-    QString t = text;
-    t.remove(QLocale().groupSeparator());
+    const QString t = units::withoutGroups(text);
     const std::optional<double> v = units::evaluate(t, units::metresPer(units::projectUnit()));
     if (!v)
         return QValidator::Intermediate; // still typing ("5'", "3+")

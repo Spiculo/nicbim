@@ -175,6 +175,8 @@ public:
     // D79: the active tool's own drawing in this view (the measure path); null removes it.
     void setToolOverlay(const Handle(AIS_InteractiveObject)& overlay);
     bool hasToolOverlay() const { return !m_toolOverlay.IsNull(); }
+    void setDiagramOverlay(const Handle(AIS_InteractiveObject)& overlay); // D396: stays while tools work
+    bool hasDiagramOverlay() const { return !m_diagramOverlay.IsNull(); }
     // The first element surface under a widget point, world metres (false: none, or no window).
     bool surfacePointAt(const QPointF& widgetPos, gp_Pnt* out);
     QPointF pointerPos() const { return m_pointer; } // the mouse's last position while drawing
@@ -555,6 +557,7 @@ private:
     gp_Dir m_workNormal{0.0, 0.0, 1.0}; // D219: the work plane's normal (a level plane by default)
     Handle(ElementBatch) m_preview;
     Handle(AIS_InteractiveObject) m_toolOverlay;
+    Handle(AIS_InteractiveObject) m_diagramOverlay;
     Handle(AIS_InteractiveObject) m_cutOverlay;
     gp_Pln m_cutOverlayPlane;
     double m_cutOverlayHalfSize = 1.0;

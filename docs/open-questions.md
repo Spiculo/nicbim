@@ -95,8 +95,8 @@ backlog · angle input: absolute (default), relative to previous segment, bearin
 metres (default) or project unit [preferences] · dragged and permanent guides: backlog · Tab cycling reaches
 annotations [option, on] · navigation presets (precision touchpad, Mac trackpad, mouse) [preferences].
 
-**Tool palette (owner)**: look already a setting (keep icons and labels) · add Split / Trim / Join and Slab / Slab
-opening flyouts; users can pin any panel as a permanent tab · panels shrink first on small screens [option, off] ·
+**Tool palette (owner)**: replaced by D407: a toolbar with the user's own tools, order and shortcuts, icons only by
+default, no groups or flyouts; users can pin any panel as a permanent tab · panels shrink first on small screens [option, off] ·
 vertical icon strip with titles [option, off].
 
 **Python console (owner)**: every run is one undo step, dropped when it changed nothing (no empty steps) · Scripting

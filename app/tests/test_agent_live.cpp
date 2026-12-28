@@ -104,6 +104,70 @@ private slots:
         kimbim::PythonEngine::instance().callJson("close_document", {});
     }
 
+    // D390: an agent reads and changes shortcuts and preferences; each change waits for the user's answer.
+    void agentChangesShortcutsAndPreferencesOnlyWithConsent()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        w.resize(1280, 800);
+        w.show();
+        QSignalSpy loaded(&w, &kimbim::MainWindow::loadFinished);
+        QVERIFY(w.openPath(m_nic));
+        QVERIFY(loaded.wait(120000));
+        QTRY_VERIFY_WITH_TIMEOUT(w.findChild<QLabel*>(QStringLiteral("agentStatus"))->isVisible(), 30000);
+        QAction* wall = w.findChild<QAction*>(QStringLiteral("actionWallTool"));
+        QVERIFY(wall);
+        const QList<QKeySequence> before = wall->shortcuts();
+        const auto app = [&](const char* tool, const char* option, const QString& value) {
+            QStringList args{QStringLiteral("app"), QLatin1String(tool)};
+            if (option)
+                args << QLatin1String(option) << value;
+            return runKimbim(m_nic, args);
+        };
+
+        const QJsonObject listed = app("shortcuts", "--search", QStringLiteral("actionWallTool"));
+        QVERIFY2(listed.value("ok").toBool(), qPrintable(QJsonDocument(listed).toJson()));
+        QCOMPARE(listed.value("result").toObject().value("shortcuts").toArray().size(), 1);
+
+        const QString change = QStringLiteral("[{\"command\":\"actionWallTool\",\"keys\":\"Ctrl+Alt+Shift+W\"}]");
+        int asked = 0;
+        QStringList lines;
+        bool allow = false;
+        w.setAgentConfirm([&](const QString&, const QStringList& l) {
+            ++asked;
+            lines = l;
+            return allow;
+        });
+        QJsonObject r = app("set-shortcuts", "--changes", change);
+        QVERIFY(!r.value("ok").toBool());
+        QCOMPARE(r.value("error").toObject().value("code").toString(), QStringLiteral("declined"));
+        QCOMPARE(asked, 1);
+        QCOMPARE(wall->shortcuts(), before);
+
+        allow = true;
+        r = app("set-shortcuts", "--changes", change);
+        QVERIFY2(r.value("ok").toBool(), qPrintable(QJsonDocument(r).toJson()));
+        QCOMPARE(asked, 2);
+        QCOMPARE(wall->shortcut(), QKeySequence(QStringLiteral("Ctrl+Alt+Shift+W"), QKeySequence::PortableText));
+        r = app("set-shortcuts", "--changes", QStringLiteral("[{\"command\":\"actionWallTool\",\"keys\":\"default\"}]"));
+        QVERIFY(r.value("ok").toBool());
+        QCOMPARE(wall->shortcuts(), before);
+
+        // A wrong value never reaches the user; a right one shows the old and new values.
+        asked = 0;
+        r = app("set-preferences", "--changes", QStringLiteral("{\"theme\":\"pink\"}"));
+        QCOMPARE(r.value("error").toObject().value("code").toString(), QStringLiteral("bad_input"));
+        QCOMPARE(asked, 0);
+        const double fov = w.preferences().value(QStringLiteral("field_of_view")).toDouble();
+        r = app("set-preferences", "--changes", QStringLiteral("{\"field_of_view\":%1}").arg(fov + 5));
+        QVERIFY2(r.value("ok").toBool(), qPrintable(QJsonDocument(r).toJson()));
+        QCOMPARE(asked, 1);
+        QVERIFY(lines.value(0).contains(QStringLiteral("field_of_view")));
+        QCOMPARE(w.preferences().value(QStringLiteral("field_of_view")).toDouble(), fov + 5);
+        w.preferences().setValue(QStringLiteral("field_of_view"), fov);
+        w.preferences().save();
+        w.close();
+    }
+
     void cliTaskBecomesAProposalAndIsAccepted()
     {
         kimbim::MainWindow w(nullptr, /*quiet=*/true);

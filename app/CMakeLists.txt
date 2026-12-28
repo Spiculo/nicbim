@@ -49,12 +49,12 @@ qt_add_library(kimbim_core STATIC
     src/DockLayout.cpp src/DockLayout.h
     src/Scene.cpp src/Scene.h
     src/ViewHost.cpp src/ViewHost.h
-    src/ToolPalette.cpp src/ToolPalette.h
+    src/ToolPalette.cpp src/ToolPalette.h src/ToolbarDialog.cpp src/ToolbarDialog.h
     src/ToolOptionsBar.cpp src/ToolOptionsBar.h
     src/StatusStrip.cpp src/StatusStrip.h
     src/ProposalBar.cpp src/ProposalBar.h
     src/ProposalDialog.cpp src/ProposalDialog.h
-    src/AssistantPanel.cpp src/AssistantPanel.h
+    src/AssistantPanel.cpp src/AssistantPanel.h src/AgentAppSettings.cpp src/DrawingDraft.cpp src/QuantitySheets.cpp
     src/TitleBar.cpp src/TitleBar.h
     src/ShortcutsDialog.cpp src/ShortcutsDialog.h
     src/Graphics.cpp src/Graphics.h

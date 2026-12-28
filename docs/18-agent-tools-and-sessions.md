@@ -105,7 +105,8 @@ tool; *gap* is missing; *gated* is deliberate.
 | Saved views (camera, cut planes, section box, style) | `views.list`, `views.save` (level, plan cut, 3D cut planes, layers, style; or `capture` in the app), `views.apply` (app), `views.delete` | section box |
 | Hide/isolate/show all, zoom, view modes | `view.hide`, `view.isolate`, `view.show_all`, `view.zoom` (app; display only) | view modes outside a saved view |
 | Panels, dialogs, menus, drag and drop | out of scope | none: agents never drive the GUI |
-| Preferences, API keys, scripts switch | out of scope | owner-only settings |
+| Shortcuts and app preferences | `app.shortcuts`, `app.set_shortcuts`, `app.preferences`, `app.set_preferences` (D390; the open app, each change confirmed by the user) | none |
+| API keys, `agent_changes`, `agent_scripts` | out of scope | owner-only settings; keys and tokens are never shown |
 | Accept/reject proposals | out of scope | owner-only by design |
 
 ### The short list for "full control"

@@ -46,6 +46,8 @@ class LiveHost:
         self.session = Session.attach(source, kind, client="live")
         self.session._selection_get = lambda: list(self.selection)
         self.session._selection_set = self.select
+        self.session._app = lambda tool: self._app_answers.pop(tool, None)
+        self._app_answers: dict[str, dict] = {}  # D390: tool -> the app's answer to the current request
         self._view_commands: list[dict] = []
         self.session._view = self._view_commands.append
         self.selection: list[str] = []
@@ -157,9 +159,24 @@ class LiveHost:
             rid, request = self._current
         tool = str(request.get("tool") or "")
         spec = catalogue.TOOLS.get(tool)
-        return {"id": rid, "tool": tool, "writes": bool(spec is not None and spec.writes),
+        # D390: an app.* tool is answered by the app itself, once, and only when its input is valid.
+        app = spec is not None and tool.startswith("app.") and tool not in self._app_answers
+        if app:
+            try:
+                catalogue.validate(spec.params, request.get("args") or {})
+            except AgentError:
+                app = False
+        return {"id": rid, "tool": tool, "app": app, "writes": bool(spec is not None and spec.writes),
                 "args": request.get("args") or {}, "client": str(request.get("client") or "live"),
                 "task": str(request.get("task") or "")}
+
+    def app_answer(self, request_id: str, answer: dict) -> dict:
+        """The app's own answer to the pending app.* request, returned by the tool when it runs."""
+        with _lock:
+            if self._current is None or self._current[0] != request_id:
+                return {"ok": False, "error": "stale request"}
+            self._app_answers = {str(self._current[1].get("tool") or ""): answer}
+        return {"ok": True}
 
     def run(self, request_id: str = "") -> dict:
         """Run the pending request (on the app's thread). Returns the reply and what the app must apply."""
@@ -209,6 +226,7 @@ class LiveHost:
             if envelope.get("ok") and str(request.get("tool") or "").split(".")[0] in ("task", "versions"):
                 ui["refresh"] = True
         finally:
+            self._app_answers = {}  # never kept for a later request
             console._lock.release()
         with self._reply_lock:
             self._replies[rid] = envelope
@@ -282,6 +300,12 @@ def pending() -> str:
         return B._dump({"ok": True, "request": None})
     req = _host.pending()
     return B._dump({"ok": True, "request": req})
+
+
+def app_answer(request_id: str, answer_json: str) -> str:
+    if _host is None:
+        return B._dump({"ok": False, "error": "no live host"})
+    return B._dump(_host.app_answer(request_id, json.loads(answer_json)))
 
 
 def run(request_id: str = "") -> str:

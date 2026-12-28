@@ -42,6 +42,16 @@ DEFAULTS: dict[str, dict] = {
         "max_aspect": 4.0,  # rectangular ducts
         "air_density": 1.2,  # kg/m3
         "air_viscosity": 1.5e-5,  # kinematic, m2/s
+        "natural_wind": 2.0,  # m/s at the openings, for the natural ventilation estimate (D397)
+        "natural_delta_t": 3.0,  # K, inside warmer than outside
+        "natural_openable": 0.5,  # part of a window that opens
+        "natural_discharge": 0.61,  # discharge coefficient of an opening
+        "natural_dcp": 0.6,  # pressure coefficient difference between two facades
+        "natural_min_ratio": 0.05,  # openable area / floor area
+        "natural_doors": 0.0,  # part of an outside door that is open; glazed and sliding doors open like windows (D406)
+        "natural_inside_doors": 0.5,  # part of the doors between rooms that is open
+        "natural_vent_height": 0.6,  # m of a curtain wall's opening bays that open
+        "natural_shelter": 1.0,  # part of the wind that buildings not in the model let through
     },
     "fire_settings": {
         "density": 5.0,  # L/min/m2 (ordinary hazard)
@@ -102,15 +112,69 @@ DEFAULTS: dict[str, dict] = {
     },
     "structure_settings": {
         "base_support": "fixed",  # fixed | pinned
+        "design_code": "eurocode",  # eurocode | aci (ACI 318, ASCE 7) | cirsoc (CIRSOC 101-201, INPRES-CIRSOC 103); see CODES
         "bearing_walls": "unless_marked",  # walls carry slabs unless Pset_WallCommon.LoadBearing is false | marked_only | none
         "level_use": {},  # storey name -> use category (A, B, C... keys of use_loads); else default_use
         "merge_tolerance": 0.05,  # m: member ends this close share a node
         "superimposed_dead": 1.5,  # kN/m2
         "snow": 0.0,  # kN/m2 on roofs
+        "wind_speed": 0.0,  # m/s, basic wind speed (EN 1991-1-4); 0: no wind cases (D396)
+        "wind_terrain": "II",  # 0 sea | I lake | II open country | III suburbs | IV city
+        "wind_coefficient": 1.3,  # windward pressure plus leeward suction
         "default_use": "A",
+        # D402: the walls marked as load-bearing (Pset_WallCommon.LoadBearing) and the frame resist wind and earthquake
+        "floors": "rigid",  # rigid | flexible: whether slabs tie the columns and walls of a level together
+        "cracked": {"column": 0.5, "beam": 0.5, "wall": 0.5},  # part of the stiffness of concrete and masonry left
+        "wind_gust": 1.0,  # gust factor of a stiff building (part of the pressure in EN 1991)
+        "wind_damping": 0.012,  # part of critical, for the gusts on a flexible building
+        "wind_diagonal": 0.75,  # part of the wind along X and along Y together, for wind at an angle
+        "wind_torsion": 0.75,  # part of the wind that acts off centre
+        "wind_eccentricity": 0.15,  # how far off, as part of the width
+        "wind_roof": 0.9,  # suction on roofs, inside pressure included
+        "wind_roof_edge": 1.6,  # near the edges of the roof
+        "hill_shape": "none",  # none | ridge | escarpment | hill: the ground near the building
+        "hill_height": 0.0,  # m
+        "hill_length": 0.0,  # m, of the slope the wind goes up
+        "hill_distance": 0.0,  # m, from the top of the slope to the building
+        # D403: earthquake (static lateral forces) and second-order effects
+        "seismic_ag": 0.0,  # g, ground acceleration of the site; 0: no earthquake (EN 1998, INPRES-CIRSOC 103)
+        "seismic_sds": 0.0,  # g, ASCE 7 design spectral accelerations of the site, for the soil it has
+        "seismic_sd1": 0.0,
+        "seismic_soil": "B",  # A rock ... E soft
+        "seismic_spectrum": "1",  # EN 1998: 1 | 2
+        "seismic_factor": 1.5,  # behaviour factor q or R
+        "seismic_importance": 1.0,
+        "seismic_displacement": 1.5,  # q or Cd: real over calculated displacement
+        "seismic_drift": 0.01,  # storey drift / storey height
+        "seismic_torsion": 0.05,  # accidental eccentricity / width
+        "seismic_cross": 0.3,  # part of the other direction that acts together
+        "seismic_period": "formula",  # formula | model
+        "seismic_ct": 0.05,  # T = ct H^power
+        "seismic_ct_power": 0.75,
+        "seismic_mass": {"Q": 0.3, "S": 0.0},  # with the permanent load
+        "second_order": "auto",  # auto | always | never
+        "lean": 0.005,  # out of plumb: 1/200
+        # D404: concrete design, strengths in MPa
+        "concrete_design": {"fc": 25.0, "fy": 500.0, "cover": 0.03, "gamma_c": 1.5, "gamma_s": 1.15, "alpha_cc": 1.0,
+                            "phi_bending": 0.9, "phi_compression": 0.65, "phi_shear": 0.75},
+        "bar_sizes": "8 10 12 16 20 25 32",  # mm
+        "masonry_shear": 100.0,  # kN/m2 with no load on the wall
+        # D405: foundations on soil
+        "soil_bearing": 150.0,  # kN/m2 allowed under service loads
+        "soil_stiffness": 0.0,  # kN/m3, modulus of subgrade reaction; 0: footings do not move
+        "soil_friction": 0.4,
         "use_loads": {"A": 2.0, "B": 3.0, "C": 4.0, "D": 5.0, "E": 7.5, "H": 0.4},  # open table, kN/m2
         "uls": {"G": 1.35, "Q": 1.5, "S": 0.75},
         "sls": {"G": 1.0, "Q": 1.0, "S": 0.5},
+        "uls_wind": {"G": 1.35, "Q": 1.05, "S": 0.75, "W": 1.5},  # wind leading
+        "uls_wind_light": {"G": 1.0, "Q": 0.0, "S": 0.0, "W": 1.5},  # permanent load favourable
+        "sls_wind": {"G": 1.0, "Q": 0.7, "S": 0.5, "W": 1.0},
+        "uls_dead": {"G": 0.0, "Q": 0.0, "S": 0.0},  # more ultimate combinations; all zero: not used
+        "uls_snow": {"G": 0.0, "Q": 0.0, "S": 0.0},
+        "uls_seismic": {"G": 1.0, "Q": 0.3, "S": 0.0, "E": 1.0},
+        "uls_seismic_light": {"G": 0.0, "Q": 0.0, "S": 0.0, "E": 0.0},
+        "combinations": {},  # the project's own: {"name": {"G": 1.0, "Wx": 1.5, ...}} (G Q S U Wx Wy Ex Ey)
+        "sway_limit": 300.0,  # H/300
         "deflection_span": 250.0,  # L/250
         "deflection_cantilever": 125.0,
         "warn_utilisation": 0.9,
@@ -119,8 +183,31 @@ DEFAULTS: dict[str, dict] = {
             "steel": {"E": 210e6, "G": 81e6, "density": 78.5, "f": 355e3, "gamma": 1.0},
             "concrete": {"E": 31e6, "G": 13e6, "density": 25.0, "f": 16.7e3, "gamma": 1.0},
             "timber": {"E": 11e6, "G": 0.69e6, "density": 4.2, "f": 14.8e3, "gamma": 1.0},
+            "masonry": {"E": 4e6, "G": 1.6e6, "density": 18.0, "f": 2e3, "gamma": 1.0},
         },
     },
+}
+# What a design code changes in the defaults (D403); the project's own values come after it.
+CODES = {
+    "eurocode": {},
+    "aci": {
+        "uls": {"G": 1.2, "Q": 1.6, "S": 0.5}, "uls_dead": {"G": 1.4}, "uls_snow": {"G": 1.2, "Q": 1.0, "S": 1.6},
+        "uls_wind": {"G": 1.2, "Q": 1.0, "S": 0.5, "W": 1.0}, "uls_wind_light": {"G": 0.9, "W": 1.0},
+        "sls": {"S": 1.0}, "sls_wind": {"G": 1.0, "Q": 0.75, "S": 0.75, "W": 0.6},
+        "uls_seismic": {"G": 1.2, "Q": 1.0, "S": 0.2, "E": 1.0}, "uls_seismic_light": {"G": 0.9, "E": 1.0},
+        "wind_gust": 0.85, "wind_damping": 0.01, "cracked": {"column": 0.7, "beam": 0.35, "wall": 0.35}, "lean": 0.002,
+        "seismic_factor": 3.0, "seismic_displacement": 3.0, "seismic_drift": 0.02, "seismic_ct": 0.0488,
+        "seismic_mass": {"Q": 0.0, "S": 0.2}, "concrete_design": {"fc": 28.0, "fy": 420.0, "cover": 0.04},
+        "bar_sizes": "10 13 16 19 22 25 29 32", "materials": {"steel": {"f": 311e3}}},  # 0.9 x 345 MPa
+    "cirsoc": {
+        "uls": {"G": 1.2, "Q": 1.6, "S": 0.5}, "uls_dead": {"G": 1.4}, "uls_snow": {"G": 1.2, "Q": 0.5, "S": 1.6},
+        "uls_wind": {"G": 1.2, "Q": 0.5, "S": 0.5, "W": 1.6}, "uls_wind_light": {"G": 0.9, "W": 1.6},
+        "sls": {"S": 1.0}, "sls_wind": {"G": 1.0, "Q": 0.75, "S": 0.75, "W": 1.0},
+        "uls_seismic": {"G": 1.2, "Q": 0.25, "S": 0.2, "E": 1.0}, "uls_seismic_light": {"G": 0.9, "E": 1.0},
+        "wind_gust": 0.85, "wind_damping": 0.01, "cracked": {"column": 0.7, "beam": 0.35, "wall": 0.35}, "lean": 0.002,
+        "seismic_factor": 3.5, "seismic_displacement": 3.5, "seismic_drift": 0.015, "seismic_ct": 0.0488,
+        "seismic_mass": {"Q": 0.25, "S": 0.2}, "concrete_design": {"fc": 25.0, "fy": 420.0},
+        "bar_sizes": "8 10 12 16 20 25 32", "materials": {"steel": {"f": 211e3}}},  # 0.9 x 235 MPa (F-24)
 }
 
 RANGES: dict[str, dict[str, tuple[float, float]]] = {
@@ -130,7 +217,10 @@ RANGES: dict[str, dict[str, tuple[float, float]]] = {
                       "velocity_branch": (0.5, 30), "velocity_terminal": (0.3, 20), "roughness_mm": (0, 10),
                       "k_elbow": (0, 10), "k_tee_branch": (0, 10), "k_tee_straight": (0, 10),
                       "terminal_pa": (0, 1000), "max_aspect": (1, 10), "air_density": (0.5, 2),
-                      "air_viscosity": (1e-6, 1e-4)},
+                      "air_viscosity": (1e-6, 1e-4), "natural_wind": (0, 20), "natural_delta_t": (0, 30),
+                      "natural_openable": (0, 1), "natural_discharge": (0.1, 1), "natural_dcp": (0, 3),
+                      "natural_min_ratio": (0, 1), "natural_doors": (0, 1), "natural_inside_doors": (0, 1),
+                      "natural_vent_height": (0, 5), "natural_shelter": (0, 1)},
     "plumbing_settings": {"velocity_main": (0.2, 6), "velocity_branch": (0.2, 6), "roughness_mm": (0, 5),
                           "fittings_allowance": (0, 2), "supply_pressure_kpa": (10, 2000),
                           "min_flow_pressure_kpa": (0, 1000), "water_viscosity": (1e-7, 1e-4),
@@ -144,20 +234,37 @@ RANGES: dict[str, dict[str, tuple[float, float]]] = {
                             "drop_other": (0.001, 0.2), "resistivity": (0.001, 1)},
     "structure_settings": {"merge_tolerance": (0.0001, 1), "superimposed_dead": (0, 100), "snow": (0, 100),
                            "deflection_span": (10, 10000), "deflection_cantilever": (10, 10000),
-                           "warn_utilisation": (0.1, 1), "stations": (2, 100)},
+                           "warn_utilisation": (0.1, 1), "stations": (2, 100), "wind_speed": (0, 100),
+                           "wind_coefficient": (0, 5), "sway_limit": (10, 10000), "wind_gust": (0.1, 5),
+                           "wind_damping": (0.001, 0.2), "wind_diagonal": (0, 1), "wind_torsion": (0, 1),
+                           "wind_eccentricity": (0, 0.5), "wind_roof": (0, 5), "wind_roof_edge": (0, 5),
+                           "hill_height": (0, 3000), "hill_length": (0, 10000), "hill_distance": (0, 10000),
+                           "seismic_ag": (0, 2), "seismic_sds": (0, 5), "seismic_sd1": (0, 5), "seismic_factor": (1, 10),
+                           "seismic_importance": (0.5, 2), "seismic_displacement": (0.5, 10), "seismic_drift": (0.001, 0.1),
+                           "seismic_torsion": (0, 0.5), "seismic_cross": (0, 1), "seismic_ct": (0.005, 0.2),
+                           "seismic_ct_power": (0.3, 1.2), "lean": (0, 0.02), "masonry_shear": (0, 5000),
+                           "soil_bearing": (1, 20000), "soil_stiffness": (0, 1e7), "soil_friction": (0, 1)},
 }
 CHOICES = {
     ("hvac_settings", "method"): ("en16798", "ach", "per_area"),
     ("plumbing_settings", "method"): ("en806",),
     ("drainage_settings", "method"): ("en12056",),
     ("structure_settings", "base_support"): ("fixed", "pinned"),
+    ("structure_settings", "wind_terrain"): ("0", "I", "II", "III", "IV"),
+    ("structure_settings", "design_code"): tuple(CODES),
+    ("structure_settings", "floors"): ("rigid", "flexible"),
+    ("structure_settings", "hill_shape"): ("none", "ridge", "escarpment", "hill"),
+    ("structure_settings", "seismic_soil"): ("A", "B", "C", "D", "E"),
+    ("structure_settings", "seismic_spectrum"): ("1", "2"),
+    ("structure_settings", "seismic_period"): ("formula", "model"),
+    ("structure_settings", "second_order"): ("auto", "always", "never"),
     ("structure_settings", "bearing_walls"): ("unless_marked", "marked_only", "none"),
 }
 # Tables that take new entries (shaped like an existing entry, or numbers for flat tables)
 OPEN = {("mep_settings", "catalogue"), ("plumbing_settings", "pipe_series"), ("drainage_settings", "pipe_series"),
         ("drainage_settings", "stack_capacity"),
         ("electrical_settings", "demand"), ("electrical_settings", "cable_rating"), ("structure_settings", "use_loads"),
-        ("structure_settings", "materials")}
+        ("structure_settings", "materials"), ("structure_settings", "combinations")}
 KEYS = tuple(DEFAULTS)
 
 
@@ -175,7 +282,13 @@ def get(key: str) -> dict:
     from . import settings
 
     over = settings.current().get(key) or {}
-    return _merge(DEFAULTS[key], over if isinstance(over, dict) else {})
+    return _merge(_defaults(key, over), over if isinstance(over, dict) else {})
+
+
+def _defaults(key: str, over) -> dict:
+    """The defaults, with what the chosen design code changes in them."""
+    code = over.get("design_code") if isinstance(over, dict) and key == "structure_settings" else None
+    return _merge(DEFAULTS[key], CODES.get(code) or {})
 
 
 def _number(v) -> bool:
@@ -228,6 +341,8 @@ def validate(key: str, value) -> str | None:
             continue
         if (e := _shape_error(name, default, v)) is not None:
             return e
+        if (key, name) == ("structure_settings", "bar_sizes") and not all(x.isdigit() and 4 <= int(x) <= 60 for x in v.split() or ["-"]):
+            return "bar_sizes are diameters in mm, with spaces between"
         if (key, name) in CHOICES and v not in CHOICES[(key, name)]:
             return f"{name} is one of {', '.join(CHOICES[(key, name)])}"
         if _number(v) and name in RANGES.get(key, {}):
@@ -245,7 +360,10 @@ def engineering_settings(key: str) -> str:
     """The discipline's settings (merged) and its defaults."""
     if key not in DEFAULTS:
         return B._dump({"ok": False, "error": f"unknown engineering settings {key}"})
-    return B._dump({"ok": True, "settings": get(key), "defaults": copy.deepcopy(DEFAULTS[key])})
+    from . import settings
+
+    return B._dump({"ok": True, "settings": get(key), "defaults": _defaults(key, settings.current().get(key)),
+                    "choices": {name: list(v) for (k, name), v in CHOICES.items() if k == key}})
 
 
 def set_engineering_settings(key: str, changes_json: str) -> str:

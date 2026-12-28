@@ -168,3 +168,38 @@ def test_live_task_and_proposal_reject(app_house):
     assert rejected["ok"], rejected
     assert json.loads(B.agent_proposals())["proposals"] == []
     assert all(w.Name != "Never" for w in B._model.by_type("IfcWall"))
+
+
+def test_app_tools_are_answered_by_the_app(app_house):
+    """D390: shortcuts and preferences belong to the app: it answers once, and only a valid request."""
+    out: dict = {}
+
+    def ask(args):
+        thread = threading.Thread(target=lambda: out.update(e=client.request(str(app_house), "app.set_shortcuts", args)),
+                                  daemon=True)
+        thread.start()
+        while (pending := json.loads(B.agent_live_pending()).get("request")) is None and thread.is_alive():
+            time.sleep(0.01)
+        return thread, pending
+
+    changes = {"changes": [{"command": "actionWallTool", "keys": "W"}]}
+    thread, pending = ask(changes)
+    assert pending["app"] and pending["args"] == changes
+    assert json.loads(B.agent_live_app_answer("another", "{}"))["ok"] is False
+    assert json.loads(B.agent_live_app_answer(pending["id"], json.dumps({"ok": False, "code": "declined"})))["ok"]
+    B.agent_live_run(pending["id"])
+    thread.join(5)
+    assert out["e"]["error"]["code"] == "declined"
+
+    thread, pending = ask(changes)  # the last answer is not used again
+    assert pending["app"]
+    B.agent_live_run(pending["id"])
+    thread.join(5)
+    assert out["e"]["error"]["code"] == "needs_app"
+
+    thread, pending = ask({"changes": [{"command": "actionWallTool"}]})
+    if pending is not None:
+        assert not pending["app"]  # no keys: refused before the user is asked
+        B.agent_live_run(pending["id"])
+    thread.join(5)
+    assert out["e"]["error"]["code"] == "bad_input"

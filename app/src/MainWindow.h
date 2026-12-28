@@ -117,6 +117,8 @@ public:
     void openFile(const QString& path);
     bool isLoading() const { return m_loading; }
     Preferences& preferences() { return m_prefs; }
+    // Tests answer the question a change by an agent asks (D390); (title, changes) -> allowed.
+    void setAgentConfirm(std::function<bool(const QString&, const QStringList&)> answer) { m_agentConfirm = std::move(answer); }
     DockLayout::Placement newViewPlacement() const
     {
         return m_prefs.newViews() == QLatin1String("window") ? DockLayout::Placement::Floating
@@ -192,7 +194,8 @@ public:
         Tag, NorthArrow, ScaleBar, Cloud, AngleDimension, RadialDimension, LevelDimension, // D87, MarkupTools.cpp
         Object, // D86: a library object (LibraryTools.cpp)
         Railing, CurtainWall, // D88, StairTools.cpp; D109 curtain wall
-        Detail }; // D116: an enlarged, cropped plan detail
+        Detail, // D116: an enlarged, cropped plan detail
+        Area, RoomSeparator }; // D392: an area with its tag; a line that bounds rooms (DraftTools.cpp)
     void setTool(Tool tool);
     Tool tool() const { return m_tool; }
     WallTool* wallTool() const { return m_wallTool; }
@@ -417,7 +420,7 @@ public:
     // Click points instead of typing them (QolTools.cpp): `done` gets the points and the wall under
     // the last one. pickPointAt/pickPointMoved are what the view's clicks call (and tests).
     void pickPoints(int count, bool rectangle, const QStringList& hints,
-        std::function<void(const QVector<QPointF>&, const QString&)> done);
+        std::function<void(const QVector<QPointF>&, const QString&)> done, bool repeat = false);
     bool pickingPoints() const { return bool(m_pick); }
     void pickPointAt(QPointF p, double tolerance = 0.05, Qt::KeyboardModifiers mods = {});
     void pickPointMoved(QPointF p, double tolerance, Qt::KeyboardModifiers mods);
@@ -498,6 +501,12 @@ public:
     DraftTool* draftTool() const { return m_draftTool; }
     static bool isDraftTool(Tool tool);
     bool addDrafting(const QString& kind, const QVector<QPointF>& points, bool closed = false);
+    // D393 (DrawingDraft.cpp): the 2D tools on a section or elevation; points in its view coordinates.
+    bool addViewAnnotation(const QString& drawing, const QString& kind, const QVector<QPointF>& points,
+        const QString& text = {}, const QJsonObject& options = {});
+    // D392: an area with its tag from an outline (or one point inside walls); a line that bounds rooms.
+    bool addArea(const QVector<QPointF>& points);
+    bool addRoomSeparator(const QVector<QPointF>& points);
     bool fillAt(QPointF p); // Alt+click with the Fill tool: fill the closed shape around p
     bool fillFromShape();   // D165: magic wand on the selected closed shape
     QJsonObject draftOptions(const QString& kind) const;
@@ -808,6 +817,7 @@ private:
     void loadProjectSettings();
     void resetForNewModel();
     void preferencesDialog();
+    void applyPreferences(); // save them and make the running window follow
     void restartRecoveryTimer();
     void saveLayerStates();
     void openProjectDialog();
@@ -930,6 +940,11 @@ private:
     void pollAgentLive();
     void pollLiveCollab();
     void applyAgentResult(const QJsonObject& result);
+    // D390 (AgentAppSettings.cpp): shortcuts and preferences for the agent, each change confirmed by the user.
+    QJsonObject agentAppRequest(const QString& tool, const QJsonObject& args);
+    QJsonObject agentSetShortcuts(const QJsonArray& changes);
+    QJsonObject agentSetPreferences(const QJsonObject& changes);
+    bool confirmAgentChange(const QString& title, const QString& question, const QStringList& lines);
     void applyViewCommands(const QJsonArray& commands); // D240
     void reviewProposal(const QString& task);
     void acceptProposal(const QString& task, const QJsonObject& resolutions = {});
@@ -943,6 +958,7 @@ private:
     QTimer* m_livePoll = nullptr;
     bool m_agentLive = false;
     int m_agentPollTicks = 0;
+    std::function<bool(const QString&, const QStringList&)> m_agentConfirm; // tests answer the question
 
     void onOpened(const QJsonObject& info);
     void onChunk(const MeshChunk& chunk);
@@ -991,6 +1007,14 @@ private:
     QAction* m_repeatLast = nullptr;
     QAction* m_objectSnaps = nullptr;
     QAction* m_orthoAction = nullptr;
+    void quantitySheetsCommand(); // D395
+    void showDiagram(const QString& quantity); // D396: N, Vz, My, Mz, deflection; empty: none
+    QActionGroup* m_diagramActions = nullptr;
+    QPointer<Viewport> m_diagramView;
+    void mepSpaceCommand(); // D394
+    void sprinklerCommand();
+    void flexRunCommand();
+    QJsonObject m_mepInputs; // the last values typed in the MEP dialogs of this session
     QString m_pendingLabel; // the command being run: its undo step's name
     QTimer* m_pendingTimer = nullptr; // drops the label once the command (and its dialog) is done
     int m_seenStepId = 0;   // the newest undo step already named
@@ -1031,6 +1055,29 @@ private:
     QComboBox* m_draftLineType = nullptr;
     QComboBox* m_draftArcMode = nullptr;
     QComboBox* m_draftPolyMode = nullptr; // D98: polyline or spline
+    static bool isViewTool(Tool tool); // D393
+    DrawingView* draftingView() const; // the drawing in the front tab, when it can be drawn on
+    void setupDrawingDraft();
+    void connectDrawingDraft(DrawingView* view);
+    bool startViewTool(Tool tool);
+    void showViewToolHint();
+    void refreshViewSnaps(DrawingView* view);
+    void viewToolPointer(DrawingView* view, QPointF p, double tolerance, Qt::KeyboardModifiers mods, bool click);
+    void redrawView(DrawingView* view, const QString& key);
+    // D401: trim, offset, tag, points and the finish of a wall, on a section or an elevation
+    bool editView(const char* fn, const QStringList& args, const QString& failed); // reports a refusal
+    void showMarkMenu(DrawingView* view, const QString& guid, QPoint global, int point);
+    void startViewOffset(DrawingView* view, const QString& guid);
+    void applyFillDialog(const QString& fill);
+    QStringList buildingMaterialNames();
+    std::optional<QLineF> m_viewBoundary; // Trim: what the lines are trimmed to
+    QString m_viewOffset;                 // the element a copy is being made of
+    QString m_fillMaterial;               // the last values of the Apply to wall dialog
+    double m_fillThickness = 4.0;         // mm
+    DraftTool* m_viewDraft = nullptr;
+    QVector<QPointF> m_viewPoints; // a dimension's or leader's points so far
+    QComboBox* m_areaScheme = nullptr; // D392
+    QLineEdit* m_areaName = nullptr;
     QComboBox* m_draftPattern = nullptr;
     QSpinBox* m_draftBackground = nullptr; // 0: no background
     QToolButton* m_draftShowArea = nullptr;
@@ -1121,6 +1168,7 @@ private:
     QWidget* m_cutColumn = nullptr;    // the plan-cut slider, in the active model view
     QVector<std::function<void(Viewport*)>> m_viewConnectors;
     ToolPalette* m_palette = nullptr;
+    QAction* m_customizeTools = nullptr; // D407
     QMenu* m_viewMenu = nullptr;
     QMenu* m_viewTemplatesMenu = nullptr; // D186: named layer/scale/purpose snapshots
     ToolOptionsBar* m_toolOptions = nullptr;

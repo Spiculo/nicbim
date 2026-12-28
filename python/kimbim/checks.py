@@ -422,7 +422,7 @@ def _related_pairs(model) -> set:
 _RAY = None
 
 
-def _inside(points, tris) -> "np.ndarray":
+def _inside(points, tris):
     """Which points are inside a closed triangle mesh (tris: n x 3 x 3): ray casting, odd crossings.
     The ray is skewed so it does not run along the faces and edges of axis-aligned shapes."""
     import numpy as np

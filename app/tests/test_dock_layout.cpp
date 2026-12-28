@@ -131,6 +131,134 @@ private slots:
         QVERIFY(layout.view("3d"));
     }
 
+    // D407: the cleanup after a restore (D258) deleted the tool palette at every start.
+    void theToolsSurviveARestoredLayout()
+    {
+        QMainWindow w;
+        kimbim::DockLayout layout(&w);
+        layout.addView("3d", "3D", new QLabel, false);
+        layout.addPanel("tree", "Model", new QLabel);
+        layout.addLeft("tools", "Tools", new QLabel);
+        QVERIFY(layout.restoreLayout(layout.saveLayout()));
+        layout.dropStaleViews();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        ads::CDockWidget* tools = layout.manager()->findDockWidget("tools");
+        QVERIFY(tools);
+        QVERIFY(!tools->isClosed());
+    }
+
+    // D407: a layout saved while the palette was missing brings it back; one saved with it hidden doesn't.
+    void aLayoutWithoutTheToolsPutsThemOnTheLeft()
+    {
+        QByteArray without;
+        {
+            QMainWindow w;
+            kimbim::DockLayout layout(&w);
+            layout.addView("3d", "3D", new QLabel, false);
+            layout.addPanel("tree", "Model", new QLabel);
+            without = layout.saveLayout();
+        }
+        QMainWindow w;
+        w.resize(1200, 800);
+        kimbim::DockLayout layout(&w);
+        layout.addView("3d", "3D", new QLabel, false);
+        layout.addPanel("tree", "Model", new QLabel);
+        layout.addLeft("tools", "Tools", new QLabel);
+        layout.setSideWidths(40, 280);
+        w.show();
+        QCoreApplication::processEvents();
+        QVERIFY(layout.restoreLayout(without));
+        QCoreApplication::processEvents();
+        ads::CDockWidget* tools = layout.manager()->findDockWidget("tools");
+        QVERIFY(tools && tools->dockAreaWidget() && !tools->isClosed() && !tools->isFloating());
+        auto left = [&](const char* key) {
+            QWidget* area = layout.manager()->findDockWidget(key)->dockAreaWidget();
+            return area->mapTo(&w, QPoint(0, 0)).x();
+        };
+        QVERIFY(left("tools") < left("3d"));
+        QVERIFY2(tools->dockAreaWidget()->width() <= 80, qPrintable(QString::number(tools->dockAreaWidget()->width())));
+
+        // Dropped on another side it takes one column or one row, not a third of the window.
+        for (const auto side : {ads::RightDockWidgetArea, ads::TopDockWidgetArea}) {
+            tools->setFloating();
+            QCoreApplication::processEvents();
+            QVERIFY(tools->isFloating());
+            layout.manager()->addDockWidget(side, tools);
+            emit tools->topLevelChanged(false); // what a drop emits
+            QCoreApplication::processEvents();
+            const QSize size = tools->dockAreaWidget()->size();
+            const int thickness = side == ads::TopDockWidgetArea ? size.height() : size.width();
+            QVERIFY2(thickness <= 80, qPrintable(QString::number(thickness)));
+        }
+        layout.dockLeft();
+        QCoreApplication::processEvents();
+        QVERIFY(left("tools") < left("3d"));
+
+        tools->toggleView(false); // hidden by the user: stays hidden
+        const QByteArray hidden = layout.saveLayout();
+        tools->toggleView(true);
+        QVERIFY(layout.restoreLayout(hidden));
+        QVERIFY(tools->isClosed());
+    }
+
+    // D407: the same at a start, where the layout is restored before the window is shown: one column with
+    // its grip, and the panels keep the width they were saved with.
+    void aLayoutWithoutTheToolsIsRepairedBeforeTheWindowShows()
+    {
+        QByteArray without;
+        {
+            QMainWindow w;
+            w.resize(1500, 800);
+            kimbim::DockLayout layout(&w);
+            layout.addView("3d", "3D", new QLabel, false);
+            layout.addPanel("tree", "Model", new QLabel);
+            layout.setSideWidths(40, 306);
+            w.show();
+            QCoreApplication::processEvents();
+            without = layout.saveLayout();
+        }
+        QMainWindow w;
+        w.resize(1280, 800);
+        kimbim::DockLayout layout(&w);
+        layout.addView("3d", "3D", new QLabel, false);
+        layout.addPanel("tree", "Model", new QLabel);
+        layout.addLeft("tools", "Tools", new QLabel);
+        layout.setSideWidths(40, 280);
+        layout.captureDefault();
+        QVERIFY(layout.restoreLayout(without));
+        w.resize(1500, 800); // the saved geometry comes after the layout
+        w.show();
+        QCoreApplication::processEvents();
+        ads::CDockAreaWidget* tools = layout.manager()->findDockWidget("tools")->dockAreaWidget();
+        const int panels = layout.manager()->findDockWidget("tree")->dockAreaWidget()->width();
+        QVERIFY2(tools->width() <= 60, qPrintable(QString::number(tools->width())));
+        QVERIFY2(std::abs(panels - 306) <= 25, qPrintable(QString::number(panels)));
+        const QWidget* grip = layout.manager()->findDockWidget("tools")->tabWidget();
+        QVERIFY(grip->isVisible());
+        QVERIFY2(grip->height() >= 12 && grip->width() >= 16,
+            qPrintable(QStringLiteral("%1x%2").arg(grip->width()).arg(grip->height())));
+    }
+
+    // D407: a first start restores the default layout before the window has its size.
+    void theDefaultLayoutKeepsTheSideWidths()
+    {
+        QMainWindow w;
+        w.resize(1400, 800);
+        kimbim::DockLayout layout(&w);
+        layout.addView("3d", "3D", new QLabel, false);
+        layout.addPanel("tree", "Model", new QLabel);
+        layout.addLeft("tools", "Tools", new QLabel);
+        layout.setSideWidths(40, 280);
+        layout.captureDefault();
+        QVERIFY(!layout.restoreLayout({}));
+        w.show();
+        QCoreApplication::processEvents();
+        const int tools = layout.manager()->findDockWidget("tools")->dockAreaWidget()->width();
+        const int panels = layout.manager()->findDockWidget("tree")->dockAreaWidget()->width();
+        QVERIFY2(tools <= 60, qPrintable(QString::number(tools)));
+        QVERIFY2(std::abs(panels - 280) <= 20, qPrintable(QString::number(panels)));
+    }
+
     void aNewViewOpensRightAfterTheCurrentTab()
     {
         QMainWindow w;

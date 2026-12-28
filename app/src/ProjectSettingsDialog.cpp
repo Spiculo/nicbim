@@ -13,6 +13,7 @@
 #include <QHBoxLayout>
 #include <QJsonArray>
 #include <QLabel>
+#include <QLineEdit>
 #include <QScrollArea>
 #include <QSpinBox>
 #include <QVBoxLayout>
@@ -78,6 +79,16 @@ ProjectSettingsDialog::ProjectSettingsDialog(const QJsonObject& settings, bool k
                           QStringLiteral("ft²"), QStringLiteral("in²")});
     m_areaUnit->setCurrentText(settings.value("area_unit").toString(QStringLiteral("m²")));
     form->addRow(tr("Areas in:"), m_areaUnit);
+    m_documentLanguage = new QComboBox(this); // D400
+    m_documentLanguage->setObjectName(QStringLiteral("documentLanguage"));
+    m_documentLanguage->addItem(QStringLiteral("English"), QStringLiteral("en"));
+    m_documentLanguage->addItem(QStringLiteral("Español"), QStringLiteral("es"));
+    m_documentLanguage->setCurrentIndex(std::max(0, m_documentLanguage->findData(settings.value("document_language").toString())));
+    form->addRow(tr("Tables on sheets in:"), m_documentLanguage);
+    m_currency = new QLineEdit(settings.value("currency").toString(), this);
+    m_currency->setObjectName(QStringLiteral("currency"));
+    m_currency->setMaxLength(8);
+    form->addRow(tr("Currency:"), m_currency);
     m_levelReference = new QComboBox(this); // D92
     m_levelReference->setObjectName(QStringLiteral("levelReference"));
     m_levelReference->addItem(tr("Project zero"), QStringLiteral("project"));
@@ -240,6 +251,10 @@ QJsonObject ProjectSettingsDialog::changes() const
         out.insert("length_unit", m_unit->currentText());
     if (m_areaUnit->currentText() != m_settings.value("area_unit").toString(QStringLiteral("m²")))
         out.insert("area_unit", m_areaUnit->currentText());
+    if (m_documentLanguage->currentData().toString() != m_settings.value("document_language").toString(QStringLiteral("en")))
+        out.insert("document_language", m_documentLanguage->currentData().toString());
+    if (m_currency->text().trimmed() != m_settings.value("currency").toString())
+        out.insert("currency", m_currency->text().trimmed());
     if (m_levelReference->currentData().toString() != m_settings.value("level_reference").toString(QStringLiteral("project")))
         out.insert("level_reference", m_levelReference->currentData().toString());
     if (std::abs(m_seaLevel->value() - m_settings.value("sea_level").toDouble(0.0)) > 1e-9)

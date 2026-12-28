@@ -12,6 +12,7 @@
 
 #include "MainWindow.h"
 #include "PropertiesPanel.h"
+#include "Units.h"
 #include "Viewport.h"
 
 namespace {
@@ -169,6 +170,58 @@ private slots:
         QCOMPARE(edits.count(), 1);
         QCOMPARE(resets.count(), 1);
         QCOMPARE(resets.last().at(1).toString(), QString("Over"));
+    }
+
+    // D391: sizes and quantities come first, in the project's units; the raw property sets are closed.
+    void summaryComesFirstInProjectUnits()
+    {
+        kimbim::units::setProject(QStringLiteral("mm"), 0);
+        kimbim::units::setProjectArea(QStringLiteral("m²"));
+        kimbim::PropertiesPanel panel;
+        const QJsonObject length{{"value", 5.0}, {"varies", false}, {"ifc_type", "IfcLengthMeasure"}, {"editable", true},
+            {"source", "dimension"}};
+        const QJsonObject external{{"value", true}, {"varies", false}, {"ifc_type", "IfcBoolean"}, {"editable", true}};
+        const QJsonObject merged{{"count", 2}, {"guids", QJsonArray{"a", "b"}}, {"types", QJsonArray{"IfcDuctSegment"}},
+            {"name", QJsonObject{{"value", "W"}, {"varies", false}}},
+            {"type_name", QJsonObject{{"value", "Exterior 300"}, {"varies", false}}},
+            {"level", QJsonObject{{"value", QJsonValue()}, {"varies", true}}},
+            {"quantities", QJsonArray{QJsonObject{{"key", "net_side_area"}, {"kind", "area"}, {"value", 12.5}, {"varies", false}, {"total", true}},
+                QJsonObject{{"key", "volume"}, {"kind", "volume"}, {"value", 3.75}, {"varies", false}, {"total", true}}}},
+            {"psets", QJsonObject{{"AReviewSet", QJsonObject{{"Note", external}}}, {"Dimensions", QJsonObject{{"Length", length}}},
+                {"Pset_WallCommon", QJsonObject{{"IsExternal", external}}}}}};
+        panel.showMulti(merged);
+        QTreeWidget* tree = panel.tree();
+        QCOMPARE(tree->topLevelItem(0)->text(1), QStringLiteral("Duct segment"));
+        QCOMPARE(tree->topLevelItem(1)->text(0), QStringLiteral("Dimensions"));
+        QCOMPARE(tree->topLevelItem(2)->text(0), QStringLiteral("Common properties"));
+        QTreeWidgetItem* data = tree->topLevelItem(3);
+        QCOMPARE(data->text(0), QStringLiteral("IFC data"));
+        QVERIFY(!data->isExpanded());
+        QCOMPARE(panel.itemFor("AReviewSet", "Note")->parent()->parent(), data);
+
+        QTreeWidgetItem* item = panel.itemFor("Dimensions", "Length");
+        QCOMPARE(item->text(1), kimbim::units::lengthText(5.0));
+        QVERIFY(item->text(1).endsWith(QStringLiteral(" mm")));
+        QTreeWidgetItem* area = panel.itemFor("Quantities", "net_side_area");
+        QCOMPARE(area->text(0), QStringLiteral("Area (total)"));
+        QCOMPARE(area->text(1), QLocale().toString(12.5, 'f', 2) + QStringLiteral(" m²"));
+        QVERIFY(!(area->flags() & Qt::ItemIsEditable));
+        QCOMPARE(panel.itemFor("Pset_WallCommon", "IsExternal")->text(0), QStringLiteral("External"));
+        QVERIFY(panel.itemFor("Pset_WallCommon", "IsExternal")->toolTip(0).contains("Pset_WallCommon.IsExternal"));
+
+        // A typed length is in the project's unit unless it says another one; the edit is in metres.
+        QSignalSpy spy(&panel, &kimbim::PropertiesPanel::propertyEdited);
+        item->setText(1, QStringLiteral("4200"));
+        QCOMPARE(spy.last().at(1).toString(), QStringLiteral("Length"));
+        QCOMPARE(spy.last().at(2).value<QJsonValue>().toDouble(), 4.2);
+        item->setText(1, QStringLiteral("3.5 m"));
+        QCOMPARE(spy.last().at(2).value<QJsonValue>().toDouble(), 3.5);
+
+        // The IFC data group stays as the user left it for the next selection.
+        data->setExpanded(true);
+        panel.showMulti(merged);
+        QVERIFY(tree->topLevelItem(3)->isExpanded());
+        kimbim::units::setProject(QStringLiteral("m"), 2);
     }
 
     void rebuildingDoesNotEmit()

@@ -1166,7 +1166,9 @@ def properties_multi(guids_json: str) -> str:
             present = [d[name] for d in per_dims if name in d]
             values = [round(v, 6) for v, _ in present]
             varies = len(present) != len(per_dims) or any(v != values[0] for v in values)
-            group[name] = {"value": None if varies else values[0], "varies": varies, "ifc_type": "IfcLengthMeasure",
+            # D391: a slope in % and the risers of a flight are listed with the dimensions but are no lengths
+            measure = "IfcReal" if name in ("Slope %", "Flight split") else "IfcLengthMeasure"
+            group[name] = {"value": None if varies else values[0], "varies": varies, "ifc_type": measure,
                            "editable": all(ed for _, ed in present), "source": "dimension", "type_value": None}
         psets = {authoring.DIMENSIONS: group, **psets}
     # D86/D100: a library object's parameters: a read-only summary (its type, then the first visible
@@ -1198,7 +1200,7 @@ def properties_multi(guids_json: str) -> str:
         psets = {**{k: v for k, v in psets.items() if k == authoring.DIMENSIONS}, library.PARAMETERS: group,
                  **{k: v for k, v in psets.items() if k != authoring.DIMENSIONS}}
     outdated = len(library._outdated(elements))  # D99: objects whose library definition changed
-    from . import renovation
+    from . import renovation, summary
 
     statuses = [renovation.status_of(e) for e in elements if not e.is_a("IfcAnnotation")]
     status = {"value": statuses[0] if statuses and len(set(statuses)) == 1 else None, "varies": len(set(statuses)) > 1}
@@ -1246,6 +1248,8 @@ def properties_multi(guids_json: str) -> str:
         "material": _materials.merged(elements),  # D96: the Material row (None: not shown)
         "classifications": _classifications.summary_for(elements),
         "psets": _with_settings(psets, elements),
+        **summary.heading(elements),  # D391: what the panel shows first
+        "quantities": summary.quantities(elements),
     }
     if outdated:
         payload["library_update"] = outdated
@@ -1590,8 +1594,14 @@ _EXPORTS = {
         "set_sheet_revision",
         "sheet_revision",
     ),
-    "areas": ("area_plan", "massing_report", "create_area_boundary", "mark_area_boundary", "area_boundaries",
+    "areas": ("area_plan", "massing_report", "create_area", "create_area_boundary", "mark_area_boundary", "area_boundaries",
               "delete_area_boundary", "create_area_tag", "area_color_scheme", "set_area_color_scheme"),
+    "structdiagrams": ("structure_diagrams",),
+    "naturalvent": ("natural_ventilation",),
+    "quantitysheets": ("quantity_sections", "create_quantity_sheets"),
+    "viewdraft": ("add_view_annotation", "view_annotations", "move_view_annotations", "delete_view_annotations",
+                  "redraw_view_drawing", "set_view_points", "trim_view_annotation", "offset_view_annotation",
+                  "fill_view_at", "element_at", "tag_on_view", "apply_fill"),
     "guides": ("add_guide", "clear_guides", "guides", "remove_guide"),
     "plugins": ("load_plugins", "plugins_folder", "plugins_state", "install_plugin", "plugin_registry",
                 "set_plugin_enabled", "uninstall_plugin", "verify_plugins"),
@@ -1629,6 +1639,7 @@ _EXPORTS = {
     ),
     "rooms": (
         "create_room",
+        "create_room_separator",
         "edit_room",
         "export_room_schedule",
         "room_schedule",
@@ -1996,7 +2007,7 @@ _EXPORTS = {
     "structanalysis": (  # D247
         "analyse_structure",
         "structure_results",
-        "utilisation_colours",
+        "utilisation_colours", "toggle_load_bearing",
     ),
     "structural": (
         "analysis_model",
@@ -2281,6 +2292,13 @@ def live_collab_checkpoint(branch: str, message: str) -> str:
 
 def agent_live_pending() -> str:
     from .agent import live; return live.pending()
+
+
+def agent_live_app_answer(request_id: str, answer_json: str) -> str:
+    """D390: the app's answer to an agent's app.* request (shortcuts, preferences)."""
+    from .agent import live
+
+    return live.app_answer(request_id, answer_json)
 
 
 def agent_live_run(request_id: str = "") -> str:

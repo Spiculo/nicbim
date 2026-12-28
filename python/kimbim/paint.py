@@ -262,7 +262,7 @@ def painted_faces() -> str:
     if B._model is None:
         return B._dump({"ok": True, "painted": []})
     out = []
-    for plate in B._model.by_type("IfcPlate"):
+    for plate in [*B._model.by_type("IfcPlate"), *B._model.by_type("IfcCovering")]:  # D401: a fill applied to a wall
         data = ifcopenshell.util.element.get_pset(plate, PSET) or {}
         if not data.get("Host"):
             continue

@@ -15,7 +15,9 @@
 #include "ViewCube.h"
 #include "Viewport.h"
 
+#include <AIS_InteractiveContext.hxx>
 #include <Graphic3d_Camera.hxx>
+#include <V3d_Viewer.hxx>
 #include <gp_Pnt.hxx>
 
 class TestNavigation : public QObject {
@@ -86,6 +88,25 @@ private slots:
         QCOMPARE(v.northArrowAngle(), 0.0);
         v.set3DView();
         QVERIFY(!v.northArrowShown()); // hidden again in 3D
+    }
+
+    // The corner overlays are only drawn in a real window, so build them here: the north arrow wrote more
+    // vertices than its array holds, which ended the app in the first plan of a project with true north.
+    void cornerOverlaysCanBeBuilt()
+    {
+        kimbim::Viewport v; // its viewer needs no window for this
+        Handle(AIS_InteractiveContext) context = new AIS_InteractiveContext(v.view()->Viewer());
+        QString error;
+        try {
+            for (const double dpr : {1.0, 2.0}) {
+                for (const double degrees : {0.0, 33.5, -120.0})
+                    context->Display(kimbim::makeNorthArrow(dpr, degrees), 0, 0, false);
+                context->Display(kimbim::makeHomeButton(dpr), 0, 0, false);
+            }
+        } catch (const std::exception& e) {
+            error = QString::fromUtf8(e.what());
+        }
+        QVERIFY2(error.isEmpty(), qPrintable(error));
     }
 
     void pointOnPlaneNeedsAWindow()

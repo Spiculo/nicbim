@@ -4,10 +4,13 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QStandardPaths>
+
+#include <utility>
 
 namespace kimbim {
 
@@ -27,7 +30,88 @@ QString oneOf(const QJsonValue& v, const QStringList& allowed)
     const QString s = v.toString();
     return allowed.contains(s) ? s : allowed.first();
 }
+
+// The values each preference with a fixed list takes, and the range of the numbers (D390).
+const QHash<QString, QStringList>& choicesOf()
+{
+    static const QHash<QString, QStringList> table{
+        {"language", kLanguages}, {"theme", kThemes}, {"new_views", kViews}, {"open_ifc", kOpenIfc},
+        {"new_project_schema", kNewSchema}, {"auto_version", kAutoVersion}, {"drawing_hlr", {"exact", "poly"}},
+        {"scroll_navigation", {"auto", "zoom", "pan", "precision"}}, {"tracker", {"always", "typing", "off"}},
+        {"angle_mode", {"absolute", "relative", "bearing"}}, {"typed_length_unit", {"metres", "project"}},
+        {"select_similar_scope", {"class_predefined", "type", "class"}},
+        {"box_selection", {"direction", "partial", "entire"}}, {"merge_props", {"keep", "refuse"}},
+        {"assistant_provider", {"anthropic", "openai"}}, {"git_pull_diverged", kPullModes},
+        {"update_channel", kUpdateChannels}};
+    return table;
+}
+
+const QHash<QString, std::pair<double, double>>& rangeOf()
+{
+    static const QHash<QString, std::pair<double, double>> table{
+        {"auto_version_every", {1, 10000}}, {"recovery_minutes", {0, 1440}}, {"large_ifc_mb", {0, 100000}},
+        {"drawing_timeout", {0, 86400}}, {"field_of_view", {5, 120}}, {"underlay_opacity", {0.05, 1}},
+        {"git_fetch_minutes", {0, 1440}}};
+    return table;
+}
+
+const QStringList kPrivate{"author_name", "author_email", "http_proxy"}; // a proxy address may hold a password
+const QStringList kNotForAgents{"recent"}; // the app's own memory, not a preference
 } // namespace
+
+bool Preferences::isSensitive(const QString& key)
+{
+    static const QStringList keys{"plugin_folder", "assistant_base_url", "assistant_provider", "http_proxy",
+        "git_server_url", "git_push_after_save", "git_pull_diverged"};
+    return keys.contains(key);
+}
+
+QString Preferences::refusal(const QString& key, const QJsonValue& value)
+{
+    const QJsonObject all = defaults();
+    if (!all.contains(key) || kNotForAgents.contains(key))
+        return QStringLiteral("unknown preference %1").arg(key);
+    const QJsonValue standard = all.value(key);
+    if (value.type() != standard.type())
+        return QStringLiteral("%1 takes %2").arg(key, standard.isBool() ? QStringLiteral("true or false")
+            : standard.isDouble() ? QStringLiteral("a number") : standard.isArray() ? QStringLiteral("a list of texts")
+                                                                                  : QStringLiteral("a text"));
+    if (const auto it = choicesOf().constFind(key); it != choicesOf().constEnd() && !it->contains(value.toString()))
+        return QStringLiteral("%1 is one of: %2").arg(key, it->join(QStringLiteral(", ")));
+    if (const auto it = rangeOf().constFind(key);
+        it != rangeOf().constEnd() && (value.toDouble() < it->first || value.toDouble() > it->second))
+        return QStringLiteral("%1 goes from %2 to %3").arg(key).arg(it->first).arg(it->second);
+    for (const QJsonValue& v : value.toArray())
+        if (!v.isString())
+            return QStringLiteral("%1 takes a list of texts").arg(key);
+    return {};
+}
+
+QJsonArray Preferences::listed() const
+{
+    QJsonArray out;
+    const QJsonObject all = defaults();
+    for (auto it = all.begin(); it != all.end(); ++it) {
+        const QString key = it.key();
+        if (kNotForAgents.contains(key))
+            continue;
+        QJsonObject row{{"key", key}};
+        if (kPrivate.contains(key)) {
+            row.insert("private", true);
+        } else {
+            row.insert("value", value(key));
+            row.insert("default", it.value());
+        }
+        if (choicesOf().contains(key))
+            row.insert("choices", QJsonArray::fromStringList(choicesOf().value(key)));
+        if (rangeOf().contains(key)) {
+            row.insert("min", rangeOf().value(key).first);
+            row.insert("max", rangeOf().value(key).second);
+        }
+        out.append(row);
+    }
+    return out;
+}
 
 Preferences::Preferences(const QString& path)
     : m_path(path)
@@ -69,6 +153,7 @@ QJsonObject Preferences::defaults()
         {"typed_length_unit", "metres"},
         {"tab_annotations", true},
         {"pinned_panels", QJsonArray()},
+        {"toolbar_tools", QJsonArray::fromStringList(defaultToolbar())}, // D407: shown on the left, in order
         {"panels_shrink_first", false},
         {"field_of_view", 45.0},
         {"north_arrow", true},
@@ -231,6 +316,23 @@ QStringList Preferences::pinnedPanels() const
 {
     QStringList out;
     for (const auto& v : value("pinned_panels").toArray())
+        if (v.isString())
+            out << v.toString();
+    return out;
+}
+
+QStringList Preferences::defaultToolbar()
+{
+    return {"actionSelectTool", "actionWallTool", "actionSlabTool", "actionColumnTool", "actionBeamTool",
+        "actionDoorTool", "actionWindowTool", "actionStairTool", "actionRoofTool", "actionRoomTool",
+        "actionLineTool", "actionDimensionTool", "actionTextTool", "actionSectionTool", "actionMoveTool",
+        "actionRotateTool", "actionSplitTool", "actionTrimTool", "actionMirror", "actionMeasureTool"};
+}
+
+QStringList Preferences::toolbarTools() const
+{
+    QStringList out;
+    for (const auto& v : value("toolbar_tools").toArray())
         if (v.isString())
             out << v.toString();
     return out;

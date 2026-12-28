@@ -2,6 +2,7 @@
 // Help > Keyboard shortcuts: the reference lists the real menus and tools, and its search filters.
 #include <QAction>
 #include <QApplication>
+#include <QJsonObject>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
@@ -127,6 +128,56 @@ private slots:
         QCOMPARE(copy->shortcuts().value(0), QKeySequence(Qt::Key_X));
         kimbim::resetShortcutOverride(copy);
         QCOMPARE(copy->shortcuts().value(0), QKeySequence(Qt::Key_W));
+    }
+
+    // D390: commands without keys can take one; keys can be removed, moved, exported and imported.
+    void everyNamedCommandCanBeChanged()
+    {
+        QSettings().clear();
+        QWidget window;
+        auto add = [&](const char* id, const QString& text, const QKeySequence& keys) {
+            auto* a = new QAction(text, &window);
+            a->setObjectName(QLatin1String(id));
+            if (!keys.isEmpty())
+                a->setShortcut(keys);
+            return a;
+        };
+        QAction* wall = add("actionWallTool", QStringLiteral("Wall"), QKeySequence(Qt::Key_W));
+        QAction* slab = add("actionSlabTool", QStringLiteral("Slab"), QKeySequence(Qt::Key_S));
+        QAction* bare = add("actionRoomArea", QStringLiteral("Area"), {});
+        kimbim::applyShortcutOverrides(&window);
+        kimbim::ShortcutsDialog dialog(&window);
+        QVERIFY(findItem(dialog.table(), QStringLiteral("Area"))); // no keys yet, but it is listed
+
+        QCOMPARE(kimbim::shortcutConflicts(&window, bare, QKeySequence(Qt::Key_W)), QList<QAction*>{wall});
+        kimbim::takeShortcut(&window, bare, QKeySequence(Qt::Key_W));
+        QCOMPARE(bare->shortcut(), QKeySequence(Qt::Key_W));
+        QVERIFY(wall->shortcuts().isEmpty());
+        kimbim::clearShortcut(slab);
+        QVERIFY(slab->shortcuts().isEmpty());
+
+        // A new window has the same keys, the removed ones too.
+        const QJsonObject file = kimbim::exportShortcuts(&window);
+        QCOMPARE(file.value("shortcuts").toObject().keys().size(), 3);
+        kimbim::resetAllShortcuts(&window);
+        QCOMPARE(wall->shortcut(), QKeySequence(Qt::Key_W));
+        QCOMPARE(slab->shortcut(), QKeySequence(Qt::Key_S));
+        QVERIFY(bare->shortcuts().isEmpty());
+        QVERIFY(QSettings().allKeys().filter(QStringLiteral("shortcuts/")).isEmpty());
+
+        QVERIFY(kimbim::importShortcuts(&window, file).isEmpty());
+        QCOMPARE(bare->shortcut(), QKeySequence(Qt::Key_W));
+        QVERIFY(wall->shortcuts().isEmpty() && slab->shortcuts().isEmpty());
+        QVERIFY(!kimbim::importShortcuts(&window, QJsonObject{{"format", "other"}}).isEmpty());
+        QCOMPARE(bare->shortcut(), QKeySequence(Qt::Key_W)); // a refused file changes nothing
+
+        QWidget again;
+        auto* copy = new QAction(QStringLiteral("Slab"), &again);
+        copy->setObjectName(QStringLiteral("actionSlabTool"));
+        copy->setShortcut(Qt::Key_S);
+        kimbim::applyShortcutOverrides(&again);
+        QVERIFY(copy->shortcuts().isEmpty());
+        QSettings().clear();
     }
 
     void translatesToSpanish()

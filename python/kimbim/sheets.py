@@ -25,6 +25,7 @@ import ifcopenshell.guid
 from . import app_bridge as B
 from . import authoring as A
 from . import drawings as D
+from .doclang import t
 
 PURPOSE = "SHEET"
 # Landscape, millimetres: ISO A sizes and the US ANSI/ARCH sizes (D232) in inches x 25.4.
@@ -335,12 +336,22 @@ def _cached_size(guid: str):
     return size
 
 
-def _next_number() -> str:
+def _next_number(prefix: str = "A") -> str:
     taken = {_number(d) for d in _sheets()}
     n = 1
-    while f"A{n:02d}" in taken:
+    while f"{prefix}{n:02d}" in taken:
         n += 1
-    return f"A{n:02d}"
+    return f"{prefix}{n:02d}"
+
+
+def _new_sheet(paper: str, title: str, number: str):
+    """Inside an action: a sheet document."""
+    f = B._model
+    info = ifcopenshell.api.document.add_information(f)
+    ifcopenshell.api.document.edit_information(f, information=info, attributes={
+        _number_attr(): number, "Name": (title or "").strip() or f"Sheet {number}",
+        "Purpose": PURPOSE, "Scope": paper})
+    return info
 
 
 def add_sheet(paper: str, title: str) -> str:
@@ -352,11 +363,7 @@ def add_sheet(paper: str, title: str) -> str:
     number = _next_number()
 
     def action():
-        f = B._model
-        info = ifcopenshell.api.document.add_information(f)
-        ifcopenshell.api.document.edit_information(f, information=info, attributes={
-            _number_attr(): number, "Name": (title or "").strip() or f"Sheet {number}",
-            "Purpose": PURPOSE, "Scope": paper})
+        _new_sheet(paper, title, number)
         return 1
 
     return B._dump({**B._run(action, affects_drawings=False), "number": number})
@@ -476,12 +483,17 @@ def delete_sheet(number: str) -> str:
         return A._fail("unknown sheet")
 
     def action():
-        for ref in _views(sheet) + _legends(sheet) + _symbols(sheet):
-            ifcopenshell.api.document.remove_reference(B._model, reference=ref)
-        ifcopenshell.api.document.remove_information(B._model, information=sheet)
+        _remove_sheet(sheet)
         return 1
 
     return B._dump(B._run(action, affects_drawings=False))
+
+
+def _remove_sheet(sheet) -> None:
+    """Inside an action."""
+    for ref in _views(sheet) + _legends(sheet) + _symbols(sheet):
+        ifcopenshell.api.document.remove_reference(B._model, reference=ref)
+    ifcopenshell.api.document.remove_information(B._model, information=sheet)
 
 
 def _free_spot(sheet, w, h):
@@ -1113,9 +1125,20 @@ def _schedule_data(entry) -> dict:
     from . import schedules as Sch
 
     try:
-        return Sch.compute(entry.get("scheme"), Sch._truthy(entry.get("merge")))
+        data = Sch.compute(entry.get("scheme"), Sch._truthy(entry.get("merge")))
     except Exception as ex:
         return {"ok": False, "error": f"{type(ex).__name__}: {ex}"}
+    # D395: a long table continues in other placements: rows [from, to), `to` null in the last one, which
+    # takes every row left (also those added since it was laid out) and the totals.
+    part = entry.get("rows")
+    if data.get("ok") and isinstance(part, list) and len(part) == 2:
+        first, last = int(part[0] or 0), part[1]
+        data = {**data, "rows": data["rows"][first:None if last is None else int(last)]}
+        if last is not None:
+            data["totals"] = []
+        if first:
+            data["scheme"] = {**data["scheme"], "name": f"{t(data['scheme'].get('name') or '')} {t('(continued)')}"}
+    return data
 
 
 def _schedule_height(entry) -> float:
@@ -1272,7 +1295,10 @@ def _table_svg(title, header, body, total_row, entry, css, attr, value, styles=N
             cx += w
         top += TABLE_ROW_H
 
-    row(header, TABLE_HEADER_TEXT, True)
+    # Headings a little too long for their columns get smaller text before they are cut (D395).
+    need = max((len(str(h)) * TABLE_CHAR * TABLE_HEADER_TEXT / max(w - 2 * TABLE_PAD, 0.1) for h, w in zip(header, widths)),
+               default=1.0)
+    row(header, max(TABLE_HEADER_TEXT * 0.65, TABLE_HEADER_TEXT / need / 1.001) if need > 1.0 else TABLE_HEADER_TEXT, True)
     out.append(f'<path d="M{x:.3f},{top:.3f} L{x + width:.3f},{top:.3f}" stroke="#000" stroke-width="0.4"/>')
     for i, cells in enumerate(body):
         row(cells, TABLE_TEXT, row_styles=styles[i] if styles and i < len(styles) else None)
@@ -1300,15 +1326,17 @@ def _schedule_group(entry, index):
     columns = data.get("columns") or []
     unit = data.get("unit") or "m"
     kinds = [c["kind"] for c in columns]
-    header = [c["label"] + Sch.unit_suffix(c["kind"], unit) for c in columns]
-    body = [[Sch._cell_text(v, k) for v, k in zip(r.get("values") or (), kinds)] for r in data.get("rows") or []]
+    header = [t(c["label"]) + Sch.unit_suffix(c["kind"], unit) for c in columns]
+    ours = [c["key"] in ("info:category", "info:price_unit") for c in columns]  # NicBim's own words, not the user's
+    body = [[t(Sch._cell_text(v, k)) if own or isinstance(v, bool) else Sch._cell_text(v, k)
+             for v, k, own in zip(r.get("values") or (), kinds, ours)] for r in data.get("rows") or []]
     totals = data.get("totals") or []
     total_row = None
     if any(v is not None for v in totals):
         total_row = [Sch._cell_text(v, k) for v, k in zip(totals, kinds)]
         if total_row and not total_row[0]:
-            total_row[0] = "Total"
-    name = (data.get("scheme") or {}).get("name") or ""
+            total_row[0] = t("Total")
+    name = t((data.get("scheme") or {}).get("name") or "")
     styles = [r.get("styles") for r in data.get("rows") or []]
     return _table_svg(name, header, body, total_row, entry, "kimbim-schedule", "schedule", name or index,
                       styles=styles), None
@@ -1320,7 +1348,9 @@ def _list_group(entry, index):
         return ""
     header, rows = _list_rows(kind, entry)
     titles = {"drawings": "Drawing list", "sheets": "Sheet list", "revisions": "Revision schedule"}
-    title = str(entry.get("title") or titles.get(kind) or "Table")
+    title = str(entry.get("title") or t(titles.get(kind) or "Table"))
+    if kind != "table":
+        header = [t(h) for h in header]
     return _table_svg(title, header, rows, None, entry, "kimbim-list", "list", kind)
 
 
@@ -1670,7 +1700,7 @@ def _title_block(sheet, width, height, info) -> list:
     out = [f'<rect x="{x0}" y="{y0}" width="{TITLE_W}" height="{TITLE_H}" fill="none" stroke="#000" stroke-width="0.5"/>',
            f'<path d="M{x0},{y0 + 28} L{x0 + TITLE_W},{y0 + 28}" stroke="#000" stroke-width="0.25"/>',
            f'<path d="M{x0 + 130},{y0 + 28} L{x0 + 130},{y0 + TITLE_H}" stroke="#000" stroke-width="0.25"/>',
-           f'<text x="{x0 + 133}" y="{y0 + 34}" font-size="2.5">Sheet</text>',
+           f'<text x="{x0 + 133}" y="{y0 + 34}" font-size="2.5">{t("Sheet")}</text>',
            f'<text x="{x0 + 133}" y="{y0 + 44}" font-size="7">{_esc(fields["sheet_number"])}</text>',
            f'<text x="{x0 + 100}" y="{y0 + 45}" font-size="3">{_esc(fields["scale"])}</text>']
     for x, y, size, value in rows:

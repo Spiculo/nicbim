@@ -117,16 +117,17 @@ public:
         const gp_Pnt tip = at(r, 0), notch = at(-0.25 * r, 0), left = at(-0.6 * r, -0.42 * r), right = at(-0.6 * r, 0.42 * r);
         // The circle.
         const int n = 48;
-        Handle(Graphic3d_ArrayOfSegments) lines = new Graphic3d_ArrayOfSegments(n + 4);
+        Handle(Graphic3d_ArrayOfSegments) lines = new Graphic3d_ArrayOfSegments(2 * (n + 4)); // vertices: two a segment
         for (int i = 0; i < n; ++i) {
             const double a = 2 * M_PI * i / n, b = 2 * M_PI * (i + 1) / n;
             lines->AddVertex(p(r * std::cos(a), r * std::sin(a)));
             lines->AddVertex(p(r * std::cos(b), r * std::sin(b)));
         }
-        for (const gp_Pnt& v : {tip, right, notch, left}) // the needle's outline
-            lines->AddVertex(v);
-        lines->AddVertex(left);
-        lines->AddVertex(tip);
+        const gp_Pnt needle[4] = {tip, right, notch, left};
+        for (int i = 0; i < 4; ++i) {
+            lines->AddVertex(needle[i]);
+            lines->AddVertex(needle[(i + 1) % 4]);
+        }
         Handle(Graphic3d_Group) g = prs->NewGroup();
         g->SetGroupPrimitivesAspect(new Graphic3d_AspectLine3d(Quantity_Color(0.25, 0.28, 0.33, Quantity_TOC_RGB), Aspect_TOL_SOLID, float(1.4 * s)));
         g->AddPrimitiveArray(lines);

@@ -894,31 +894,43 @@ def plan_annotations(storey, to_paper, size_default=TEXT_SIZE, drawing_guid=None
         m = ifcopenshell.util.placement.get_local_placement(a.ObjectPlacement)
         size = float(data.get("Size") or size_default)
         text = data.get("Text") or ""
+        if kind == "text" and data.get("AreaBoundary"):  # D392: an area's tag shows its area as it is now
+            from . import areas
+            from . import authoring
+
+            boundary = authoring._by_guid(data["AreaBoundary"])
+            text = areas.tag_text(boundary) if boundary is not None else text
         pen = data.get("Pen")
-        pen_attr = f' data-pen="{int(pen)}"' if isinstance(pen, int) and not isinstance(pen, bool) else ""
-        out.append(f'<g data-kind="annotation" ifc:guid="{a.GlobalId}"{pen_attr}>')
         pts = []
         for lx, ly in local:
             w = m @ np.array([lx / unit, ly / unit, 0.0, 1.0]) * unit
             pts.append(to_paper(w[0], w[1], w[2]))
-        if kind == "text":
-            out.append(_text(pts[0][0], pts[0][1], text, size, anchor="start"))
-        elif kind == "mark":
-            (cx, cy), r = pts[0], 0.4 * 1000 / SCALE
-            out.append(f'<circle cx="{_f(cx)}" cy="{_f(cy)}" r="{_f(r)}" fill="none"/>')
-            out.append(_text(cx, cy, text, size, baseline="central"))
-        elif kind == "leader" and len(pts) >= 2:
-            out.append(_path(pts))
-            (ax, ay), (bx, by) = pts[0], pts[1]
-            ang = math.atan2(ay - by, ax - bx)
-            head = 1.5
-            out.append(_path([(ax - head * math.cos(ang - 0.35), ay - head * math.sin(ang - 0.35)), (ax, ay),
-                              (ax - head * math.cos(ang + 0.35), ay - head * math.sin(ang + 0.35))]))
-            end = pts[-1]
-            out.append(_text(end[0] + 1.0, end[1], text, size, anchor="start", baseline="central"))
-        elif kind == "dimension" and len(pts) >= 3:
-            out += dimension_chain(pts[:-1], pts[-1], segment_labels(text, len(pts) - 2), size)
-        out.append("</g>")
+        out += note_svg(a.GlobalId, kind, text, pts, size, pen)
+    return out
+
+
+def note_svg(guid: str, kind: str, text: str, pts, size: float, pen=None) -> list:
+    """SVG of a text, mark, leader or dimension chain; `pts` in paper millimetres."""
+    pen_attr = f' data-pen="{int(pen)}"' if isinstance(pen, int) and not isinstance(pen, bool) else ""
+    out = [f'<g data-kind="annotation" ifc:guid="{guid}"{pen_attr}>']
+    if kind == "text":
+        out.append(_text(pts[0][0], pts[0][1], text, size, anchor="start"))
+    elif kind == "mark":
+        (cx, cy), r = pts[0], 0.4 * 1000 / SCALE
+        out.append(f'<circle cx="{_f(cx)}" cy="{_f(cy)}" r="{_f(r)}" fill="none"/>')
+        out.append(_text(cx, cy, text, size, baseline="central"))
+    elif kind == "leader" and len(pts) >= 2:
+        out.append(_path(pts))
+        (ax, ay), (bx, by) = pts[0], pts[1]
+        ang = math.atan2(ay - by, ax - bx)
+        head = 1.5
+        out.append(_path([(ax - head * math.cos(ang - 0.35), ay - head * math.sin(ang - 0.35)), (ax, ay),
+                          (ax - head * math.cos(ang + 0.35), ay - head * math.sin(ang + 0.35))]))
+        end = pts[-1]
+        out.append(_text(end[0] + 1.0, end[1], text, size, anchor="start", baseline="central"))
+    elif kind == "dimension" and len(pts) >= 3:
+        out += dimension_chain(pts[:-1], pts[-1], segment_labels(text, len(pts) - 2), size)
+    out.append("</g>")
     return out
 
 

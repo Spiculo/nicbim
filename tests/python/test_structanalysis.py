@@ -73,7 +73,7 @@ def test_member_self_weight_follows_density_and_area():
 def test_a_heavy_use_fails_the_beams_and_apply_colours_them_red():
     bay()
     assert call(E.set_engineering_settings, "structure_settings",
-                json.dumps({"use_loads": {"X": 1000.0}, "level_use": {"Level 2": "X"}}))["ok"]
+                json.dumps({"use_loads": {"X": 1000.0}, "level_use": {"Level 2": "X"}, "second_order": "never"}))["ok"]
     r = call(SA.analyse_structure, True)
     assert r["ok"] and r["applied"], r
     beams = [m for m in r["members"] if m["kind"] == "beam"]
