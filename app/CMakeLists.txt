@@ -55,6 +55,7 @@ qt_add_library(kimbim_core STATIC
     src/ProposalBar.cpp src/ProposalBar.h
     src/ProposalDialog.cpp src/ProposalDialog.h
     src/ExchangeDialog.cpp src/ExchangeDialog.h src/Exchange.cpp
+    src/GeneratorDialog.cpp src/GeneratorDialog.h src/Generator.cpp
     src/AssistantPanel.cpp src/AssistantPanel.h
     src/TitleBar.cpp src/TitleBar.h
     src/ShortcutsDialog.cpp src/ShortcutsDialog.h
@@ -141,6 +142,7 @@ kimbim_test(test_console)
 kimbim_test(test_construction)
 kimbim_test(test_cost)
 kimbim_test(test_exchange)
+kimbim_test(test_generator)
 kimbim_test(test_properties_panel)
 kimbim_test(test_levels_bar)
 kimbim_test(test_snapper)

@@ -4055,6 +4055,10 @@ void MainWindow::buildModelingToolbar()
     toggleParts->setObjectName(QStringLiteral("actionToggleParts"));
     toggleParts->setToolTip(tr("Show the parts or the original body of the selected divided elements"));
     connect(toggleParts, &QAction::triggered, this, &MainWindow::togglePartsCommand);
+    QAction* generate = model->addAction(tr("&Generate building...")); // D415
+    generate->setObjectName(QStringLiteral("actionGenerateBuilding"));
+    generate->setToolTip(tr("Houses and apartment buildings from a room list and the limits of the plot"));
+    connect(generate, &QAction::triggered, this, &MainWindow::generateBuildingDialog);
     QAction* massingBox = model->addAction(tr("Massing &box...")); // D201
     massingBox->setObjectName(QStringLiteral("actionMassingBox"));
     massingBox->setToolTip(tr("A conceptual massing box on the active level, with floor-area totals"));

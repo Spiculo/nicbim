@@ -2612,6 +2612,283 @@ Intro ejecuta, Mayús+Intro añade una línea, Arriba/Abajo recuperan entradas a
     </message>
 </context>
 <context>
+    <name>kimbim::GeneratorDialog</name>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="215"/>
+        <source>Generate building</source>
+        <translation>Generar edificio</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Option</source>
+        <translation>Opción</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Size</source>
+        <translation>Tamaño</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Floor area</source>
+        <translation>Área construida</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Coverage</source>
+        <translation>Ocupación</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Height</source>
+        <translation>Altura</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Cost</source>
+        <translation>Costo</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="220"/>
+        <source>Issues</source>
+        <translation>Incidencias</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="257"/>
+        <source>Create</source>
+        <translation>Crear</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="272"/>
+        <source>Living room</source>
+        <translation>Estar comedor</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="272"/>
+        <source>Kitchen</source>
+        <translation>Cocina</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="273"/>
+        <location filename="../src/GeneratorDialog.cpp" line="347"/>
+        <source>Bedroom</source>
+        <translation>Dormitorio</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="273"/>
+        <source>Bathroom</source>
+        <translation>Baño</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="321"/>
+        <source>House</source>
+        <translation>Casa</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="322"/>
+        <source>Apartments</source>
+        <translation>Apartamentos</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="327"/>
+        <source>Building:</source>
+        <translation>Edificio:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="328"/>
+        <source>Storeys:</source>
+        <translation>Pisos:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="329"/>
+        <source>Dwellings per floor:</source>
+        <translation>Viviendas por piso:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="330"/>
+        <source>Floor height:</source>
+        <translation>Altura entre pisos:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="334"/>
+        <source>Room</source>
+        <translation>Zona</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="334"/>
+        <source>Area (m²)</source>
+        <translation>Superficie (m²)</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="334"/>
+        <source>Count</source>
+        <translation>Cantidad</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="344"/>
+        <source>Add a room</source>
+        <translation>Añadir una zona</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="352"/>
+        <source>Remove the room</source>
+        <translation>Quitar la zona</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="375"/>
+        <source>Plot width:</source>
+        <translation>Ancho del terreno:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="376"/>
+        <source>Plot depth:</source>
+        <translation>Fondo del terreno:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="377"/>
+        <source>Street side:</source>
+        <translation>Lado de la calle:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="385"/>
+        <source>No limit</source>
+        <translation>Sin límite</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="389"/>
+        <source>Front setback:</source>
+        <translation>Retiro frontal:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="390"/>
+        <source>Side setbacks:</source>
+        <translation>Retiros laterales:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="391"/>
+        <source>Back setback:</source>
+        <translation>Retiro posterior:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="392"/>
+        <source>Windows to boundary:</source>
+        <translation>Ventanas al límite:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="393"/>
+        <source>Least distance from a side with windows to the plot boundary</source>
+        <translation>Distancia mínima de un lado con ventanas al límite del terreno</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="394"/>
+        <source>Maximum height:</source>
+        <translation>Altura máxima:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="395"/>
+        <source>Maximum coverage:</source>
+        <translation>Ocupación máxima:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="396"/>
+        <source>Maximum floor area:</source>
+        <translation>Área construida máxima:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="397"/>
+        <source>Of the plot area</source>
+        <translation>Del área del terreno</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="400"/>
+        <source>Flat</source>
+        <translation>Plana</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="401"/>
+        <source>Gable</source>
+        <translation>A dos aguas</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="402"/>
+        <source>Hip</source>
+        <translation>A cuatro aguas</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="405"/>
+        <source>Roof:</source>
+        <translation>Cubierta:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="406"/>
+        <source>Pitch:</source>
+        <translation>Pendiente:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="416"/>
+        <source>Outside walls:</source>
+        <translation>Muros exteriores:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="417"/>
+        <source>Inside walls:</source>
+        <translation>Muros interiores:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="418"/>
+        <source>Slabs:</source>
+        <translation>Losas:</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="425"/>
+        <source>Generate</source>
+        <translation>Generar</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="497"/>
+        <source>Corridor</source>
+        <translation>Pasillo</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="497"/>
+        <source>Landing</source>
+        <translation>Palier</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="497"/>
+        <source>Level</source>
+        <translation>Nivel</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="497"/>
+        <source>Roof</source>
+        <translation>Cubierta</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/GeneratorDialog.cpp" line="561"/>
+        <source>%n type(s) without a price</source>
+        <translation>
+            <numerusform>%n tipo sin precio</numerusform>
+            <numerusform>%n tipos sin precio</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="563"/>
+        <source>%1 errors, %2 warnings</source>
+        <translation>%1 errores, %2 avisos</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="563"/>
+        <source>None</source>
+        <translation>Ninguno</translation>
+    </message>
+    <message>
+        <location filename="../src/GeneratorDialog.cpp" line="593"/>
+        <source>Floor %1</source>
+        <translation>Piso %1</translation>
+    </message>
+</context>
+<context>
     <name>kimbim::GitDialog</name>
     <message>
         <location filename="../src/GitDialog.cpp" line="78"/>
@@ -4126,7 +4403,7 @@ Only commits this project already knows are replaced: a commit somebody else pus
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="861"/>
-        <location filename="../src/MainWindow.cpp" line="6002"/>
+        <location filename="../src/MainWindow.cpp" line="6006"/>
         <source>Save &amp;version...</source>
         <translation>Guardar &amp;versión...</translation>
     </message>
@@ -4397,7 +4674,7 @@ Only commits this project already knows are replaced: a commit somebody else pus
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="1961"/>
-        <location filename="../src/MainWindow.cpp" line="8262"/>
+        <location filename="../src/MainWindow.cpp" line="8266"/>
         <source>Model</source>
         <translation>Modelo</translation>
     </message>
@@ -4417,68 +4694,68 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>El punto de levantamiento, la rotación del proyecto, el CRS proyectado y el norte verdadero</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12050"/>
         <location filename="../src/MainWindow.cpp" line="12054"/>
-        <location filename="../src/MainWindow.cpp" line="12096"/>
-        <location filename="../src/MainWindow.cpp" line="12112"/>
+        <location filename="../src/MainWindow.cpp" line="12058"/>
+        <location filename="../src/MainWindow.cpp" line="12100"/>
+        <location filename="../src/MainWindow.cpp" line="12116"/>
         <source>Georeferencing</source>
         <translation>Georreferenciación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12076"/>
+        <location filename="../src/MainWindow.cpp" line="12080"/>
         <source>Easting (m):</source>
         <translation>Este (m):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12077"/>
+        <location filename="../src/MainWindow.cpp" line="12081"/>
         <source>Northing (m):</source>
         <translation>Norte (m):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12078"/>
+        <location filename="../src/MainWindow.cpp" line="12082"/>
         <source>Height (m):</source>
         <translation>Altura (m):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12079"/>
+        <location filename="../src/MainWindow.cpp" line="12083"/>
         <source>Rotation (degrees):</source>
         <translation>Rotación (grados):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9325"/>
-        <location filename="../src/MainWindow.cpp" line="10207"/>
-        <location filename="../src/MainWindow.cpp" line="10276"/>
-        <location filename="../src/MainWindow.cpp" line="12080"/>
+        <location filename="../src/MainWindow.cpp" line="9329"/>
+        <location filename="../src/MainWindow.cpp" line="10211"/>
+        <location filename="../src/MainWindow.cpp" line="10280"/>
+        <location filename="../src/MainWindow.cpp" line="12084"/>
         <source>Scale:</source>
         <translation>Escala:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12081"/>
+        <location filename="../src/MainWindow.cpp" line="12085"/>
         <source>True north (degrees):</source>
         <translation>Norte verdadero (grados):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12082"/>
+        <location filename="../src/MainWindow.cpp" line="12086"/>
         <source>CRS name:</source>
         <translation>Nombre del CRS:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12083"/>
+        <location filename="../src/MainWindow.cpp" line="12087"/>
         <source>Geodetic datum:</source>
         <translation>Datum geodésico:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12084"/>
+        <location filename="../src/MainWindow.cpp" line="12088"/>
         <source>Map projection:</source>
         <translation>Proyección cartográfica:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12085"/>
+        <location filename="../src/MainWindow.cpp" line="12089"/>
         <source>Map zone:</source>
         <translation>Zona cartográfica:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12087"/>
+        <location filename="../src/MainWindow.cpp" line="12091"/>
         <source>Clear</source>
         <translation>Borrar</translation>
     </message>
@@ -4495,27 +4772,27 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation type="vanished">Colocar lista de láminas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8854"/>
-        <location filename="../src/MainWindow.cpp" line="8884"/>
+        <location filename="../src/MainWindow.cpp" line="8858"/>
+        <location filename="../src/MainWindow.cpp" line="8888"/>
         <source>Schedule</source>
         <translation>Tabla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8854"/>
+        <location filename="../src/MainWindow.cpp" line="8858"/>
         <source>There are no schedules to place</source>
         <translation>No hay tablas para colocar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8871"/>
-        <location filename="../src/MainWindow.cpp" line="9603"/>
+        <location filename="../src/MainWindow.cpp" line="8875"/>
+        <location filename="../src/MainWindow.cpp" line="9607"/>
         <source>Schedule:</source>
         <translation>Planilla:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4218"/>
-        <location filename="../src/MainWindow.cpp" line="5707"/>
-        <location filename="../src/MainWindow.cpp" line="8872"/>
-        <location filename="../src/MainWindow.cpp" line="11569"/>
+        <location filename="../src/MainWindow.cpp" line="4222"/>
+        <location filename="../src/MainWindow.cpp" line="5711"/>
+        <location filename="../src/MainWindow.cpp" line="8876"/>
+        <location filename="../src/MainWindow.cpp" line="11573"/>
         <location filename="../src/Underlays.cpp" line="86"/>
         <location filename="../src/Underlays.cpp" line="100"/>
         <location filename="../src/QolTools.cpp" line="1301"/>
@@ -4525,12 +4802,12 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Ancho:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8865"/>
+        <location filename="../src/MainWindow.cpp" line="8869"/>
         <source>Merge identical items</source>
         <translation>Combinar elementos idénticos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8900"/>
+        <location filename="../src/MainWindow.cpp" line="8904"/>
         <source>List</source>
         <translation>Lista</translation>
     </message>
@@ -4545,66 +4822,66 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Exportar el modelo, una selección, un nivel o algunas clases a un archivo IFC</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10993"/>
         <location filename="../src/MainWindow.cpp" line="10997"/>
-        <location filename="../src/MainWindow.cpp" line="11042"/>
-        <location filename="../src/MainWindow.cpp" line="11052"/>
-        <location filename="../src/MainWindow.cpp" line="11086"/>
+        <location filename="../src/MainWindow.cpp" line="11001"/>
+        <location filename="../src/MainWindow.cpp" line="11046"/>
+        <location filename="../src/MainWindow.cpp" line="11056"/>
+        <location filename="../src/MainWindow.cpp" line="11090"/>
         <source>Export IFC</source>
         <translation>Exportar IFC</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11031"/>
+        <location filename="../src/MainWindow.cpp" line="11035"/>
         <source>Property renames:</source>
         <translation>Renombrar propiedades:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11029"/>
+        <location filename="../src/MainWindow.cpp" line="11033"/>
         <source>Pset.Property=NewName, one per line</source>
         <translation>Pset.Propiedad=NuevoNombre, uno por línea</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11032"/>
+        <location filename="../src/MainWindow.cpp" line="11036"/>
         <source>File:</source>
         <translation>Archivo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11033"/>
+        <location filename="../src/MainWindow.cpp" line="11037"/>
         <source>Scope:</source>
         <translation>Alcance:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11034"/>
+        <location filename="../src/MainWindow.cpp" line="11038"/>
         <source>Levels:</source>
         <translation>Niveles:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11035"/>
+        <location filename="../src/MainWindow.cpp" line="11039"/>
         <source>Classes:</source>
         <translation>Clases:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11022"/>
+        <location filename="../src/MainWindow.cpp" line="11026"/>
         <source>Include annotations</source>
         <translation>Incluir anotaciones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11024"/>
+        <location filename="../src/MainWindow.cpp" line="11028"/>
         <source>Include spaces</source>
         <translation>Incluir espacios</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11026"/>
+        <location filename="../src/MainWindow.cpp" line="11030"/>
         <source>Include openings</source>
         <translation>Incluir huecos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11052"/>
+        <location filename="../src/MainWindow.cpp" line="11056"/>
         <source>Choose a file</source>
         <translation>Elija un archivo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="11091"/>
+        <location filename="../src/MainWindow.cpp" line="11095"/>
         <source>IFC exported: %n product(s)</source>
         <translation>
             <numerusform>IFC exportado: %n producto</numerusform>
@@ -4622,13 +4899,13 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Mostrar otro archivo IFC en este proyecto como referencia de solo lectura</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10363"/>
-        <location filename="../src/MainWindow.cpp" line="10369"/>
+        <location filename="../src/MainWindow.cpp" line="10367"/>
+        <location filename="../src/MainWindow.cpp" line="10373"/>
         <source>Link model</source>
         <translation>Vincular modelo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="10374"/>
+        <location filename="../src/MainWindow.cpp" line="10378"/>
         <source>Linked model: %n element(s)</source>
         <translation>
             <numerusform>Modelo vinculado: %n elemento</numerusform>
@@ -4636,115 +4913,115 @@ Only commits this project already knows are replaced: a commit somebody else pus
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10380"/>
-        <location filename="../src/MainWindow.cpp" line="10465"/>
-        <location filename="../src/MainWindow.cpp" line="10475"/>
-        <location filename="../src/MainWindow.cpp" line="10493"/>
-        <location filename="../src/MainWindow.cpp" line="10505"/>
-        <location filename="../src/MainWindow.cpp" line="10519"/>
+        <location filename="../src/MainWindow.cpp" line="10384"/>
+        <location filename="../src/MainWindow.cpp" line="10469"/>
+        <location filename="../src/MainWindow.cpp" line="10479"/>
+        <location filename="../src/MainWindow.cpp" line="10497"/>
+        <location filename="../src/MainWindow.cpp" line="10509"/>
         <location filename="../src/MainWindow.cpp" line="10523"/>
-        <location filename="../src/MainWindow.cpp" line="10528"/>
-        <location filename="../src/MainWindow.cpp" line="10541"/>
-        <location filename="../src/MainWindow.cpp" line="10556"/>
+        <location filename="../src/MainWindow.cpp" line="10527"/>
+        <location filename="../src/MainWindow.cpp" line="10532"/>
+        <location filename="../src/MainWindow.cpp" line="10545"/>
+        <location filename="../src/MainWindow.cpp" line="10560"/>
         <source>Linked models</source>
         <translation>Modelos vinculados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9476"/>
-        <location filename="../src/MainWindow.cpp" line="9763"/>
-        <location filename="../src/MainWindow.cpp" line="9912"/>
-        <location filename="../src/MainWindow.cpp" line="10385"/>
-        <location filename="../src/MainWindow.cpp" line="10574"/>
-        <location filename="../src/MainWindow.cpp" line="10677"/>
+        <location filename="../src/MainWindow.cpp" line="9480"/>
+        <location filename="../src/MainWindow.cpp" line="9767"/>
+        <location filename="../src/MainWindow.cpp" line="9916"/>
+        <location filename="../src/MainWindow.cpp" line="10389"/>
+        <location filename="../src/MainWindow.cpp" line="10578"/>
+        <location filename="../src/MainWindow.cpp" line="10681"/>
         <source>Name</source>
         <translation>Nombre</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10385"/>
+        <location filename="../src/MainWindow.cpp" line="10389"/>
         <source>Path</source>
         <translation>Ruta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10385"/>
+        <location filename="../src/MainWindow.cpp" line="10389"/>
         <location filename="../src/Engineering.cpp" line="517"/>
         <source>Elements</source>
         <translation>Elementos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10385"/>
-        <location filename="../src/MainWindow.cpp" line="10574"/>
+        <location filename="../src/MainWindow.cpp" line="10389"/>
+        <location filename="../src/MainWindow.cpp" line="10578"/>
         <source>Updated</source>
         <translation>Actualizado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10442"/>
-        <location filename="../src/MainWindow.cpp" line="10611"/>
+        <location filename="../src/MainWindow.cpp" line="10446"/>
+        <location filename="../src/MainWindow.cpp" line="10615"/>
         <source>Update</source>
         <translation>Actualizar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10443"/>
-        <location filename="../src/MainWindow.cpp" line="10551"/>
+        <location filename="../src/MainWindow.cpp" line="10447"/>
+        <location filename="../src/MainWindow.cpp" line="10555"/>
         <source>Unlink</source>
         <translation>Desvincular</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10434"/>
+        <location filename="../src/MainWindow.cpp" line="10438"/>
         <source>Make editable...</source>
         <translation>Hacer editable...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10435"/>
+        <location filename="../src/MainWindow.cpp" line="10439"/>
         <source>Replace this read-only link with normal, editable elements tagged with their source identity</source>
         <translation>Reemplazar este vínculo de solo lectura por elementos normales y editables etiquetados con su identidad de origen</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10436"/>
+        <location filename="../src/MainWindow.cpp" line="10440"/>
         <source>Monitor changes...</source>
         <translation>Monitorizar cambios...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10439"/>
+        <location filename="../src/MainWindow.cpp" line="10443"/>
         <source>Push edits to source...</source>
         <translation>Enviar cambios al origen...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10440"/>
+        <location filename="../src/MainWindow.cpp" line="10444"/>
         <source>Write local edits of monitored copies back to their linked IFC files</source>
         <translation>Escribir los cambios locales de las copias monitorizadas en sus archivos IFC vinculados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10511"/>
+        <location filename="../src/MainWindow.cpp" line="10515"/>
         <source>Monitored links: %1 pushed, %2 conflict(s)</source>
         <translation>Vínculos monitorizados: %1 enviados, %2 conflicto(s)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10437"/>
+        <location filename="../src/MainWindow.cpp" line="10441"/>
         <source>Sync monitored...</source>
         <translation>Sincronizar monitorizados...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10438"/>
+        <location filename="../src/MainWindow.cpp" line="10442"/>
         <source>Apply changed source attributes and properties to host copies that were not edited here</source>
         <translation>Aplicar los atributos y propiedades de origen cambiados a las copias locales que no se editaron aquí</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10498"/>
+        <location filename="../src/MainWindow.cpp" line="10502"/>
         <source>Monitored links: %1 applied, %2 conflict(s)</source>
         <translation>Vínculos monitorizados: %1 aplicados, %2 conflicto(s)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10459"/>
+        <location filename="../src/MainWindow.cpp" line="10463"/>
         <source>Make editable</source>
         <translation>Hacer editable</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10460"/>
+        <location filename="../src/MainWindow.cpp" line="10464"/>
         <source>Replace the link to &quot;%1&quot; with editable copies?</source>
         <translation>¿Reemplazar el vínculo con &quot;%1&quot; por copias editables?</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="10470"/>
+        <location filename="../src/MainWindow.cpp" line="10474"/>
         <source>%n editable element(s) copied</source>
         <translation>
             <numerusform>%n elemento editable copiado</numerusform>
@@ -4752,47 +5029,47 @@ Only commits this project already knows are replaced: a commit somebody else pus
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10487"/>
+        <location filename="../src/MainWindow.cpp" line="10491"/>
         <source>Monitor changes</source>
         <translation>Monitorizar cambios</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10481"/>
+        <location filename="../src/MainWindow.cpp" line="10485"/>
         <source>%1: %2 changed, %3 removed, %4 new</source>
         <translation>%1: %2 cambiados, %3 eliminados, %4 nuevos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10488"/>
+        <location filename="../src/MainWindow.cpp" line="10492"/>
         <source>No monitored linked models.</source>
         <translation>No hay modelos vinculados monitorizados.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10432"/>
+        <location filename="../src/MainWindow.cpp" line="10436"/>
         <source>Open source</source>
         <translation>Abrir el origen</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10433"/>
+        <location filename="../src/MainWindow.cpp" line="10437"/>
         <source>Open the linked IFC in a second NicBim window; saving it updates this link</source>
         <translation>Abrir el IFC vinculado en otra ventana de NicBim; al guardarlo se actualiza este vínculo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10519"/>
+        <location filename="../src/MainWindow.cpp" line="10523"/>
         <source>The linked file is missing.</source>
         <translation>Falta el archivo vinculado.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10523"/>
+        <location filename="../src/MainWindow.cpp" line="10527"/>
         <source>Could not start another NicBim window.</source>
         <translation>No se pudo abrir otra ventana de NicBim.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10969"/>
+        <location filename="../src/MainWindow.cpp" line="10973"/>
         <source>Could not refresh the linked models: %1</source>
         <translation>No se pudieron actualizar los modelos vinculados: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="10974"/>
+        <location filename="../src/MainWindow.cpp" line="10978"/>
         <source>Refreshed %n linked model(s) after their file changed</source>
         <translation>
             <numerusform>%n modelo vinculado actualizado tras cambiar su archivo</numerusform>
@@ -4800,85 +5077,85 @@ Only commits this project already knows are replaced: a commit somebody else pus
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10441"/>
+        <location filename="../src/MainWindow.cpp" line="10445"/>
         <source>Update changed</source>
         <translation>Actualizar cambiados</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="236"/>
-        <location filename="../src/MainWindow.cpp" line="10385"/>
-        <location filename="../src/MainWindow.cpp" line="11269"/>
+        <location filename="../src/MainWindow.cpp" line="10389"/>
+        <location filename="../src/MainWindow.cpp" line="11273"/>
         <location filename="../src/Engineering.cpp" line="813"/>
         <source>Status</source>
         <translation>Estado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10419"/>
+        <location filename="../src/MainWindow.cpp" line="10423"/>
         <source>Changed</source>
         <translation>Cambiado</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="2842"/>
-        <location filename="../src/MainWindow.cpp" line="10418"/>
+        <location filename="../src/MainWindow.cpp" line="10422"/>
         <source>Missing</source>
         <translation>Falta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10419"/>
+        <location filename="../src/MainWindow.cpp" line="10423"/>
         <source>Unreadable</source>
         <translation>Ilegible</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10552"/>
+        <location filename="../src/MainWindow.cpp" line="10556"/>
         <source>Remove the link to &quot;%1&quot;?</source>
         <translation>¿Quitar el vínculo con «%1»?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4391"/>
+        <location filename="../src/MainWindow.cpp" line="4395"/>
         <source>&amp;Links...</source>
         <translation>&amp;Vínculos...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4393"/>
+        <location filename="../src/MainWindow.cpp" line="4397"/>
         <source>Update or remove the linked IFC references</source>
         <translation>Actualizar o quitar las referencias IFC vinculadas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8912"/>
-        <location filename="../src/MainWindow.cpp" line="8918"/>
-        <location filename="../src/MainWindow.cpp" line="8929"/>
-        <location filename="../src/MainWindow.cpp" line="8948"/>
+        <location filename="../src/MainWindow.cpp" line="8916"/>
+        <location filename="../src/MainWindow.cpp" line="8922"/>
+        <location filename="../src/MainWindow.cpp" line="8933"/>
+        <location filename="../src/MainWindow.cpp" line="8952"/>
         <source>Title block template</source>
         <translation>Plantilla de cajetín</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8913"/>
+        <location filename="../src/MainWindow.cpp" line="8917"/>
         <source>Template name:</source>
         <translation>Nombre de la plantilla:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8913"/>
+        <location filename="../src/MainWindow.cpp" line="8917"/>
         <source>Office</source>
         <translation>Oficina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8921"/>
+        <location filename="../src/MainWindow.cpp" line="8925"/>
         <source>Title block template saved</source>
         <translation>Plantilla de cajetín guardada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8929"/>
+        <location filename="../src/MainWindow.cpp" line="8933"/>
         <source>There are no title block templates yet</source>
         <translation>Todavía no hay plantillas de cajetín</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8938"/>
+        <location filename="../src/MainWindow.cpp" line="8942"/>
         <source>Apply title block template</source>
         <translation>Aplicar plantilla de cajetín</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="1774"/>
-        <location filename="../src/MainWindow.cpp" line="8939"/>
+        <location filename="../src/MainWindow.cpp" line="8943"/>
         <source>Template:</source>
         <translation>Plantilla:</translation>
     </message>
@@ -4891,142 +5168,142 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation type="vanished">Aplicar plantilla de cajetín...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4399"/>
+        <location filename="../src/MainWindow.cpp" line="4403"/>
         <source>Curtain &amp;wall settings...</source>
         <translation>Ajustes del muro &amp;cortina...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4401"/>
+        <location filename="../src/MainWindow.cpp" line="4405"/>
         <source>Height, mullion spacing and panel thickness of the selected curtain wall</source>
         <translation>Altura, separación de montantes y espesor del panel del muro cortina seleccionado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11106"/>
+        <location filename="../src/MainWindow.cpp" line="11110"/>
         <source>Curtain wall settings</source>
         <translation>Ajustes del muro cortina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11097"/>
+        <location filename="../src/MainWindow.cpp" line="11101"/>
         <source>Select one curtain wall first</source>
         <translation>Primero seleccione un muro cortina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11102"/>
-        <location filename="../src/MainWindow.cpp" line="11240"/>
-        <location filename="../src/MainWindow.cpp" line="11253"/>
+        <location filename="../src/MainWindow.cpp" line="11106"/>
+        <location filename="../src/MainWindow.cpp" line="11244"/>
+        <location filename="../src/MainWindow.cpp" line="11257"/>
         <source>Curtain wall</source>
         <translation>Muro cortina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11123"/>
+        <location filename="../src/MainWindow.cpp" line="11127"/>
         <source>Mullion spacing:</source>
         <translation>Separación de montantes:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11125"/>
+        <location filename="../src/MainWindow.cpp" line="11129"/>
         <source>Mullion width:</source>
         <translation>Ancho del montante:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11126"/>
+        <location filename="../src/MainWindow.cpp" line="11130"/>
         <source>Mullion depth:</source>
         <translation>Profundidad del montante:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11127"/>
+        <location filename="../src/MainWindow.cpp" line="11131"/>
         <source>Rail depth:</source>
         <translation>Profundidad del travesaño:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11124"/>
+        <location filename="../src/MainWindow.cpp" line="11128"/>
         <source>Panel thickness:</source>
         <translation>Espesor del panel:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11257"/>
+        <location filename="../src/MainWindow.cpp" line="11261"/>
         <source>Curtain wall updated</source>
         <translation>Muro cortina actualizado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4387"/>
+        <location filename="../src/MainWindow.cpp" line="4391"/>
         <source>Building &amp;pad...</source>
         <translation>Plataforma del &amp;edificio...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4389"/>
+        <location filename="../src/MainWindow.cpp" line="4393"/>
         <source>Flatten a polygonal part of a terrain to a building pad elevation</source>
         <translation>Aplanar una parte poligonal de un terreno a la cota de una plataforma</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9958"/>
         <location filename="../src/MainWindow.cpp" line="9962"/>
-        <location filename="../src/MainWindow.cpp" line="9986"/>
-        <location filename="../src/MainWindow.cpp" line="10007"/>
-        <location filename="../src/MainWindow.cpp" line="10014"/>
+        <location filename="../src/MainWindow.cpp" line="9966"/>
+        <location filename="../src/MainWindow.cpp" line="9990"/>
+        <location filename="../src/MainWindow.cpp" line="10011"/>
+        <location filename="../src/MainWindow.cpp" line="10018"/>
         <source>Building pad</source>
         <translation>Plataforma del edificio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9958"/>
-        <location filename="../src/MainWindow.cpp" line="11485"/>
-        <location filename="../src/MainWindow.cpp" line="11537"/>
-        <location filename="../src/MainWindow.cpp" line="11593"/>
-        <location filename="../src/MainWindow.cpp" line="11633"/>
-        <location filename="../src/MainWindow.cpp" line="11758"/>
+        <location filename="../src/MainWindow.cpp" line="9962"/>
+        <location filename="../src/MainWindow.cpp" line="11489"/>
+        <location filename="../src/MainWindow.cpp" line="11541"/>
+        <location filename="../src/MainWindow.cpp" line="11597"/>
+        <location filename="../src/MainWindow.cpp" line="11637"/>
+        <location filename="../src/MainWindow.cpp" line="11762"/>
         <source>Create a terrain first</source>
         <translation>Crea primero un terreno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9975"/>
+        <location filename="../src/MainWindow.cpp" line="9979"/>
         <source>Pad elevation:</source>
         <translation>Cota de la plataforma:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9976"/>
+        <location filename="../src/MainWindow.cpp" line="9980"/>
         <source>Outline:</source>
         <translation>Contorno:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9972"/>
+        <location filename="../src/MainWindow.cpp" line="9976"/>
         <source>One point per line: x, y (metres); the polygon closes itself</source>
         <translation>Un punto por línea: x, y (metros); el polígono se cierra solo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9978"/>
+        <location filename="../src/MainWindow.cpp" line="9982"/>
         <source>Add pad</source>
         <translation>Añadir plataforma</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9979"/>
+        <location filename="../src/MainWindow.cpp" line="9983"/>
         <source>Clear pads</source>
         <translation>Borrar plataformas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9990"/>
+        <location filename="../src/MainWindow.cpp" line="9994"/>
         <source>Building pads cleared</source>
         <translation>Plataformas borradas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10007"/>
+        <location filename="../src/MainWindow.cpp" line="10011"/>
         <source>Enter at least three points as x, y</source>
         <translation>Introduzca al menos tres puntos como x, y</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10024"/>
+        <location filename="../src/MainWindow.cpp" line="10028"/>
         <source>Building pad applied</source>
         <translation>Plataforma aplicada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10020"/>
+        <location filename="../src/MainWindow.cpp" line="10024"/>
         <source>Building pad applied — cut %1 m³, fill %2 m³</source>
         <translation>Plataforma aplicada — desmonte %1 m³, terraplén %2 m³</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9974"/>
-        <location filename="../src/MainWindow.cpp" line="11510"/>
-        <location filename="../src/MainWindow.cpp" line="11563"/>
-        <location filename="../src/MainWindow.cpp" line="11608"/>
-        <location filename="../src/MainWindow.cpp" line="11789"/>
+        <location filename="../src/MainWindow.cpp" line="9978"/>
+        <location filename="../src/MainWindow.cpp" line="11514"/>
+        <location filename="../src/MainWindow.cpp" line="11567"/>
+        <location filename="../src/MainWindow.cpp" line="11612"/>
+        <location filename="../src/MainWindow.cpp" line="11793"/>
         <source>Terrain:</source>
         <translation>Terreno:</translation>
     </message>
@@ -5041,60 +5318,60 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Renderizar la vista activa a PNG o JPEG con el tamaño que elijas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10130"/>
-        <location filename="../src/MainWindow.cpp" line="10165"/>
+        <location filename="../src/MainWindow.cpp" line="10134"/>
+        <location filename="../src/MainWindow.cpp" line="10169"/>
         <source>Export image</source>
         <translation>Exportar imagen</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10131"/>
+        <location filename="../src/MainWindow.cpp" line="10135"/>
         <source>PNG image (*.png);;JPEG image (*.jpg *.jpeg)</source>
         <translation>Imagen PNG (*.png);;Imagen JPEG (*.jpg *.jpeg)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10135"/>
+        <location filename="../src/MainWindow.cpp" line="10139"/>
         <source>Image size</source>
         <translation>Tamaño de la imagen</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10143"/>
-        <location filename="../src/MainWindow.cpp" line="15229"/>
+        <location filename="../src/MainWindow.cpp" line="10147"/>
+        <location filename="../src/MainWindow.cpp" line="15233"/>
         <source>Width (px):</source>
         <translation>Ancho (px):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10144"/>
-        <location filename="../src/MainWindow.cpp" line="15230"/>
+        <location filename="../src/MainWindow.cpp" line="10148"/>
+        <location filename="../src/MainWindow.cpp" line="15234"/>
         <source>Height (px):</source>
         <translation>Alto (px):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10147"/>
+        <location filename="../src/MainWindow.cpp" line="10151"/>
         <source>Global illumination (path tracing; very slow)</source>
         <translation>Iluminación global (trazado de caminos; muy lento)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10148"/>
+        <location filename="../src/MainWindow.cpp" line="10152"/>
         <source>Bounces light between surfaces for soft indirect light; much slower</source>
         <translation>Rebota la luz entre superficies para una luz indirecta suave; mucho más lento</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10145"/>
+        <location filename="../src/MainWindow.cpp" line="10149"/>
         <source>Photorealistic (ray tracing; slower)</source>
         <translation>Fotorrealista (trazado de rayos; más lento)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10146"/>
+        <location filename="../src/MainWindow.cpp" line="10150"/>
         <source>Ray-traced shadows and reflections using the model&apos;s materials and the sun</source>
         <translation>Sombras y reflejos por trazado de rayos con los materiales del modelo y el sol</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10165"/>
+        <location filename="../src/MainWindow.cpp" line="10169"/>
         <source>The image could not be rendered or saved.</source>
         <translation>No se pudo renderizar o guardar la imagen.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10168"/>
+        <location filename="../src/MainWindow.cpp" line="10172"/>
         <source>Image exported: %1</source>
         <translation>Imagen exportada: %1</translation>
     </message>
@@ -5109,33 +5386,33 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Importar una malla OBJ, STL, PLY, COLLADA, glTF o FBX como objeto en un nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10174"/>
-        <location filename="../src/MainWindow.cpp" line="10180"/>
-        <location filename="../src/MainWindow.cpp" line="10223"/>
+        <location filename="../src/MainWindow.cpp" line="10178"/>
+        <location filename="../src/MainWindow.cpp" line="10184"/>
+        <location filename="../src/MainWindow.cpp" line="10227"/>
         <source>Import mesh</source>
         <translation>Importar malla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10175"/>
+        <location filename="../src/MainWindow.cpp" line="10179"/>
         <source>Meshes (*.obj *.stl *.ply *.dae *.gltf *.glb *.fbx);;All files (*)</source>
         <translation>Mallas (*.obj *.stl *.ply *.dae *.gltf *.glb *.fbx);;Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10208"/>
-        <location filename="../src/MainWindow.cpp" line="10277"/>
+        <location filename="../src/MainWindow.cpp" line="10212"/>
+        <location filename="../src/MainWindow.cpp" line="10281"/>
         <location filename="../src/Engineering.cpp" line="667"/>
         <source>Rotation:</source>
         <translation>Rotación:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10195"/>
-        <location filename="../src/MainWindow.cpp" line="10258"/>
+        <location filename="../src/MainWindow.cpp" line="10199"/>
+        <location filename="../src/MainWindow.cpp" line="10262"/>
         <location filename="../src/QolTools.cpp" line="1164"/>
         <source> degrees</source>
         <translation> grados</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="10231"/>
+        <location filename="../src/MainWindow.cpp" line="10235"/>
         <source>Mesh imported: %n triangle(s)</source>
         <translation>
             <numerusform>Malla importada: %n triángulo</numerusform>
@@ -5153,44 +5430,44 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Importar un escaneo (XYZ, PTS, CSV o LAS sin comprimir) como objeto visible en un nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10237"/>
-        <location filename="../src/MainWindow.cpp" line="10243"/>
-        <location filename="../src/MainWindow.cpp" line="10295"/>
+        <location filename="../src/MainWindow.cpp" line="10241"/>
+        <location filename="../src/MainWindow.cpp" line="10247"/>
+        <location filename="../src/MainWindow.cpp" line="10299"/>
         <source>Import point cloud</source>
         <translation>Importar nube de puntos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10238"/>
+        <location filename="../src/MainWindow.cpp" line="10242"/>
         <source>Point clouds (*.xyz *.pts *.csv *.txt *.las *.laz *.e57);;All files (*)</source>
         <translation>Nubes de puntos (*.xyz *.pts *.csv *.txt *.las *.laz *.e57);;Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10281"/>
+        <location filename="../src/MainWindow.cpp" line="10285"/>
         <source>Maximum points:</source>
         <translation>Puntos máximos:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10282"/>
+        <location filename="../src/MainWindow.cpp" line="10286"/>
         <source>Marker size:</source>
         <translation>Tamaño del marcador:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10303"/>
+        <location filename="../src/MainWindow.cpp" line="10307"/>
         <source>Point cloud imported: %1 of %2 point(s)</source>
         <translation>Nube de puntos importada: %1 de %2 punto(s)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11172"/>
+        <location filename="../src/MainWindow.cpp" line="11176"/>
         <source>Panels:</source>
         <translation>Paneles:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11150"/>
+        <location filename="../src/MainWindow.cpp" line="11154"/>
         <source>Bay</source>
         <translation>Paño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11150"/>
+        <location filename="../src/MainWindow.cpp" line="11154"/>
         <location filename="../src/Engineering.cpp" line="517"/>
         <location filename="../src/Engineering.cpp" line="847"/>
         <location filename="../src/Engineering.cpp" line="859"/>
@@ -5198,30 +5475,30 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Tipo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11150"/>
+        <location filename="../src/MainWindow.cpp" line="11154"/>
         <source>Thickness</source>
         <translation>Espesor</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11160"/>
+        <location filename="../src/MainWindow.cpp" line="11164"/>
         <source>Glass</source>
         <translation>Vidrio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11161"/>
+        <location filename="../src/MainWindow.cpp" line="11165"/>
         <source>Solid panel</source>
         <translation>Panel sólido</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="3111"/>
-        <location filename="../src/MainWindow.cpp" line="11162"/>
+        <location filename="../src/MainWindow.cpp" line="11166"/>
         <source>Open</source>
         <translation>Abrir</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10310"/>
-        <location filename="../src/MainWindow.cpp" line="10339"/>
-        <location filename="../src/MainWindow.cpp" line="10351"/>
+        <location filename="../src/MainWindow.cpp" line="10314"/>
+        <location filename="../src/MainWindow.cpp" line="10343"/>
+        <location filename="../src/MainWindow.cpp" line="10355"/>
         <source>Attribute manager</source>
         <translation>Gestor de atributos</translation>
     </message>
@@ -5236,95 +5513,95 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Exportar o importar plumas, tipos de línea, estilos, capas y materiales</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10331"/>
+        <location filename="../src/MainWindow.cpp" line="10335"/>
         <source>Export attributes</source>
         <translation>Exportar atributos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10345"/>
+        <location filename="../src/MainWindow.cpp" line="10349"/>
         <source>Import attributes</source>
         <translation>Importar atributos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10332"/>
-        <location filename="../src/MainWindow.cpp" line="10346"/>
+        <location filename="../src/MainWindow.cpp" line="10336"/>
+        <location filename="../src/MainWindow.cpp" line="10350"/>
         <source>NicBim attributes (*.json)</source>
         <translation>Atributos NicBim (*.json)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10342"/>
+        <location filename="../src/MainWindow.cpp" line="10346"/>
         <source>Attributes exported</source>
         <translation>Atributos exportados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10355"/>
+        <location filename="../src/MainWindow.cpp" line="10359"/>
         <source>Attributes imported</source>
         <translation>Atributos importados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4383"/>
+        <location filename="../src/MainWindow.cpp" line="4387"/>
         <source>&amp;Keynotes...</source>
         <translation>&amp;Notas clave...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4385"/>
+        <location filename="../src/MainWindow.cpp" line="4389"/>
         <source>Edit the keynote table used by keynote annotations</source>
         <translation>Editar la tabla de notas clave que usan las anotaciones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10032"/>
-        <location filename="../src/MainWindow.cpp" line="10083"/>
-        <location filename="../src/MainWindow.cpp" line="10113"/>
+        <location filename="../src/MainWindow.cpp" line="10036"/>
+        <location filename="../src/MainWindow.cpp" line="10087"/>
+        <location filename="../src/MainWindow.cpp" line="10117"/>
         <source>Keynotes</source>
         <translation>Notas clave</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10037"/>
+        <location filename="../src/MainWindow.cpp" line="10041"/>
         <source>Code</source>
         <translation>Código</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10037"/>
+        <location filename="../src/MainWindow.cpp" line="10041"/>
         <source>Text</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10037"/>
+        <location filename="../src/MainWindow.cpp" line="10041"/>
         <source>Category</source>
         <translation>Categoría</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10066"/>
+        <location filename="../src/MainWindow.cpp" line="10070"/>
         <source>New keynote</source>
         <translation>Nueva nota clave</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10066"/>
+        <location filename="../src/MainWindow.cpp" line="10070"/>
         <source>Edit keynote</source>
         <translation>Editar nota clave</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7053"/>
-        <location filename="../src/MainWindow.cpp" line="10071"/>
+        <location filename="../src/MainWindow.cpp" line="7057"/>
+        <location filename="../src/MainWindow.cpp" line="10075"/>
         <source>Code:</source>
         <translation>Código:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7913"/>
-        <location filename="../src/MainWindow.cpp" line="7939"/>
-        <location filename="../src/MainWindow.cpp" line="9025"/>
-        <location filename="../src/MainWindow.cpp" line="10072"/>
+        <location filename="../src/MainWindow.cpp" line="7917"/>
+        <location filename="../src/MainWindow.cpp" line="7943"/>
+        <location filename="../src/MainWindow.cpp" line="9029"/>
+        <location filename="../src/MainWindow.cpp" line="10076"/>
         <location filename="../src/MarkupTools.cpp" line="363"/>
         <source>Text:</source>
         <translation>Texto:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10073"/>
+        <location filename="../src/MainWindow.cpp" line="10077"/>
         <source>Category:</source>
         <translation>Categoría:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10092"/>
+        <location filename="../src/MainWindow.cpp" line="10096"/>
         <source>Refresh</source>
         <translation>Actualizar</translation>
     </message>
@@ -5339,170 +5616,170 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation>Detalle: haga clic en las esquinas del área a ampliar y pulse Intro; la escala está en la barra de opciones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4676"/>
+        <location filename="../src/MainWindow.cpp" line="4680"/>
         <source>Detail scale (1:n)</source>
         <translation>Escala del detalle (1:n)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5572"/>
+        <location filename="../src/MainWindow.cpp" line="5576"/>
         <source>Detail: click the corners of the area to enlarge, then Enter</source>
         <translation>Detalle: haga clic en las esquinas del área a ampliar y pulse Intro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13578"/>
+        <location filename="../src/MainWindow.cpp" line="13582"/>
         <source>Detail</source>
         <translation>Detalle</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13582"/>
+        <location filename="../src/MainWindow.cpp" line="13586"/>
         <source>Detail created: %1</source>
         <translation>Detalle creado: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11365"/>
+        <location filename="../src/MainWindow.cpp" line="11369"/>
         <source>Show viewpoint</source>
         <translation>Mostrar punto de vista</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11413"/>
+        <location filename="../src/MainWindow.cpp" line="11417"/>
         <source>Viewpoint of &quot;%1&quot;</source>
         <translation>Punto de vista de «%1»</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4403"/>
+        <location filename="../src/MainWindow.cpp" line="4407"/>
         <source>&amp;Issues...</source>
         <translation>&amp;Incidencias...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4405"/>
+        <location filename="../src/MainWindow.cpp" line="4409"/>
         <source>Issues with viewpoints and comments; import and export BCF</source>
         <translation>Incidencias con puntos de vista y comentarios; importar y exportar BCF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11263"/>
-        <location filename="../src/MainWindow.cpp" line="11339"/>
-        <location filename="../src/MainWindow.cpp" line="11356"/>
-        <location filename="../src/MainWindow.cpp" line="11388"/>
-        <location filename="../src/MainWindow.cpp" line="11426"/>
-        <location filename="../src/MainWindow.cpp" line="11441"/>
-        <location filename="../src/MainWindow.cpp" line="11454"/>
-        <location filename="../src/MainWindow.cpp" line="11471"/>
+        <location filename="../src/MainWindow.cpp" line="11267"/>
+        <location filename="../src/MainWindow.cpp" line="11343"/>
+        <location filename="../src/MainWindow.cpp" line="11360"/>
+        <location filename="../src/MainWindow.cpp" line="11392"/>
+        <location filename="../src/MainWindow.cpp" line="11430"/>
+        <location filename="../src/MainWindow.cpp" line="11445"/>
+        <location filename="../src/MainWindow.cpp" line="11458"/>
+        <location filename="../src/MainWindow.cpp" line="11475"/>
         <source>Issues</source>
         <translation>Incidencias</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7055"/>
-        <location filename="../src/MainWindow.cpp" line="11327"/>
+        <location filename="../src/MainWindow.cpp" line="7059"/>
+        <location filename="../src/MainWindow.cpp" line="11331"/>
         <source>Description:</source>
         <translation>Descripción:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11328"/>
+        <location filename="../src/MainWindow.cpp" line="11332"/>
         <source>Status:</source>
         <translation>Estado:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11329"/>
+        <location filename="../src/MainWindow.cpp" line="11333"/>
         <source>Priority:</source>
         <translation>Prioridad:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11330"/>
+        <location filename="../src/MainWindow.cpp" line="11334"/>
         <source>Assigned to:</source>
         <translation>Asignado a:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11324"/>
+        <location filename="../src/MainWindow.cpp" line="11328"/>
         <source>Use the current selection as the viewpoint</source>
         <translation>Usar la selección actual como punto de vista</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11310"/>
+        <location filename="../src/MainWindow.cpp" line="11314"/>
         <source>New issue</source>
         <translation>Nueva incidencia</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11310"/>
+        <location filename="../src/MainWindow.cpp" line="11314"/>
         <source>Edit issue</source>
         <translation>Editar incidencia</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10089"/>
-        <location filename="../src/MainWindow.cpp" line="10733"/>
-        <location filename="../src/MainWindow.cpp" line="11363"/>
+        <location filename="../src/MainWindow.cpp" line="10093"/>
+        <location filename="../src/MainWindow.cpp" line="10737"/>
+        <location filename="../src/MainWindow.cpp" line="11367"/>
         <source>New...</source>
         <translation>Nuevo...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10090"/>
-        <location filename="../src/MainWindow.cpp" line="10734"/>
-        <location filename="../src/MainWindow.cpp" line="11364"/>
+        <location filename="../src/MainWindow.cpp" line="10094"/>
+        <location filename="../src/MainWindow.cpp" line="10738"/>
+        <location filename="../src/MainWindow.cpp" line="11368"/>
         <source>Edit...</source>
         <translation>Editar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11366"/>
+        <location filename="../src/MainWindow.cpp" line="11370"/>
         <source>Comment...</source>
         <translation>Comentar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11368"/>
+        <location filename="../src/MainWindow.cpp" line="11372"/>
         <source>Import BCF...</source>
         <translation>Importar BCF...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11369"/>
+        <location filename="../src/MainWindow.cpp" line="11373"/>
         <source>Export BCF...</source>
         <translation>Exportar BCF...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11339"/>
+        <location filename="../src/MainWindow.cpp" line="11343"/>
         <source>An issue needs a title</source>
         <translation>Una incidencia necesita un título</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11420"/>
+        <location filename="../src/MainWindow.cpp" line="11424"/>
         <source>Comment</source>
         <translation>Comentario</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11421"/>
+        <location filename="../src/MainWindow.cpp" line="11425"/>
         <source>Comment on &quot;%1&quot;:</source>
         <translation>Comentario sobre «%1»:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11436"/>
+        <location filename="../src/MainWindow.cpp" line="11440"/>
         <source>Delete issue</source>
         <translation>Eliminar incidencia</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10769"/>
-        <location filename="../src/MainWindow.cpp" line="11437"/>
+        <location filename="../src/MainWindow.cpp" line="10773"/>
+        <location filename="../src/MainWindow.cpp" line="11441"/>
         <source>Delete &quot;%1&quot;?</source>
         <translation>¿Eliminar «%1»?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11448"/>
+        <location filename="../src/MainWindow.cpp" line="11452"/>
         <source>Import BCF</source>
         <translation>Importar BCF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11449"/>
+        <location filename="../src/MainWindow.cpp" line="11453"/>
         <source>BCF files (*.bcfzip *.bcf);;All files (*)</source>
         <translation>Archivos BCF (*.bcfzip *.bcf);;Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11464"/>
+        <location filename="../src/MainWindow.cpp" line="11468"/>
         <source>BCF files (*.bcfzip)</source>
         <translation>Archivos BCF (*.bcfzip)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11459"/>
+        <location filename="../src/MainWindow.cpp" line="11463"/>
         <source>BCF imported: %1 added, %2 updated</source>
         <translation>BCF importado: %1 añadidas, %2 actualizadas</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="11474"/>
+        <location filename="../src/MainWindow.cpp" line="11478"/>
         <source>BCF exported: %n issue(s)</source>
         <translation>
             <numerusform>BCF exportado: %n incidencia</numerusform>
@@ -5534,78 +5811,78 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <translation type="vanished">Alta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4379"/>
+        <location filename="../src/MainWindow.cpp" line="4383"/>
         <source>Ter&amp;rain...</source>
         <translation>Ter&amp;reno...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4381"/>
+        <location filename="../src/MainWindow.cpp" line="4385"/>
         <source>Create a triangulated site mesh from survey points or contour polylines</source>
         <translation>Crear una malla triangulada del terreno desde puntos de levantamiento o curvas de nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11958"/>
         <location filename="../src/MainWindow.cpp" line="11962"/>
-        <location filename="../src/MainWindow.cpp" line="11970"/>
-        <location filename="../src/MainWindow.cpp" line="12024"/>
-        <location filename="../src/MainWindow.cpp" line="12035"/>
+        <location filename="../src/MainWindow.cpp" line="11966"/>
+        <location filename="../src/MainWindow.cpp" line="11974"/>
+        <location filename="../src/MainWindow.cpp" line="12028"/>
+        <location filename="../src/MainWindow.cpp" line="12039"/>
         <location filename="../src/QolTools.cpp" line="1131"/>
         <location filename="../src/QolTools.cpp" line="1134"/>
         <source>Terrain</source>
         <translation>Terreno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11958"/>
+        <location filename="../src/MainWindow.cpp" line="11962"/>
         <source>The model has no level to put the terrain on</source>
         <translation>El modelo no tiene ningún nivel donde poner el terreno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11968"/>
+        <location filename="../src/MainWindow.cpp" line="11972"/>
         <source>Survey points</source>
         <translation>Puntos de levantamiento</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11969"/>
+        <location filename="../src/MainWindow.cpp" line="11973"/>
         <source>Contour polylines</source>
         <translation>Polilíneas de nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11980"/>
+        <location filename="../src/MainWindow.cpp" line="11984"/>
         <source>Contour spacing:</source>
         <translation>Separación de curvas:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11978"/>
-        <location filename="../src/MainWindow.cpp" line="15226"/>
+        <location filename="../src/MainWindow.cpp" line="11982"/>
+        <location filename="../src/MainWindow.cpp" line="15230"/>
         <source>From:</source>
         <translation>Desde:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10205"/>
-        <location filename="../src/MainWindow.cpp" line="10274"/>
-        <location filename="../src/MainWindow.cpp" line="11977"/>
+        <location filename="../src/MainWindow.cpp" line="10209"/>
+        <location filename="../src/MainWindow.cpp" line="10278"/>
+        <location filename="../src/MainWindow.cpp" line="11981"/>
         <source>Level:</source>
         <translation>Nivel:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11981"/>
+        <location filename="../src/MainWindow.cpp" line="11985"/>
         <source>Points:</source>
         <translation>Puntos:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11975"/>
+        <location filename="../src/MainWindow.cpp" line="11979"/>
         <source>One point per line: x, y, z (metres).
 Contours: a blank line between polylines.</source>
         <translation>Un punto por línea: x, y, z (metros).
 Curvas: una línea en blanco entre polilíneas.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12024"/>
+        <location filename="../src/MainWindow.cpp" line="12028"/>
         <source>Enter at least three points (or two contours) as x, y, z</source>
         <translation>Introduzca al menos tres puntos (o dos curvas) como x, y, z</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="12039"/>
+        <location filename="../src/MainWindow.cpp" line="12043"/>
         <source>Terrain created: %n triangle(s)</source>
         <translation>
             <numerusform>Terreno creado: %n triángulo</numerusform>
@@ -5701,13 +5978,13 @@ Curvas: una línea en blanco entre polilíneas.</translation>
         <translation>Láminas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6201"/>
+        <location filename="../src/MainWindow.cpp" line="6205"/>
         <source>New sheet</source>
         <translation>Nueva lámina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6201"/>
-        <location filename="../src/MainWindow.cpp" line="11326"/>
+        <location filename="../src/MainWindow.cpp" line="6205"/>
+        <location filename="../src/MainWindow.cpp" line="11330"/>
         <source>Title:</source>
         <translation>Título:</translation>
     </message>
@@ -5773,14 +6050,14 @@ BIM nativo de código abierto para arquitectos, con control de versiones integra
 Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6344"/>
-        <location filename="../src/MainWindow.cpp" line="6385"/>
+        <location filename="../src/MainWindow.cpp" line="6348"/>
+        <location filename="../src/MainWindow.cpp" line="6389"/>
         <source>Open IFC</source>
         <translation>Abrir IFC</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11043"/>
-        <location filename="../src/MainWindow.cpp" line="14917"/>
+        <location filename="../src/MainWindow.cpp" line="11047"/>
+        <location filename="../src/MainWindow.cpp" line="14921"/>
         <location filename="../src/Exchange.cpp" line="87"/>
         <location filename="../src/LibraryTools.cpp" line="131"/>
         <location filename="../src/CostEstimate.cpp" line="44"/>
@@ -5799,18 +6076,18 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Abriendo el modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8330"/>
+        <location filename="../src/MainWindow.cpp" line="8334"/>
         <source>Plan view</source>
         <translation>Vista en planta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8329"/>
+        <location filename="../src/MainWindow.cpp" line="8333"/>
         <source>Preparing the plan view...</source>
         <translation>Preparando la vista en planta...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15396"/>
-        <location filename="../src/MainWindow.cpp" line="15397"/>
+        <location filename="../src/MainWindow.cpp" line="15400"/>
+        <location filename="../src/MainWindow.cpp" line="15401"/>
         <source>Preparing the model tree and graphics...</source>
         <translation>Preparando el árbol de modelo y los gráficos...</translation>
     </message>
@@ -5898,94 +6175,94 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Estirar: haga clic cerca del extremo de un muro o de un punto de una línea, arco o relleno, luego en su nueva posición</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5524"/>
+        <location filename="../src/MainWindow.cpp" line="5528"/>
         <source>Object: click where it goes (Tab: turn 90 degrees, type an angle + Enter; Shift: turned for this click)</source>
         <translation>Objeto: haga clic donde va (Tab: girar 90 grados, escriba un ángulo + Intro; Mayús: girado en este clic)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5961"/>
+        <location filename="../src/MainWindow.cpp" line="5965"/>
         <source>&amp;Versions</source>
         <translation>&amp;Versiones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5965"/>
+        <location filename="../src/MainWindow.cpp" line="5969"/>
         <source>&amp;Enable versioning...</source>
         <translation>&amp;Activar versiones...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5967"/>
+        <location filename="../src/MainWindow.cpp" line="5971"/>
         <source>Save the project as a .nic file, which keeps its versions and design options</source>
         <translation>Guardar el proyecto como archivo .nic, que conserva sus versiones y opciones de diseño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5970"/>
+        <location filename="../src/MainWindow.cpp" line="5974"/>
         <source>Design options</source>
         <translation>Opciones de diseño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5972"/>
+        <location filename="../src/MainWindow.cpp" line="5976"/>
         <source>&amp;New option...</source>
         <translation>&amp;Nueva opción...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5977"/>
+        <location filename="../src/MainWindow.cpp" line="5981"/>
         <source>&amp;Delete option...</source>
         <translation>&amp;Eliminar opción...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5981"/>
+        <location filename="../src/MainWindow.cpp" line="5985"/>
         <source>&amp;Combine options...</source>
         <translation>&amp;Combinar opciones...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6006"/>
+        <location filename="../src/MainWindow.cpp" line="6010"/>
         <source>&amp;Milestone...</source>
         <translation>&amp;Hito...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6015"/>
+        <location filename="../src/MainWindow.cpp" line="6019"/>
         <source>&amp;Object history...</source>
         <translation>Historial del &amp;objeto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6020"/>
+        <location filename="../src/MainWindow.cpp" line="6024"/>
         <source>&amp;History and compare</source>
         <translation>&amp;Historial y comparación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6023"/>
+        <location filename="../src/MainWindow.cpp" line="6027"/>
         <source>The History panel: the versions, and comparing two of them</source>
         <translation>El panel Historial: las versiones y la comparación de dos de ellas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6063"/>
+        <location filename="../src/MainWindow.cpp" line="6067"/>
         <source>Design option %1: switch options, save versions, history</source>
         <translation>Opción de diseño %1: cambiar de opción, guardar versiones, historial</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6065"/>
+        <location filename="../src/MainWindow.cpp" line="6069"/>
         <location filename="../tests/test_main_window.cpp" line="1726"/>
         <source>Versions</source>
         <translation>Versiones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6066"/>
+        <location filename="../src/MainWindow.cpp" line="6070"/>
         <source>This project keeps no versions yet: enable versioning to save versions and design options</source>
         <translation>Este proyecto aún no guarda versiones: active las versiones para guardar versiones y opciones de diseño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6077"/>
+        <location filename="../src/MainWindow.cpp" line="6081"/>
         <source>Enable versioning</source>
         <translation>Activar versiones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6078"/>
+        <location filename="../src/MainWindow.cpp" line="6082"/>
         <source>NicBim project (*.nic)</source>
         <translation>Proyecto NicBim (*.nic)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6265"/>
-        <location filename="../src/MainWindow.cpp" line="14914"/>
+        <location filename="../src/MainWindow.cpp" line="6269"/>
+        <location filename="../src/MainWindow.cpp" line="14918"/>
         <source>Untitled</source>
         <translation>Sin título</translation>
     </message>
@@ -5996,7 +6273,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="3514"/>
-        <location filename="../src/MainWindow.cpp" line="14941"/>
+        <location filename="../src/MainWindow.cpp" line="14945"/>
         <source>New project</source>
         <translation>Proyecto nuevo</translation>
     </message>
@@ -6017,20 +6294,20 @@ Licencia: GPL-3.0 o posterior</translation>
         <location filename="../src/MainWindow.cpp" line="2101"/>
         <location filename="../src/MainWindow.cpp" line="2714"/>
         <location filename="../src/MainWindow.cpp" line="3558"/>
-        <location filename="../src/MainWindow.cpp" line="4489"/>
-        <location filename="../src/MainWindow.cpp" line="6957"/>
-        <location filename="../src/MainWindow.cpp" line="7751"/>
-        <location filename="../src/MainWindow.cpp" line="9444"/>
-        <location filename="../src/MainWindow.cpp" line="9830"/>
-        <location filename="../src/MainWindow.cpp" line="10206"/>
-        <location filename="../src/MainWindow.cpp" line="10275"/>
-        <location filename="../src/MainWindow.cpp" line="11788"/>
-        <location filename="../src/MainWindow.cpp" line="11896"/>
-        <location filename="../src/MainWindow.cpp" line="11979"/>
-        <location filename="../src/MainWindow.cpp" line="12676"/>
-        <location filename="../src/MainWindow.cpp" line="12743"/>
-        <location filename="../src/MainWindow.cpp" line="12773"/>
-        <location filename="../src/MainWindow.cpp" line="12826"/>
+        <location filename="../src/MainWindow.cpp" line="4493"/>
+        <location filename="../src/MainWindow.cpp" line="6961"/>
+        <location filename="../src/MainWindow.cpp" line="7755"/>
+        <location filename="../src/MainWindow.cpp" line="9448"/>
+        <location filename="../src/MainWindow.cpp" line="9834"/>
+        <location filename="../src/MainWindow.cpp" line="10210"/>
+        <location filename="../src/MainWindow.cpp" line="10279"/>
+        <location filename="../src/MainWindow.cpp" line="11792"/>
+        <location filename="../src/MainWindow.cpp" line="11900"/>
+        <location filename="../src/MainWindow.cpp" line="11983"/>
+        <location filename="../src/MainWindow.cpp" line="12680"/>
+        <location filename="../src/MainWindow.cpp" line="12747"/>
+        <location filename="../src/MainWindow.cpp" line="12777"/>
+        <location filename="../src/MainWindow.cpp" line="12830"/>
         <location filename="../src/Engineering.cpp" line="258"/>
         <location filename="../src/Engineering.cpp" line="559"/>
         <location filename="../src/Engineering.cpp" line="777"/>
@@ -6039,7 +6316,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="3556"/>
-        <location filename="../src/MainWindow.cpp" line="8265"/>
+        <location filename="../src/MainWindow.cpp" line="8269"/>
         <source>Level %1</source>
         <translation>Nivel %1</translation>
     </message>
@@ -6249,63 +6526,63 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Zona: haga clic dentro de los muros; la zona toma la forma que encierran y muestra su nombre, número y superficie</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4289"/>
+        <location filename="../src/MainWindow.cpp" line="4293"/>
         <source>Copy to &amp;level...</source>
         <translation>Copiar a &amp;nivel...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4292"/>
+        <location filename="../src/MainWindow.cpp" line="4296"/>
         <source>&amp;Update model instances</source>
         <translation>&amp;Actualizar instancias del modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4294"/>
+        <location filename="../src/MainWindow.cpp" line="4298"/>
         <source>Apply the model&apos;s changes to every place it is used</source>
         <translation>Aplicar los cambios del modelo en cada lugar donde se usa</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4296"/>
+        <location filename="../src/MainWindow.cpp" line="4300"/>
         <source>E&amp;xplode model instance</source>
         <translation>&amp;Descomponer instancia del modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4298"/>
+        <location filename="../src/MainWindow.cpp" line="4302"/>
         <source>Unlink the selected instance: its elements become ordinary elements you can edit one by one</source>
         <translation>Desvincular la instancia seleccionada: sus elementos pasan a ser elementos comunes editables uno a uno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4352"/>
+        <location filename="../src/MainWindow.cpp" line="4356"/>
         <source>Wall &amp;height...</source>
         <translation>&amp;Altura del muro...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4439"/>
+        <location filename="../src/MainWindow.cpp" line="4443"/>
         <source>Door/window si&amp;ze...</source>
         <translation>&amp;Tamaño de puerta/ventana...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4442"/>
+        <location filename="../src/MainWindow.cpp" line="4446"/>
         <source>Slab from selected &amp;walls</source>
         <translation>Losa desde los &amp;muros seleccionados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4453"/>
+        <location filename="../src/MainWindow.cpp" line="4457"/>
         <source>&amp;Trim walls to roof</source>
         <translation>&amp;Recortar muros a la cubierta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4455"/>
+        <location filename="../src/MainWindow.cpp" line="4459"/>
         <source>Select a roof and walls: the walls reach up to the roof and stop at its underside</source>
         <translation>Seleccione una cubierta y muros: los muros suben hasta la cubierta y terminan en su cara inferior</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4457"/>
+        <location filename="../src/MainWindow.cpp" line="4461"/>
         <source>&amp;Release walls from roof</source>
         <translation>&amp;Liberar muros de la cubierta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4503"/>
-        <location filename="../src/MainWindow.cpp" line="12920"/>
+        <location filename="../src/MainWindow.cpp" line="4507"/>
+        <location filename="../src/MainWindow.cpp" line="12924"/>
         <source>Type</source>
         <translation>Tipo</translation>
     </message>
@@ -6314,55 +6591,55 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Tipo de muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4516"/>
-        <location filename="../src/MainWindow.cpp" line="5432"/>
-        <location filename="../src/MainWindow.cpp" line="5682"/>
+        <location filename="../src/MainWindow.cpp" line="4520"/>
+        <location filename="../src/MainWindow.cpp" line="5436"/>
+        <location filename="../src/MainWindow.cpp" line="5686"/>
         <source>Wall height</source>
         <translation>Altura del muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5442"/>
+        <location filename="../src/MainWindow.cpp" line="5446"/>
         <source>Length (m)</source>
         <translation>Longitud (m)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5353"/>
+        <location filename="../src/MainWindow.cpp" line="5357"/>
         <location filename="../src/DraftTools.cpp" line="203"/>
         <source>endpoint</source>
         <translation>extremo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5353"/>
+        <location filename="../src/MainWindow.cpp" line="5357"/>
         <location filename="../src/DraftTools.cpp" line="203"/>
         <source>midpoint</source>
         <translation>punto medio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5353"/>
+        <location filename="../src/MainWindow.cpp" line="5357"/>
         <location filename="../src/DraftTools.cpp" line="203"/>
         <source>perpendicular</source>
         <translation>perpendicular</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5354"/>
+        <location filename="../src/MainWindow.cpp" line="5358"/>
         <location filename="../src/DraftTools.cpp" line="204"/>
         <source>on wall</source>
         <translation>sobre muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5354"/>
+        <location filename="../src/MainWindow.cpp" line="5358"/>
         <location filename="../src/DraftTools.cpp" line="204"/>
         <source>angle</source>
         <translation>ángulo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5354"/>
+        <location filename="../src/MainWindow.cpp" line="5358"/>
         <location filename="../src/DraftTools.cpp" line="204"/>
         <source>grid</source>
         <translation>rejilla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5359"/>
+        <location filename="../src/MainWindow.cpp" line="5363"/>
         <source>Wall: click the next point, type a length, Esc to finish</source>
         <translation>Muro: haga clic en el siguiente punto, escriba una longitud, Esc para terminar</translation>
     </message>
@@ -6376,47 +6653,47 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="2381"/>
-        <location filename="../src/MainWindow.cpp" line="5386"/>
+        <location filename="../src/MainWindow.cpp" line="5390"/>
         <source>The model has no level. Add a level first.</source>
         <translation>El modelo no tiene niveles. Añada un nivel primero.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5386"/>
+        <location filename="../src/MainWindow.cpp" line="5390"/>
         <source>Cannot model</source>
         <translation>No se puede modelar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5473"/>
+        <location filename="../src/MainWindow.cpp" line="5477"/>
         <location filename="../tests/test_main_window.cpp" line="1056"/>
         <source>Wall: click the start point</source>
         <translation>Muro: haga clic en el punto inicial</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5476"/>
+        <location filename="../src/MainWindow.cpp" line="5480"/>
         <source>Slab: click the outline&apos;s points; click the first point or press Enter to close</source>
         <translation>Losa: haga clic en los puntos del contorno; en el primero o Intro para cerrar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5579"/>
+        <location filename="../src/MainWindow.cpp" line="5583"/>
         <source>Click on a wall to place it</source>
         <translation>Haga clic en un muro para colocarlo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13601"/>
+        <location filename="../src/MainWindow.cpp" line="13605"/>
         <source>Could not create the slab: %1</source>
         <translation>No se pudo crear la losa: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13626"/>
+        <location filename="../src/MainWindow.cpp" line="13630"/>
         <source>Cannot make a slab from these walls</source>
         <translation>No se puede crear una losa con estos muros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8733"/>
-        <location filename="../src/MainWindow.cpp" line="8841"/>
-        <location filename="../src/MainWindow.cpp" line="13310"/>
-        <location filename="../src/MainWindow.cpp" line="13536"/>
-        <location filename="../src/MainWindow.cpp" line="13649"/>
+        <location filename="../src/MainWindow.cpp" line="8737"/>
+        <location filename="../src/MainWindow.cpp" line="8845"/>
+        <location filename="../src/MainWindow.cpp" line="13314"/>
+        <location filename="../src/MainWindow.cpp" line="13540"/>
+        <location filename="../src/MainWindow.cpp" line="13653"/>
         <location filename="../src/MarkupTools.cpp" line="344"/>
         <location filename="../src/MarkupTools.cpp" line="370"/>
         <location filename="../src/Underlays.cpp" line="256"/>
@@ -6555,50 +6832,50 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>&amp;Espacios de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4445"/>
+        <location filename="../src/MainWindow.cpp" line="4449"/>
         <source>C&amp;eiling...</source>
         <translation>T&amp;echo...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4447"/>
+        <location filename="../src/MainWindow.cpp" line="4451"/>
         <source>Create an IfcCovering ceiling over a selected slab or a closed loop of selected walls</source>
         <translation>Crear un techo IfcCovering sobre una losa seleccionada o un bucle cerrado de muros seleccionados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12370"/>
+        <location filename="../src/MainWindow.cpp" line="12374"/>
         <source>Select a slab or a closed loop of walls first</source>
         <translation>Selecciona primero una losa o un bucle cerrado de muros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12374"/>
-        <location filename="../src/MainWindow.cpp" line="12395"/>
+        <location filename="../src/MainWindow.cpp" line="12378"/>
+        <location filename="../src/MainWindow.cpp" line="12399"/>
         <source>Ceiling</source>
         <translation>Techo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12382"/>
+        <location filename="../src/MainWindow.cpp" line="12386"/>
         <location filename="../src/QolTools.cpp" line="1207"/>
         <location filename="../src/Engineering.cpp" line="203"/>
         <source>Thickness:</source>
         <translation>Espesor:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12383"/>
+        <location filename="../src/MainWindow.cpp" line="12387"/>
         <source>Underside above the level:</source>
         <translation>Cara inferior sobre el nivel:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12400"/>
+        <location filename="../src/MainWindow.cpp" line="12404"/>
         <source>Ceiling created</source>
         <translation>Techo creado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4449"/>
+        <location filename="../src/MainWindow.cpp" line="4453"/>
         <source>Wall &amp;opening...</source>
         <translation>Hueco en &amp;muro...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4451"/>
+        <location filename="../src/MainWindow.cpp" line="4455"/>
         <source>Cut a rectangular hole through a selected wall without a door or window</source>
         <translation>Recortar un hueco rectangular en un muro seleccionado sin puerta ni ventana</translation>
     </message>
@@ -6638,53 +6915,53 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Hueco en muro creado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4270"/>
+        <location filename="../src/MainWindow.cpp" line="4274"/>
         <source>&amp;Overall dimension...</source>
         <translation>&amp;Dimensión total...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4272"/>
+        <location filename="../src/MainWindow.cpp" line="4276"/>
         <source>One dimension across the selected elements&apos; combined bounds</source>
         <translation>Una dimensión a lo ancho de los límites combinados de los elementos seleccionados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12461"/>
+        <location filename="../src/MainWindow.cpp" line="12465"/>
         <source>Select the elements to dimension</source>
         <translation>Selecciona los elementos a dimensionar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12465"/>
-        <location filename="../src/MainWindow.cpp" line="12485"/>
+        <location filename="../src/MainWindow.cpp" line="12469"/>
+        <location filename="../src/MainWindow.cpp" line="12489"/>
         <source>Overall dimension</source>
         <translation>Dimensión total</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12474"/>
+        <location filename="../src/MainWindow.cpp" line="12478"/>
         <source>Distance outside the bounds:</source>
         <translation>Distancia fuera de los límites:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12475"/>
+        <location filename="../src/MainWindow.cpp" line="12479"/>
         <source>Measure:</source>
         <translation>Medir:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12471"/>
+        <location filename="../src/MainWindow.cpp" line="12475"/>
         <source>Auto (longer side)</source>
         <translation>Automático (lado mayor)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12472"/>
+        <location filename="../src/MainWindow.cpp" line="12476"/>
         <source>Horizontal (X)</source>
         <translation>Horizontal (X)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12473"/>
+        <location filename="../src/MainWindow.cpp" line="12477"/>
         <source>Vertical (Y)</source>
         <translation>Vertical (Y)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12490"/>
+        <location filename="../src/MainWindow.cpp" line="12494"/>
         <source>Overall dimension added</source>
         <translation>Dimensión total añadida</translation>
     </message>
@@ -6699,13 +6976,13 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Mover la selección hacia arriba o abajo sin cambiar su posición en planta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12406"/>
+        <location filename="../src/MainWindow.cpp" line="12410"/>
         <source>Select what to elevate first</source>
         <translation>Selecciona primero qué elevar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12410"/>
-        <location filename="../src/MainWindow.cpp" line="12418"/>
+        <location filename="../src/MainWindow.cpp" line="12414"/>
+        <location filename="../src/MainWindow.cpp" line="12422"/>
         <source>Elevate</source>
         <translation>Elevar</translation>
     </message>
@@ -6714,7 +6991,7 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Distancia hacia arriba (+) o abajo (-) en metros:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="12422"/>
+        <location filename="../src/MainWindow.cpp" line="12426"/>
         <source>Elevated %n element(s)</source>
         <translation>
             <numerusform>%n elemento elevado</numerusform>
@@ -6742,27 +7019,27 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Permitir de nuevo que los elementos seleccionados se muevan, eliminen o cambien de tamaño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12428"/>
+        <location filename="../src/MainWindow.cpp" line="12432"/>
         <source>Select what to lock first</source>
         <translation>Selecciona primero qué bloquear</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12434"/>
+        <location filename="../src/MainWindow.cpp" line="12438"/>
         <source>Lock selection</source>
         <translation>Bloquear selección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12434"/>
+        <location filename="../src/MainWindow.cpp" line="12438"/>
         <source>Unlock selection</source>
         <translation>Desbloquear selección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12438"/>
+        <location filename="../src/MainWindow.cpp" line="12442"/>
         <source>Selection locked</source>
         <translation>Selección bloqueada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12438"/>
+        <location filename="../src/MainWindow.cpp" line="12442"/>
         <source>Selection unlocked</source>
         <translation>Selección desbloqueada</translation>
     </message>
@@ -6787,27 +7064,27 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Deshacer los grupos de la selección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12444"/>
+        <location filename="../src/MainWindow.cpp" line="12448"/>
         <source>Select what to group first</source>
         <translation>Selecciona primero qué agrupar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12451"/>
+        <location filename="../src/MainWindow.cpp" line="12455"/>
         <source>Group</source>
         <translation>Agrupar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12451"/>
+        <location filename="../src/MainWindow.cpp" line="12455"/>
         <source>Ungroup</source>
         <translation>Desagrupar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12455"/>
+        <location filename="../src/MainWindow.cpp" line="12459"/>
         <source>Selection grouped</source>
         <translation>Selección agrupada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12455"/>
+        <location filename="../src/MainWindow.cpp" line="12459"/>
         <source>Selection ungrouped</source>
         <translation>Selección desagrupada</translation>
     </message>
@@ -6832,17 +7109,17 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Forma seleccionada rellenada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4275"/>
+        <location filename="../src/MainWindow.cpp" line="4279"/>
         <source>Dimension &amp;grid...</source>
         <translation>Dimensión de &amp;ejes...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4277"/>
+        <location filename="../src/MainWindow.cpp" line="4281"/>
         <source>A dimension chain between the level&apos;s grid axes</source>
         <translation>Una cadena de dimensiones entre los ejes de la planta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4280"/>
+        <location filename="../src/MainWindow.cpp" line="4284"/>
         <source>Dimension grid</source>
         <translation>Dimensionar ejes</translation>
     </message>
@@ -6851,12 +7128,12 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Distancia de la línea de dimensión desde los ejes (m):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13857"/>
+        <location filename="../src/MainWindow.cpp" line="13861"/>
         <source>Open a plan view first</source>
         <translation>Abre primero una vista de planta</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13867"/>
+        <location filename="../src/MainWindow.cpp" line="13871"/>
         <source>%n grid dimension chain(s) added</source>
         <translation>
             <numerusform>%n cadena de cotas de ejes añadida</numerusform>
@@ -6864,57 +7141,57 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4584"/>
+        <location filename="../src/MainWindow.cpp" line="4588"/>
         <source>Slope along X (rise over run; 0 is flat)</source>
         <translation>Pendiente en X (subida por recorrido; 0 es plano)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4585"/>
+        <location filename="../src/MainWindow.cpp" line="4589"/>
         <source>Slope along Y (rise over run; 0 is flat)</source>
         <translation>Pendiente en Y (subida por recorrido; 0 es plano)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4586"/>
+        <location filename="../src/MainWindow.cpp" line="4590"/>
         <source>Edge</source>
         <translation>Borde</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4588"/>
+        <location filename="../src/MainWindow.cpp" line="4592"/>
         <source>Add a raised edge member around the new slab</source>
         <translation>Añadir un borde elevado alrededor de la losa nueva</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6011"/>
+        <location filename="../src/MainWindow.cpp" line="6015"/>
         <source>New &amp;revision...</source>
         <translation>Nueva &amp;revisión...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6013"/>
+        <location filename="../src/MainWindow.cpp" line="6017"/>
         <source>Add a revision code and description; sheets can carry it in their title block</source>
         <translation>Añadir un código y una descripción de revisión; las láminas pueden mostrarla en su cajetín</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7044"/>
+        <location filename="../src/MainWindow.cpp" line="7048"/>
         <source>New revision</source>
         <translation>Nueva revisión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9328"/>
+        <location filename="../src/MainWindow.cpp" line="9332"/>
         <source>Revision:</source>
         <translation>Revisión:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7068"/>
+        <location filename="../src/MainWindow.cpp" line="7072"/>
         <source>Revision %1 saved</source>
         <translation>Revisión %1 guardada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7065"/>
+        <location filename="../src/MainWindow.cpp" line="7069"/>
         <source>Revisions</source>
         <translation>Revisiones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7050"/>
+        <location filename="../src/MainWindow.cpp" line="7054"/>
         <source>today</source>
         <translation>hoy</translation>
     </message>
@@ -6929,68 +7206,68 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Publicar un conjunto elegido de láminas (o guardar la elección como un conjunto)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9190"/>
-        <location filename="../src/MainWindow.cpp" line="9241"/>
+        <location filename="../src/MainWindow.cpp" line="9194"/>
+        <location filename="../src/MainWindow.cpp" line="9245"/>
         <source>Publish sheet set</source>
         <translation>Publicar conjunto de láminas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9194"/>
+        <location filename="../src/MainWindow.cpp" line="9198"/>
         <source>All sheets</source>
         <translation>Todas las láminas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9200"/>
+        <location filename="../src/MainWindow.cpp" line="9204"/>
         <source>save the checked sheets as a set (optional)</source>
         <translation>guardar las láminas marcadas como conjunto (opcional)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9201"/>
+        <location filename="../src/MainWindow.cpp" line="9205"/>
         <source>Set:</source>
         <translation>Conjunto:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9202"/>
+        <location filename="../src/MainWindow.cpp" line="9206"/>
         <source>Save as:</source>
         <translation>Guardar como:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9241"/>
+        <location filename="../src/MainWindow.cpp" line="9245"/>
         <source>Select at least one sheet.</source>
         <translation>Selecciona al menos una lámina.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9248"/>
+        <location filename="../src/MainWindow.cpp" line="9252"/>
         <source>Sheet set</source>
         <translation>Conjunto de láminas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9252"/>
+        <location filename="../src/MainWindow.cpp" line="9256"/>
         <source>Publish sheet set as PDF</source>
         <translation>Publicar conjunto de láminas como PDF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4654"/>
+        <location filename="../src/MainWindow.cpp" line="4658"/>
         <source>Infinite depth</source>
         <translation>Profundidad infinita</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4655"/>
+        <location filename="../src/MainWindow.cpp" line="4659"/>
         <source>Cut only</source>
         <translation>Solo el corte</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4656"/>
+        <location filename="../src/MainWindow.cpp" line="4660"/>
         <source>Limited depth</source>
         <translation>Profundidad limitada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4657"/>
+        <location filename="../src/MainWindow.cpp" line="4661"/>
         <source>How far the section or elevation sees: infinite, the cut only, or a limited depth (an interior elevation)</source>
         <translation>Hasta dónde ve la sección o el alzado: infinito, solo el corte o una profundidad limitada (un alzado interior)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4663"/>
+        <location filename="../src/MainWindow.cpp" line="4667"/>
         <source>The limited depth</source>
         <translation>La profundidad limitada</translation>
     </message>
@@ -7005,18 +7282,18 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Superficies bruta y alquilable del nivel activo, con cada habitación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9900"/>
         <location filename="../src/MainWindow.cpp" line="9904"/>
+        <location filename="../src/MainWindow.cpp" line="9908"/>
         <source>Area plan</source>
         <translation>Plan de áreas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9907"/>
+        <location filename="../src/MainWindow.cpp" line="9911"/>
         <source>Gross area:</source>
         <translation>Superficie bruta:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9908"/>
+        <location filename="../src/MainWindow.cpp" line="9912"/>
         <source>Rentable area:</source>
         <translation>Superficie alquilable:</translation>
     </message>
@@ -7132,63 +7409,63 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>&amp;Alinear...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12333"/>
+        <location filename="../src/MainWindow.cpp" line="12337"/>
         <source>Select what to align first</source>
         <translation>Selecciona primero qué alinear</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12337"/>
-        <location filename="../src/MainWindow.cpp" line="12360"/>
+        <location filename="../src/MainWindow.cpp" line="12341"/>
+        <location filename="../src/MainWindow.cpp" line="12364"/>
         <source>Align</source>
         <translation>Alinear</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12348"/>
+        <location filename="../src/MainWindow.cpp" line="12352"/>
         <source>Alignment:</source>
         <translation>Alineación:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12340"/>
+        <location filename="../src/MainWindow.cpp" line="12344"/>
         <source>Left edges (X)</source>
         <translation>Bordes izquierdos (X)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12341"/>
+        <location filename="../src/MainWindow.cpp" line="12345"/>
         <source>Right edges (X)</source>
         <translation>Bordes derechos (X)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12342"/>
+        <location filename="../src/MainWindow.cpp" line="12346"/>
         <source>Bottom edges (Y)</source>
         <translation>Bordes inferiores (Y)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12343"/>
+        <location filename="../src/MainWindow.cpp" line="12347"/>
         <source>Top edges (Y)</source>
         <translation>Bordes superiores (Y)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12344"/>
+        <location filename="../src/MainWindow.cpp" line="12348"/>
         <source>Horizontal centres (X)</source>
         <translation>Centros horizontales (X)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12345"/>
+        <location filename="../src/MainWindow.cpp" line="12349"/>
         <source>Vertical centres (Y)</source>
         <translation>Centros verticales (Y)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12346"/>
+        <location filename="../src/MainWindow.cpp" line="12350"/>
         <source>Lowest point (Z)</source>
         <translation>Punto más bajo (Z)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12347"/>
+        <location filename="../src/MainWindow.cpp" line="12351"/>
         <source>Highest point (Z)</source>
         <translation>Punto más alto (Z)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="12364"/>
+        <location filename="../src/MainWindow.cpp" line="12368"/>
         <source>Aligned %n element(s)</source>
         <translation>
             <numerusform>%n elemento alineado</numerusform>
@@ -7206,7 +7483,7 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Abrir otra ventana de esta vista al lado; cada una conserva su cámara y cortes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8376"/>
+        <location filename="../src/MainWindow.cpp" line="8380"/>
         <source>Split view %1</source>
         <translation>Vista dividida %1</translation>
     </message>
@@ -7329,7 +7606,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="907"/>
-        <location filename="../src/MainWindow.cpp" line="7787"/>
+        <location filename="../src/MainWindow.cpp" line="7791"/>
         <source>Sheet:</source>
         <translation>Lámina:</translation>
     </message>
@@ -7440,18 +7717,18 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Línea guía</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11116"/>
-        <location filename="../src/MainWindow.cpp" line="11117"/>
-        <location filename="../src/MainWindow.cpp" line="11118"/>
-        <location filename="../src/MainWindow.cpp" line="11119"/>
         <location filename="../src/MainWindow.cpp" line="11120"/>
         <location filename="../src/MainWindow.cpp" line="11121"/>
-        <location filename="../src/MainWindow.cpp" line="11165"/>
-        <location filename="../src/MainWindow.cpp" line="11777"/>
-        <location filename="../src/MainWindow.cpp" line="11785"/>
-        <location filename="../src/MainWindow.cpp" line="13121"/>
-        <location filename="../src/MainWindow.cpp" line="13213"/>
-        <location filename="../src/MainWindow.cpp" line="13935"/>
+        <location filename="../src/MainWindow.cpp" line="11122"/>
+        <location filename="../src/MainWindow.cpp" line="11123"/>
+        <location filename="../src/MainWindow.cpp" line="11124"/>
+        <location filename="../src/MainWindow.cpp" line="11125"/>
+        <location filename="../src/MainWindow.cpp" line="11169"/>
+        <location filename="../src/MainWindow.cpp" line="11781"/>
+        <location filename="../src/MainWindow.cpp" line="11789"/>
+        <location filename="../src/MainWindow.cpp" line="13125"/>
+        <location filename="../src/MainWindow.cpp" line="13217"/>
+        <location filename="../src/MainWindow.cpp" line="13939"/>
         <source> m</source>
         <translation> m</translation>
     </message>
@@ -7782,37 +8059,37 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Seleccione algo primero: la caja de sección se dibuja a su alrededor</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14457"/>
+        <location filename="../src/MainWindow.cpp" line="14461"/>
         <source>X min</source>
         <translation>X mín.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14459"/>
+        <location filename="../src/MainWindow.cpp" line="14463"/>
         <source>X max</source>
         <translation>X máx.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14461"/>
+        <location filename="../src/MainWindow.cpp" line="14465"/>
         <source>Y min</source>
         <translation>Y mín.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14463"/>
+        <location filename="../src/MainWindow.cpp" line="14467"/>
         <source>Y max</source>
         <translation>Y máx.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14465"/>
+        <location filename="../src/MainWindow.cpp" line="14469"/>
         <source>Z min</source>
         <translation>Z mín.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14467"/>
+        <location filename="../src/MainWindow.cpp" line="14471"/>
         <source>Z max</source>
         <translation>Z máx.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14470"/>
+        <location filename="../src/MainWindow.cpp" line="14474"/>
         <source>Section box: drag the selected face&apos;s handle; the other faces are in the Cut planes panel</source>
         <translation>Caja de sección: arrastre el tirador de la cara seleccionada; las demás caras están en el panel Planos de corte</translation>
     </message>
@@ -8018,7 +8295,7 @@ Licencia: GPL-3.0 o posterior</translation>
     <message>
         <location filename="../src/MainWindow.cpp" line="2556"/>
         <location filename="../src/MainWindow.cpp" line="2624"/>
-        <location filename="../src/MainWindow.cpp" line="8870"/>
+        <location filename="../src/MainWindow.cpp" line="8874"/>
         <source> mm</source>
         <translation> mm</translation>
     </message>
@@ -8112,12 +8389,12 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Bloque 2D &quot;%1&quot; insertado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4058"/>
+        <location filename="../src/MainWindow.cpp" line="4062"/>
         <source>Massing &amp;box...</source>
         <translation>&amp;Volumen de masa...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4060"/>
+        <location filename="../src/MainWindow.cpp" line="4064"/>
         <source>A conceptual massing box on the active level, with floor-area totals</source>
         <translation>Un volumen conceptual en el nivel activo, con totales de superficie de planta</translation>
     </message>
@@ -8820,7 +9097,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="1441"/>
-        <location filename="../src/MainWindow.cpp" line="9692"/>
+        <location filename="../src/MainWindow.cpp" line="9696"/>
         <location filename="../src/QolTools.cpp" line="895"/>
         <source>Select elements first</source>
         <translation>Selecciona primero los elementos</translation>
@@ -10420,12 +10697,12 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Mover la cara %1 (negativo: hacia dentro):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4062"/>
+        <location filename="../src/MainWindow.cpp" line="4066"/>
         <source>&amp;Push/pull...</source>
         <translation>&amp;Empujar/tirar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4064"/>
+        <location filename="../src/MainWindow.cpp" line="4068"/>
         <source>Push or pull a face of a massing box or a triangulated mesh</source>
         <translation>Empujar o tirar de una cara de un volumen de masa o de una malla triangulada</translation>
     </message>
@@ -10452,153 +10729,153 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Cara:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4066"/>
+        <location filename="../src/MainWindow.cpp" line="4070"/>
         <source>&amp;Energy and daylight...</source>
         <translation>&amp;Energía y luz natural...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4068"/>
+        <location filename="../src/MainWindow.cpp" line="4072"/>
         <source>Early-stage heating, lighting and daylight estimate from the model envelope</source>
         <translation>Estimación preliminar de calefacción, iluminación y luz natural a partir de la envolvente del modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4071"/>
-        <location filename="../src/MainWindow.cpp" line="4159"/>
+        <location filename="../src/MainWindow.cpp" line="4075"/>
+        <location filename="../src/MainWindow.cpp" line="4163"/>
         <source>Energy and daylight</source>
         <translation>Energía y luz natural</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4076"/>
+        <location filename="../src/MainWindow.cpp" line="4080"/>
         <source>Floor m²</source>
         <translation>Planta m²</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4076"/>
+        <location filename="../src/MainWindow.cpp" line="4080"/>
         <source>Glazing %</source>
         <translation>Acristalamiento %</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4077"/>
+        <location filename="../src/MainWindow.cpp" line="4081"/>
         <source>Heating kWh</source>
         <translation>Calefacción kWh</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4077"/>
+        <location filename="../src/MainWindow.cpp" line="4081"/>
         <source>Lighting kWh</source>
         <translation>Iluminación kWh</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4077"/>
+        <location filename="../src/MainWindow.cpp" line="4081"/>
         <source>Daylight %</source>
         <translation>Luz natural %</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4077"/>
+        <location filename="../src/MainWindow.cpp" line="4081"/>
         <source>Notes</source>
         <translation>Notas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4083"/>
+        <location filename="../src/MainWindow.cpp" line="4087"/>
         <source>Steady-state early-stage estimate, not a compliance calculation.</source>
         <translation>Estimación preliminar en régimen estacionario, no un cálculo de cumplimiento normativo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4086"/>
+        <location filename="../src/MainWindow.cpp" line="4090"/>
         <source>Inputs</source>
         <translation>Datos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4112"/>
+        <location filename="../src/MainWindow.cpp" line="4116"/>
         <source>Wall U (W/m²K)</source>
         <translation>U muro (W/m²K)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4113"/>
+        <location filename="../src/MainWindow.cpp" line="4117"/>
         <source>Roof U</source>
         <translation>U cubierta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4113"/>
+        <location filename="../src/MainWindow.cpp" line="4117"/>
         <source>Floor U</source>
         <translation>U piso</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4114"/>
+        <location filename="../src/MainWindow.cpp" line="4118"/>
         <source>Window U</source>
         <translation>U ventana</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4114"/>
+        <location filename="../src/MainWindow.cpp" line="4118"/>
         <source>Glazing transmittance</source>
         <translation>Transmitancia del vidrio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4115"/>
+        <location filename="../src/MainWindow.cpp" line="4119"/>
         <source>Air changes/h</source>
         <translation>Renovaciones de aire/h</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4115"/>
+        <location filename="../src/MainWindow.cpp" line="4119"/>
         <source>Heating degree days</source>
         <translation>Grados día de calefacción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4116"/>
+        <location filename="../src/MainWindow.cpp" line="4120"/>
         <source>Lighting W/m²</source>
         <translation>Iluminación W/m²</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4116"/>
+        <location filename="../src/MainWindow.cpp" line="4120"/>
         <source>Occupied h/year</source>
         <translation>Horas de uso/año</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4119"/>
+        <location filename="../src/MainWindow.cpp" line="4123"/>
         <source>Save and recalculate</source>
         <translation>Guardar y recalcular</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4145"/>
+        <location filename="../src/MainWindow.cpp" line="4149"/>
         <source>Total: %1 m² floor, %2 kWh heating, %3 kWh lighting</source>
         <translation>Total: %1 m² de planta, %2 kWh de calefacción, %3 kWh de iluminación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4171"/>
+        <location filename="../src/MainWindow.cpp" line="4175"/>
         <source>&amp;Visual scripts...</source>
         <translation>&amp;Scripts visuales...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4173"/>
+        <location filename="../src/MainWindow.cpp" line="4177"/>
         <source>Run a saved linear script of model operations as one undo step</source>
         <translation>Ejecutar un script lineal guardado de operaciones del modelo como un solo paso de deshacer</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4175"/>
+        <location filename="../src/MainWindow.cpp" line="4179"/>
         <source>&amp;Analytical model...</source>
         <translation>Modelo &amp;analítico...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4177"/>
+        <location filename="../src/MainWindow.cpp" line="4181"/>
         <source>Derive an IFC structural analysis model from columns, beams, slabs and roofs</source>
         <translation>Derivar un modelo IFC de análisis estructural a partir de pilares, vigas, losas y cubiertas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4179"/>
+        <location filename="../src/MainWindow.cpp" line="4183"/>
         <source>AI &amp;visualiser...</source>
         <translation>&amp;Visualizador con IA...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4181"/>
+        <location filename="../src/MainWindow.cpp" line="4185"/>
         <source>Turn a sketch into a rendered image through a configured image model</source>
         <translation>Convertir un boceto en una imagen renderizada mediante un modelo de imágenes configurado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4183"/>
+        <location filename="../src/MainWindow.cpp" line="4187"/>
         <source>S&amp;kylight...</source>
         <translation>&amp;Lucernario...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4185"/>
+        <location filename="../src/MainWindow.cpp" line="4189"/>
         <source>A horizontal window filling an opening in the selected slab</source>
         <translation>Una ventana horizontal que llena un hueco en la losa seleccionada</translation>
     </message>
@@ -10625,43 +10902,43 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Lucernario agregado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4187"/>
+        <location filename="../src/MainWindow.cpp" line="4191"/>
         <source>&amp;Corner window...</source>
         <translation>Ventana en &amp;esquina...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4189"/>
+        <location filename="../src/MainWindow.cpp" line="4193"/>
         <source>Two windows meeting at the corner of the two selected walls</source>
         <translation>Dos ventanas que se encuentran en la esquina de los dos muros seleccionados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4192"/>
+        <location filename="../src/MainWindow.cpp" line="4196"/>
         <source>Select the two walls that meet at the corner</source>
         <translation>Seleccione los dos muros que se encuentran en la esquina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4197"/>
+        <location filename="../src/MainWindow.cpp" line="4201"/>
         <source>No window types yet</source>
         <translation>Aún no hay tipos de ventana</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4201"/>
-        <location filename="../src/MainWindow.cpp" line="4231"/>
+        <location filename="../src/MainWindow.cpp" line="4205"/>
+        <location filename="../src/MainWindow.cpp" line="4235"/>
         <source>Corner window</source>
         <translation>Ventana en esquina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4217"/>
+        <location filename="../src/MainWindow.cpp" line="4221"/>
         <source>Type:</source>
         <translation>Tipo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4220"/>
+        <location filename="../src/MainWindow.cpp" line="4224"/>
         <source>Sill:</source>
         <translation>Antepecho:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4240"/>
+        <location filename="../src/MainWindow.cpp" line="4244"/>
         <source>Corner window added</source>
         <translation>Ventana en esquina agregada</translation>
     </message>
@@ -10686,12 +10963,12 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Exportar el presupuesto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12920"/>
+        <location filename="../src/MainWindow.cpp" line="12924"/>
         <source>Unit</source>
         <translation>Unidad</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12920"/>
+        <location filename="../src/MainWindow.cpp" line="12924"/>
         <source>Quantity</source>
         <translation>Cantidad</translation>
     </message>
@@ -10704,7 +10981,7 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Costo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12934"/>
+        <location filename="../src/MainWindow.cpp" line="12938"/>
         <source>Total: %1</source>
         <translation>Total: %1</translation>
     </message>
@@ -10923,7 +11200,7 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Días</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10609"/>
+        <location filename="../src/MainWindow.cpp" line="10613"/>
         <source>Add...</source>
         <translation>Agregar...</translation>
     </message>
@@ -10960,84 +11237,84 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Asignar fase</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4305"/>
+        <location filename="../src/MainWindow.cpp" line="4309"/>
         <source>&amp;Curve wall...</source>
         <translation>&amp;Curvar muro...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4307"/>
+        <location filename="../src/MainWindow.cpp" line="4311"/>
         <source>Curve one straight wall by a radius; its type, layer and properties stay</source>
         <translation>Curva un muro recto con un radio; conserva su tipo, capa y propiedades</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4309"/>
+        <location filename="../src/MainWindow.cpp" line="4313"/>
         <source>&amp;Straighten wall</source>
         <translation>&amp;Enderezar muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4311"/>
+        <location filename="../src/MainWindow.cpp" line="4315"/>
         <source>Replace one curved wall with the straight wall between its ends</source>
         <translation>Reemplaza un muro curvo por el muro recto entre sus extremos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4395"/>
+        <location filename="../src/MainWindow.cpp" line="4399"/>
         <source>Rhino/Grassho&amp;pper link...</source>
         <translation>Vínculo con Rhino/Grassho&amp;pper...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4397"/>
+        <location filename="../src/MainWindow.cpp" line="4401"/>
         <source>Keep a Rhino or Grasshopper mesh export in step with the model</source>
         <translation>Mantener una malla exportada de Rhino o Grasshopper al día con el modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4530"/>
+        <location filename="../src/MainWindow.cpp" line="4534"/>
         <source>Column top lean along X, or the beam&apos;s end rise</source>
         <translation>Inclinación de la cabeza del pilar en X, o subida del extremo de la viga</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4532"/>
+        <location filename="../src/MainWindow.cpp" line="4536"/>
         <source>Column top lean along Y</source>
         <translation>Inclinación de la cabeza del pilar en Y</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4533"/>
+        <location filename="../src/MainWindow.cpp" line="4537"/>
         <source>Top size as a fraction of the base (1 = straight)</source>
         <translation>Tamaño superior como fracción de la base (1 = recto)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4535"/>
+        <location filename="../src/MainWindow.cpp" line="4539"/>
         <source>Beam second end rise above its first</source>
         <translation>Subida del segundo extremo de la viga sobre el primero</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4541"/>
+        <location filename="../src/MainWindow.cpp" line="4545"/>
         <source>Precast segments</source>
         <translation>Segmentos prefabricados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4618"/>
+        <location filename="../src/MainWindow.cpp" line="4622"/>
         <source>Custom slopes</source>
         <translation>Pendientes personalizadas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4620"/>
+        <location filename="../src/MainWindow.cpp" line="4624"/>
         <source>Roof kind; custom asks for a slope on each edge (0 = gable end)</source>
         <translation>Tipo de cubierta; personalizada pide una pendiente por borde (0 = hastial)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5721"/>
+        <location filename="../src/MainWindow.cpp" line="5725"/>
         <source>Free work plane</source>
         <translation>Plano de trabajo libre</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="514"/>
-        <location filename="../src/MainWindow.cpp" line="5730"/>
-        <location filename="../src/MainWindow.cpp" line="5827"/>
-        <location filename="../src/MainWindow.cpp" line="5873"/>
-        <location filename="../src/MainWindow.cpp" line="12744"/>
-        <location filename="../src/MainWindow.cpp" line="12758"/>
-        <location filename="../src/MainWindow.cpp" line="12779"/>
-        <location filename="../src/MainWindow.cpp" line="12793"/>
+        <location filename="../src/MainWindow.cpp" line="5734"/>
+        <location filename="../src/MainWindow.cpp" line="5831"/>
+        <location filename="../src/MainWindow.cpp" line="5877"/>
+        <location filename="../src/MainWindow.cpp" line="12748"/>
+        <location filename="../src/MainWindow.cpp" line="12762"/>
+        <location filename="../src/MainWindow.cpp" line="12783"/>
+        <location filename="../src/MainWindow.cpp" line="12797"/>
         <source>Work plane</source>
         <translation>Plano de trabajo</translation>
     </message>
@@ -11053,11 +11330,11 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="477"/>
-        <location filename="../src/MainWindow.cpp" line="12600"/>
-        <location filename="../src/MainWindow.cpp" line="12610"/>
+        <location filename="../src/MainWindow.cpp" line="12604"/>
         <location filename="../src/MainWindow.cpp" line="12614"/>
         <location filename="../src/MainWindow.cpp" line="12618"/>
         <location filename="../src/MainWindow.cpp" line="12622"/>
+        <location filename="../src/MainWindow.cpp" line="12626"/>
         <source>Split face</source>
         <translation>Dividir cara</translation>
     </message>
@@ -11068,9 +11345,9 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="495"/>
-        <location filename="../src/MainWindow.cpp" line="12569"/>
-        <location filename="../src/MainWindow.cpp" line="12579"/>
+        <location filename="../src/MainWindow.cpp" line="12573"/>
         <location filename="../src/MainWindow.cpp" line="12583"/>
+        <location filename="../src/MainWindow.cpp" line="12587"/>
         <source>Paint face</source>
         <translation>Pintar cara</translation>
     </message>
@@ -11081,7 +11358,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="516"/>
-        <location filename="../src/MainWindow.cpp" line="12785"/>
+        <location filename="../src/MainWindow.cpp" line="12789"/>
         <source>Work plane &quot;%1&quot; saved</source>
         <translation>Plano de trabajo &quot;%1&quot; guardado</translation>
     </message>
@@ -11403,7 +11680,7 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="2683"/>
-        <location filename="../src/MainWindow.cpp" line="11833"/>
+        <location filename="../src/MainWindow.cpp" line="11837"/>
         <source>From selection...</source>
         <translation>Desde la selección...</translation>
     </message>
@@ -11519,19 +11796,19 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Vista dependiente creada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11839"/>
-        <location filename="../src/MainWindow.cpp" line="11859"/>
-        <location filename="../src/MainWindow.cpp" line="11868"/>
+        <location filename="../src/MainWindow.cpp" line="11843"/>
+        <location filename="../src/MainWindow.cpp" line="11863"/>
+        <location filename="../src/MainWindow.cpp" line="11872"/>
         <source>Site boundary</source>
         <translation>Límite del solar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11863"/>
+        <location filename="../src/MainWindow.cpp" line="11867"/>
         <source>Parcel set as the site boundary</source>
         <translation>Parcela establecida como límite del solar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11872"/>
+        <location filename="../src/MainWindow.cpp" line="11876"/>
         <source>Site boundary cleared</source>
         <translation>Límite del solar borrado</translation>
     </message>
@@ -11885,231 +12162,241 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Muestra las partes o el cuerpo original de los elementos divididos seleccionados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4242"/>
+        <location filename="../src/MainWindow.cpp" line="4058"/>
+        <source>&amp;Generate building...</source>
+        <translation>&amp;Generar edificio...</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="4060"/>
+        <source>Houses and apartment buildings from a room list and the limits of the plot</source>
+        <translation>Casas y edificios de apartamentos a partir de una lista de zonas y los límites del terreno</translation>
+    </message>
+    <message>
+        <location filename="../src/MainWindow.cpp" line="4246"/>
         <source>Cost &amp;estimate</source>
         <translation>&amp;Presupuesto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4244"/>
+        <location filename="../src/MainWindow.cpp" line="4248"/>
         <source>The bill of quantities, its prices and the cost over the schedule (5D)</source>
         <translation>Los cómputos, sus precios y el costo en el tiempo (5D)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4246"/>
+        <location filename="../src/MainWindow.cpp" line="4250"/>
         <source>Construction s&amp;equence</source>
         <translation>S&amp;ecuencia constructiva</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4248"/>
+        <location filename="../src/MainWindow.cpp" line="4252"/>
         <source>Tasks, dates and links, and the building on each day (4D)</source>
         <translation>Tareas, fechas y vínculos, y el edificio en cada día (4D)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4355"/>
+        <location filename="../src/MainWindow.cpp" line="4359"/>
         <source>Grade to a &amp;point...</source>
         <translation>Nivelar hacia un &amp;punto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4357"/>
+        <location filename="../src/MainWindow.cpp" line="4361"/>
         <source>Flatten a circular area of a terrain to an elevation</source>
         <translation>Aplana un área circular de un terreno a una cota</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4359"/>
+        <location filename="../src/MainWindow.cpp" line="4363"/>
         <source>Grade to a &amp;line...</source>
         <translation>Nivelar hacia una &amp;línea...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4361"/>
+        <location filename="../src/MainWindow.cpp" line="4365"/>
         <source>Flatten a corridor along a line to an elevation</source>
         <translation>Aplana un corredor a lo largo de una línea a una cota</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4363"/>
+        <location filename="../src/MainWindow.cpp" line="4367"/>
         <source>Slope &amp;arrow...</source>
         <translation>Flecha de &amp;pendiente...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4365"/>
+        <location filename="../src/MainWindow.cpp" line="4369"/>
         <source>Add a downhill slope arrow with its percentage</source>
         <translation>Añade una flecha de pendiente descendente con su porcentaje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4367"/>
+        <location filename="../src/MainWindow.cpp" line="4371"/>
         <source>Terrain &amp;subregions...</source>
         <translation>&amp;Subregiones del terreno...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4369"/>
+        <location filename="../src/MainWindow.cpp" line="4373"/>
         <source>Named terrain regions with their own material, offset and cut/fill</source>
         <translation>Regiones del terreno con nombre, material, desplazamiento y corte/relleno propios</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4371"/>
+        <location filename="../src/MainWindow.cpp" line="4375"/>
         <source>&amp;Site plan...</source>
         <translation>&amp;Plano de sitio...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4373"/>
+        <location filename="../src/MainWindow.cpp" line="4377"/>
         <source>A worksheet with terrain contours, property lines and a north arrow</source>
         <translation>Una hoja de trabajo con curvas de nivel, linderos y una flecha de norte</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4375"/>
+        <location filename="../src/MainWindow.cpp" line="4379"/>
         <source>Property &amp;lines...</source>
         <translation>&amp;Linderos...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4377"/>
+        <location filename="../src/MainWindow.cpp" line="4381"/>
         <source>Closed parcel lines with area, perimeter and bearings</source>
         <translation>Linderos cerrados con área, perímetro y rumbos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5735"/>
+        <location filename="../src/MainWindow.cpp" line="5739"/>
         <source>Drawing at work plane %1 m</source>
         <translation>Dibujando en el plano de trabajo a %1 m</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5815"/>
+        <location filename="../src/MainWindow.cpp" line="5819"/>
         <source>Work plane rotation</source>
         <translation>Rotación del plano de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5816"/>
+        <location filename="../src/MainWindow.cpp" line="5820"/>
         <source>Plan rotation in degrees (positive turns the plan counter-clockwise):</source>
         <translation>Rotación de la planta en grados (positiva: antihoraria):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5832"/>
+        <location filename="../src/MainWindow.cpp" line="5836"/>
         <source>Plan rotated %1 degrees</source>
         <translation>Planta girada %1 grados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5839"/>
+        <location filename="../src/MainWindow.cpp" line="5843"/>
         <source>Work plane tilt</source>
         <translation>Inclinación del plano de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5844"/>
-        <location filename="../src/MainWindow.cpp" line="5850"/>
+        <location filename="../src/MainWindow.cpp" line="5848"/>
+        <location filename="../src/MainWindow.cpp" line="5854"/>
         <source> deg</source>
         <translation> grados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5846"/>
+        <location filename="../src/MainWindow.cpp" line="5850"/>
         <source>Angle from the level: 0 draws on a horizontal plane</source>
         <translation>Ángulo desde el nivel: 0 dibuja en un plano horizontal</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5853"/>
+        <location filename="../src/MainWindow.cpp" line="5857"/>
         <source>Direction the plane&apos;s normal leans, counter-clockwise from +X</source>
         <translation>Dirección hacia la que se inclina la normal del plano, antihoraria desde +X</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5855"/>
+        <location filename="../src/MainWindow.cpp" line="5859"/>
         <source>Tilt:</source>
         <translation>Inclinación:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5856"/>
+        <location filename="../src/MainWindow.cpp" line="5860"/>
         <source>Bearing:</source>
         <translation>Rumbo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5879"/>
+        <location filename="../src/MainWindow.cpp" line="5883"/>
         <source>Work plane is level at %1 m</source>
         <translation>El plano de trabajo está horizontal a %1 m</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5882"/>
+        <location filename="../src/MainWindow.cpp" line="5886"/>
         <source>Work plane tilted %1 degrees towards %2 degrees</source>
         <translation>Plano de trabajo inclinado %1 grados hacia %2 grados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5987"/>
+        <location filename="../src/MainWindow.cpp" line="5991"/>
         <source>&amp;Git...</source>
         <translation>&amp;Git...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5989"/>
+        <location filename="../src/MainWindow.cpp" line="5993"/>
         <source>Remotes, the NicGit access token, fetch/push/pull and design options</source>
         <translation>Remotos, el token de acceso de NicGit, traer/enviar/actualizar y opciones de diseño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6471"/>
+        <location filename="../src/MainWindow.cpp" line="6475"/>
         <source>Saving the version...
 The model is decomposed and written to the project; large models can take a few minutes.</source>
         <translation>Guardando la versión...
 El modelo se descompone y se escribe en el proyecto; los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6553"/>
+        <location filename="../src/MainWindow.cpp" line="6557"/>
         <source>Pushing to the remote...</source>
         <translation>Enviando al remoto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6587"/>
-        <location filename="../src/MainWindow.cpp" line="6607"/>
+        <location filename="../src/MainWindow.cpp" line="6591"/>
+        <location filename="../src/MainWindow.cpp" line="6611"/>
         <source>Pulling from the remote...</source>
         <translation>Actualizando desde el remoto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6591"/>
+        <location filename="../src/MainWindow.cpp" line="6595"/>
         <source>This option and the remote have both changed. How should they be brought together?</source>
         <translation>Esta opción y el remoto han cambiado. ¿Cómo se combinan?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6592"/>
+        <location filename="../src/MainWindow.cpp" line="6596"/>
         <source>A record merge uses NicBim&apos;s object merge, never Git&apos;s text merge.</source>
         <translation>La combinación de registros usa la fusión de objetos de NicBim, nunca la fusión de texto de Git.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6593"/>
+        <location filename="../src/MainWindow.cpp" line="6597"/>
         <source>Merge with NicBim</source>
         <translation>Combinar con NicBim</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6594"/>
+        <location filename="../src/MainWindow.cpp" line="6598"/>
         <source>Use the remote</source>
         <translation>Usar el remoto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6595"/>
+        <location filename="../src/MainWindow.cpp" line="6599"/>
         <source>Use this option</source>
         <translation>Usar esta opción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6715"/>
+        <location filename="../src/MainWindow.cpp" line="6719"/>
         <source>Fetched %1</source>
         <translation>Traído %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6724"/>
+        <location filename="../src/MainWindow.cpp" line="6728"/>
         <source>Levels and grids</source>
         <translation>Niveles y ejes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6725"/>
+        <location filename="../src/MainWindow.cpp" line="6729"/>
         <source>Project info and location</source>
         <translation>Información y ubicación del proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6726"/>
+        <location filename="../src/MainWindow.cpp" line="6730"/>
         <source>Graphic standards</source>
         <translation>Normas gráficas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6727"/>
+        <location filename="../src/MainWindow.cpp" line="6731"/>
         <source>Title blocks</source>
         <translation>Cajetines</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6728"/>
+        <location filename="../src/MainWindow.cpp" line="6732"/>
         <source>Types and materials</source>
         <translation>Tipos y materiales</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6729"/>
+        <location filename="../src/MainWindow.cpp" line="6733"/>
         <location filename="../src/Checks.cpp" line="63"/>
         <location filename="../src/Checks.cpp" line="143"/>
         <location filename="../src/Checks.cpp" line="241"/>
@@ -12118,132 +12405,132 @@ El modelo se descompone y se escribe en el proyecto; los modelos grandes pueden 
         <translation>Reglas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6764"/>
-        <location filename="../src/MainWindow.cpp" line="6844"/>
+        <location filename="../src/MainWindow.cpp" line="6768"/>
+        <location filename="../src/MainWindow.cpp" line="6848"/>
         <location filename="../tests/test_main_window.cpp" line="1800"/>
         <source>Needs approval from a lead: %1</source>
         <translation>Necesita la aprobación de un responsable: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6774"/>
+        <location filename="../src/MainWindow.cpp" line="6778"/>
         <source>A change needs approval from a lead</source>
         <translation>Un cambio necesita la aprobación de un responsable</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6811"/>
+        <location filename="../src/MainWindow.cpp" line="6815"/>
         <source>Pushing the new version...</source>
         <translation>Enviando la nueva versión...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6813"/>
+        <location filename="../src/MainWindow.cpp" line="6817"/>
         <source>Pushed the new version to %1</source>
         <translation>Nueva versión enviada a %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6814"/>
+        <location filename="../src/MainWindow.cpp" line="6818"/>
         <source>Version saved, but the push failed: %1</source>
         <translation>Versión guardada, pero el envío falló: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6852"/>
+        <location filename="../src/MainWindow.cpp" line="6856"/>
         <source>%1 is protected. Save to design option:</source>
         <translation>%1 está protegida. Guardar en la opción de diseño:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6878"/>
+        <location filename="../src/MainWindow.cpp" line="6882"/>
         <source>Comparing the versions...
 Large models can take a few minutes.</source>
         <translation>Comparando las versiones...
 Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6971"/>
+        <location filename="../src/MainWindow.cpp" line="6975"/>
         <source>Combining the options...
 Large models can take a few minutes.</source>
         <translation>Combinando las opciones...
 Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7751"/>
-        <location filename="../src/MainWindow.cpp" line="7757"/>
+        <location filename="../src/MainWindow.cpp" line="7755"/>
+        <location filename="../src/MainWindow.cpp" line="7761"/>
         <source>New legend view</source>
         <translation>Nueva vista de leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7752"/>
+        <location filename="../src/MainWindow.cpp" line="7756"/>
         <source>Legend view</source>
         <translation>Vista de leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7762"/>
+        <location filename="../src/MainWindow.cpp" line="7766"/>
         <source>Draw symbols and text on the legend view, then place it on a sheet</source>
         <translation>Dibuja símbolos y texto en la vista de leyenda y luego colócala en una lámina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7770"/>
         <location filename="../src/MainWindow.cpp" line="7774"/>
-        <location filename="../src/MainWindow.cpp" line="7798"/>
+        <location filename="../src/MainWindow.cpp" line="7778"/>
+        <location filename="../src/MainWindow.cpp" line="7802"/>
         <source>Place legend view</source>
         <translation>Colocar vista de leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7770"/>
+        <location filename="../src/MainWindow.cpp" line="7774"/>
         <source>Create a sheet and a legend view first</source>
         <translation>Crea primero una lámina y una vista de leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7788"/>
+        <location filename="../src/MainWindow.cpp" line="7792"/>
         <source>Legend view:</source>
         <translation>Vista de leyenda:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7802"/>
+        <location filename="../src/MainWindow.cpp" line="7806"/>
         <source>Legend view placed on the sheet</source>
         <translation>Vista de leyenda colocada en la lámina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7809"/>
+        <location filename="../src/MainWindow.cpp" line="7813"/>
         <source>Select a line first</source>
         <translation>Selecciona primero una línea</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7822"/>
+        <location filename="../src/MainWindow.cpp" line="7826"/>
         <source>Select a line (two points)</source>
         <translation>Selecciona una línea (dos puntos)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7826"/>
-        <location filename="../src/MainWindow.cpp" line="7837"/>
+        <location filename="../src/MainWindow.cpp" line="7830"/>
+        <location filename="../src/MainWindow.cpp" line="7841"/>
         <source>Matchline</source>
         <translation>Línea de empalme</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7826"/>
+        <location filename="../src/MainWindow.cpp" line="7830"/>
         <source>Label:</source>
         <translation>Etiqueta:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7827"/>
+        <location filename="../src/MainWindow.cpp" line="7831"/>
         <source>Match line</source>
         <translation>Línea de empalme</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7841"/>
+        <location filename="../src/MainWindow.cpp" line="7845"/>
         <source>Matchline created</source>
         <translation>Línea de empalme creada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7848"/>
+        <location filename="../src/MainWindow.cpp" line="7852"/>
         <source>Select 2D lines or polylines first</source>
         <translation>Selecciona primero líneas o polilíneas 2D</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7863"/>
+        <location filename="../src/MainWindow.cpp" line="7867"/>
         <source>Model line</source>
         <translation>Línea de modelo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="7864"/>
+        <location filename="../src/MainWindow.cpp" line="7868"/>
         <source>Converted to model lines: %n</source>
         <translation>
             <numerusform>Convertidas en líneas de modelo: %n</numerusform>
@@ -12251,32 +12538,32 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7871"/>
+        <location filename="../src/MainWindow.cpp" line="7875"/>
         <source>Select the host element and a 2D line</source>
         <translation>Selecciona el elemento anfitrión y una línea 2D</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7879"/>
+        <location filename="../src/MainWindow.cpp" line="7883"/>
         <source>Symbolic line</source>
         <translation>Línea simbólica</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7883"/>
+        <location filename="../src/MainWindow.cpp" line="7887"/>
         <source>Symbolic line created</source>
         <translation>Línea simbólica creada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8858"/>
+        <location filename="../src/MainWindow.cpp" line="8862"/>
         <source>Place schedule</source>
         <translation>Colocar planilla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9115"/>
+        <location filename="../src/MainWindow.cpp" line="9119"/>
         <source>Exporting sheet %1...</source>
         <translation>Exportando la lámina %1...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9121"/>
+        <location filename="../src/MainWindow.cpp" line="9125"/>
         <location filename="../src/QolTools.cpp" line="1578"/>
         <source>Composing sheet %1...
 Large sheets can take a minute.</source>
@@ -12284,120 +12571,120 @@ Large sheets can take a minute.</source>
 Las láminas grandes pueden tardar un minuto.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9152"/>
-        <location filename="../src/MainWindow.cpp" line="9185"/>
+        <location filename="../src/MainWindow.cpp" line="9156"/>
+        <location filename="../src/MainWindow.cpp" line="9189"/>
         <source>No sheets</source>
         <translation>No hay láminas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9155"/>
+        <location filename="../src/MainWindow.cpp" line="9159"/>
         <source>Export all sheets as PDF</source>
         <translation>Exportar todas las láminas como PDF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9176"/>
-        <location filename="../src/MainWindow.cpp" line="9275"/>
+        <location filename="../src/MainWindow.cpp" line="9180"/>
+        <location filename="../src/MainWindow.cpp" line="9279"/>
         <source>Exported %1 sheet(s) to %2</source>
         <translation>%1 lámina(s) exportada(s) a %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9178"/>
-        <location filename="../src/MainWindow.cpp" line="9277"/>
+        <location filename="../src/MainWindow.cpp" line="9182"/>
+        <location filename="../src/MainWindow.cpp" line="9281"/>
         <source>Some sheets were not exported</source>
         <translation>Algunas láminas no se exportaron</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9364"/>
+        <location filename="../src/MainWindow.cpp" line="9368"/>
         <source>Roof slopes</source>
         <translation>Pendientes de la cubierta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9373"/>
+        <location filename="../src/MainWindow.cpp" line="9377"/>
         <source>Gable end</source>
         <translation>Hastial</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9374"/>
+        <location filename="../src/MainWindow.cpp" line="9378"/>
         <source>Edge %1:</source>
         <translation>Borde %1:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9468"/>
         <location filename="../src/MainWindow.cpp" line="9472"/>
-        <location filename="../src/MainWindow.cpp" line="9530"/>
+        <location filename="../src/MainWindow.cpp" line="9476"/>
+        <location filename="../src/MainWindow.cpp" line="9534"/>
         <source>Room colour schemes</source>
         <translation>Esquemas de color de zonas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9479"/>
-        <location filename="../src/MainWindow.cpp" line="9765"/>
+        <location filename="../src/MainWindow.cpp" line="9483"/>
+        <location filename="../src/MainWindow.cpp" line="9769"/>
         <source>Colour by:</source>
         <translation>Colorear por:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9494"/>
-        <location filename="../src/MainWindow.cpp" line="9605"/>
-        <location filename="../src/MainWindow.cpp" line="9780"/>
+        <location filename="../src/MainWindow.cpp" line="9498"/>
+        <location filename="../src/MainWindow.cpp" line="9609"/>
+        <location filename="../src/MainWindow.cpp" line="9784"/>
         <source>Values:</source>
         <translation>Valores:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9495"/>
-        <location filename="../src/MainWindow.cpp" line="9781"/>
+        <location filename="../src/MainWindow.cpp" line="9499"/>
+        <location filename="../src/MainWindow.cpp" line="9785"/>
         <source>Colour...</source>
         <translation>Color...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9498"/>
-        <location filename="../src/MainWindow.cpp" line="9796"/>
+        <location filename="../src/MainWindow.cpp" line="9502"/>
+        <location filename="../src/MainWindow.cpp" line="9800"/>
         <source>Show legend</source>
         <translation>Mostrar leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9536"/>
+        <location filename="../src/MainWindow.cpp" line="9540"/>
         <source>Room colours updated</source>
         <translation>Colores de zonas actualizados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9543"/>
-        <location filename="../src/MainWindow.cpp" line="9654"/>
-        <location filename="../src/MainWindow.cpp" line="9678"/>
-        <location filename="../src/MainWindow.cpp" line="9698"/>
+        <location filename="../src/MainWindow.cpp" line="9547"/>
+        <location filename="../src/MainWindow.cpp" line="9658"/>
+        <location filename="../src/MainWindow.cpp" line="9682"/>
+        <location filename="../src/MainWindow.cpp" line="9702"/>
         <source>Key schedules</source>
         <translation>Planillas de claves</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9578"/>
+        <location filename="../src/MainWindow.cpp" line="9582"/>
         <source>New key...</source>
         <translation>Nueva clave...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9580"/>
+        <location filename="../src/MainWindow.cpp" line="9584"/>
         <source>Delete key</source>
         <translation>Eliminar clave</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9582"/>
+        <location filename="../src/MainWindow.cpp" line="9586"/>
         <source>Apply to selection</source>
         <translation>Aplicar a la selección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9593"/>
+        <location filename="../src/MainWindow.cpp" line="9597"/>
         <source>New key</source>
         <translation>Nueva clave</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9596"/>
+        <location filename="../src/MainWindow.cpp" line="9600"/>
         <source>Keys</source>
         <translation>Claves</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9604"/>
+        <location filename="../src/MainWindow.cpp" line="9608"/>
         <source>Key:</source>
         <translation>Clave:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="9702"/>
+        <location filename="../src/MainWindow.cpp" line="9706"/>
         <source>Key &quot;%1&quot; applied to %n element(s)</source>
         <translation>
             <numerusform>Clave &quot;%1&quot; aplicada a %n elemento(s)</numerusform>
@@ -12405,79 +12692,79 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9712"/>
-        <location filename="../src/MainWindow.cpp" line="9887"/>
+        <location filename="../src/MainWindow.cpp" line="9716"/>
+        <location filename="../src/MainWindow.cpp" line="9891"/>
         <source>Area boundaries</source>
         <translation>Límites de área</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9726"/>
+        <location filename="../src/MainWindow.cpp" line="9730"/>
         <source>%1  (%2, %3 m²)</source>
         <translation>%1  (%2, %3 m²)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9734"/>
+        <location filename="../src/MainWindow.cpp" line="9738"/>
         <source>Mark selection...</source>
         <translation>Marcar selección...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9740"/>
+        <location filename="../src/MainWindow.cpp" line="9744"/>
         <source>Colours...</source>
         <translation>Colores...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9742"/>
+        <location filename="../src/MainWindow.cpp" line="9746"/>
         <source>Fill area boundaries by scheme or name and show a legend</source>
         <translation>Rellena los límites de área por esquema o nombre y muestra una leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9754"/>
         <location filename="../src/MainWindow.cpp" line="9758"/>
-        <location filename="../src/MainWindow.cpp" line="9816"/>
+        <location filename="../src/MainWindow.cpp" line="9762"/>
+        <location filename="../src/MainWindow.cpp" line="9820"/>
         <source>Area colours</source>
         <translation>Colores de áreas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9762"/>
+        <location filename="../src/MainWindow.cpp" line="9766"/>
         <source>Scheme</source>
         <translation>Esquema</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9822"/>
+        <location filename="../src/MainWindow.cpp" line="9826"/>
         <source>Area colours updated</source>
         <translation>Colores de áreas actualizados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9826"/>
-        <location filename="../src/MainWindow.cpp" line="11696"/>
-        <location filename="../src/MainWindow.cpp" line="11892"/>
+        <location filename="../src/MainWindow.cpp" line="9830"/>
+        <location filename="../src/MainWindow.cpp" line="11700"/>
+        <location filename="../src/MainWindow.cpp" line="11896"/>
         <source>Select a closed polyline or fill first</source>
         <translation>Selecciona primero una polilínea cerrada o un relleno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9830"/>
         <location filename="../src/MainWindow.cpp" line="9834"/>
+        <location filename="../src/MainWindow.cpp" line="9838"/>
         <source>Mark area boundary</source>
         <translation>Marcar límite de área</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9834"/>
+        <location filename="../src/MainWindow.cpp" line="9838"/>
         <source>Scheme:</source>
         <translation>Esquema:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9835"/>
+        <location filename="../src/MainWindow.cpp" line="9839"/>
         <source>Rentable</source>
         <translation>Alquilable</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9835"/>
-        <location filename="../src/MainWindow.cpp" line="9838"/>
+        <location filename="../src/MainWindow.cpp" line="9839"/>
+        <location filename="../src/MainWindow.cpp" line="9842"/>
         <source>Gross</source>
         <translation>Bruta</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="9848"/>
+        <location filename="../src/MainWindow.cpp" line="9852"/>
         <source>Marked: %n boundary(ies)</source>
         <translation>
             <numerusform>Marcados: %n límite(s)</numerusform>
@@ -12485,7 +12772,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="9879"/>
+        <location filename="../src/MainWindow.cpp" line="9883"/>
         <source>Tagged: %n boundary(ies)</source>
         <translation>
             <numerusform>Etiquetados: %n límite(s)</numerusform>
@@ -12493,144 +12780,144 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9907"/>
-        <location filename="../src/MainWindow.cpp" line="9908"/>
+        <location filename="../src/MainWindow.cpp" line="9911"/>
+        <location filename="../src/MainWindow.cpp" line="9912"/>
         <source>%1 m²</source>
         <translation>%1 m²</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10127"/>
+        <location filename="../src/MainWindow.cpp" line="10131"/>
         <source>Open a view first</source>
         <translation>Abra primero una vista</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10209"/>
-        <location filename="../src/MainWindow.cpp" line="10278"/>
-        <location filename="../src/MainWindow.cpp" line="11511"/>
-        <location filename="../src/MainWindow.cpp" line="11609"/>
+        <location filename="../src/MainWindow.cpp" line="10213"/>
+        <location filename="../src/MainWindow.cpp" line="10282"/>
+        <location filename="../src/MainWindow.cpp" line="11515"/>
+        <location filename="../src/MainWindow.cpp" line="11613"/>
         <location filename="../src/Engineering.cpp" line="259"/>
         <location filename="../src/Engineering.cpp" line="395"/>
         <source>X:</source>
         <translation>X:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10210"/>
-        <location filename="../src/MainWindow.cpp" line="10279"/>
-        <location filename="../src/MainWindow.cpp" line="11512"/>
-        <location filename="../src/MainWindow.cpp" line="11610"/>
+        <location filename="../src/MainWindow.cpp" line="10214"/>
+        <location filename="../src/MainWindow.cpp" line="10283"/>
+        <location filename="../src/MainWindow.cpp" line="11516"/>
+        <location filename="../src/MainWindow.cpp" line="11614"/>
         <location filename="../src/Engineering.cpp" line="260"/>
         <location filename="../src/Engineering.cpp" line="396"/>
         <source>Y:</source>
         <translation>Y:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10211"/>
-        <location filename="../src/MainWindow.cpp" line="10280"/>
+        <location filename="../src/MainWindow.cpp" line="10215"/>
+        <location filename="../src/MainWindow.cpp" line="10284"/>
         <source>Z:</source>
         <translation>Z:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10322"/>
+        <location filename="../src/MainWindow.cpp" line="10326"/>
         <source>Export...</source>
         <translation>Exportar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10323"/>
+        <location filename="../src/MainWindow.cpp" line="10327"/>
         <source>Import...</source>
         <translation>Importar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10364"/>
+        <location filename="../src/MainWindow.cpp" line="10368"/>
         <source>IFC files (*.ifc);;All files (*)</source>
         <translation>Archivos IFC (*.ifc);;Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10569"/>
+        <location filename="../src/MainWindow.cpp" line="10573"/>
         <source>Rhino/Grasshopper links</source>
         <translation>Vínculos con Rhino/Grasshopper</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10574"/>
+        <location filename="../src/MainWindow.cpp" line="10578"/>
         <source>File</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10574"/>
+        <location filename="../src/MainWindow.cpp" line="10578"/>
         <source>Triangles</source>
         <translation>Triángulos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10592"/>
+        <location filename="../src/MainWindow.cpp" line="10596"/>
         <source>The file changed or is missing: press Update</source>
         <translation>El archivo cambió o falta: pulse Actualizar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10610"/>
+        <location filename="../src/MainWindow.cpp" line="10614"/>
         <source>Link a mesh file exported from Rhino or Grasshopper</source>
         <translation>Vincular un archivo de malla exportado de Rhino o Grasshopper</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10612"/>
-        <location filename="../src/MainWindow.cpp" line="10800"/>
+        <location filename="../src/MainWindow.cpp" line="10616"/>
+        <location filename="../src/MainWindow.cpp" line="10804"/>
         <location filename="../src/Walkthrough.cpp" line="119"/>
         <location filename="../src/ConstructionSequence.cpp" line="421"/>
         <source>Remove</source>
         <translation>Quitar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10620"/>
+        <location filename="../src/MainWindow.cpp" line="10624"/>
         <source>Link a Rhino/Grasshopper export</source>
         <translation>Vincular una exportación de Rhino/Grasshopper</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10621"/>
+        <location filename="../src/MainWindow.cpp" line="10625"/>
         <source>Mesh files (*.obj *.stl *.ply *.dae *.gltf *.glb *.fbx);;All files (*)</source>
         <translation>Archivos de malla (*.obj *.stl *.ply *.dae *.gltf *.glb *.fbx);;Todos los archivos (*)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10628"/>
-        <location filename="../src/MainWindow.cpp" line="10642"/>
-        <location filename="../src/MainWindow.cpp" line="10648"/>
-        <location filename="../src/MainWindow.cpp" line="10658"/>
+        <location filename="../src/MainWindow.cpp" line="10632"/>
+        <location filename="../src/MainWindow.cpp" line="10646"/>
+        <location filename="../src/MainWindow.cpp" line="10652"/>
+        <location filename="../src/MainWindow.cpp" line="10662"/>
         <source>Rhino/Grasshopper link</source>
         <translation>Vínculo con Rhino/Grasshopper</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10634"/>
+        <location filename="../src/MainWindow.cpp" line="10638"/>
         <source>Linked %1</source>
         <translation>%1 vinculado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10672"/>
-        <location filename="../src/MainWindow.cpp" line="10728"/>
-        <location filename="../src/MainWindow.cpp" line="10757"/>
-        <location filename="../src/MainWindow.cpp" line="10768"/>
-        <location filename="../src/MainWindow.cpp" line="10773"/>
+        <location filename="../src/MainWindow.cpp" line="10676"/>
+        <location filename="../src/MainWindow.cpp" line="10732"/>
+        <location filename="../src/MainWindow.cpp" line="10761"/>
+        <location filename="../src/MainWindow.cpp" line="10772"/>
+        <location filename="../src/MainWindow.cpp" line="10777"/>
         <source>Visual scripts</source>
         <translation>Scripts visuales</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10677"/>
+        <location filename="../src/MainWindow.cpp" line="10681"/>
         <source>Steps</source>
         <translation>Pasos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10706"/>
+        <location filename="../src/MainWindow.cpp" line="10710"/>
         <source>Visual script</source>
         <translation>Script visual</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10716"/>
+        <location filename="../src/MainWindow.cpp" line="10720"/>
         <source>A JSON list of steps: {&quot;op&quot;: &quot;massing&quot;, &quot;args&quot;: {...}}. Use &quot;$1&quot; for the first step&apos;s new element.</source>
         <translation>Una lista JSON de pasos: {&quot;op&quot;: &quot;massing&quot;, &quot;args&quot;: {...}}. Use &quot;$1&quot; para el elemento nuevo del primer paso.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10735"/>
+        <location filename="../src/MainWindow.cpp" line="10739"/>
         <source>Run</source>
         <translation>Ejecutar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="10761"/>
+        <location filename="../src/MainWindow.cpp" line="10765"/>
         <location filename="../src/QolTools.cpp" line="1064"/>
         <source>Ran &quot;%1&quot;: %n step(s)</source>
         <translation>
@@ -12639,138 +12926,138 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10785"/>
-        <location filename="../src/MainWindow.cpp" line="10823"/>
-        <location filename="../src/MainWindow.cpp" line="10825"/>
-        <location filename="../src/MainWindow.cpp" line="10835"/>
-        <location filename="../src/MainWindow.cpp" line="10840"/>
+        <location filename="../src/MainWindow.cpp" line="10789"/>
+        <location filename="../src/MainWindow.cpp" line="10827"/>
+        <location filename="../src/MainWindow.cpp" line="10829"/>
+        <location filename="../src/MainWindow.cpp" line="10839"/>
+        <location filename="../src/MainWindow.cpp" line="10844"/>
         <source>Analytical model</source>
         <translation>Modelo analítico</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10791"/>
+        <location filename="../src/MainWindow.cpp" line="10795"/>
         <source>A geometry-only idealisation: columns and beams become curve members, slabs and roofs surface members. Loads, supports and results stay with the structural engineer.</source>
         <translation>Una idealización solo geométrica: pilares y vigas pasan a ser barras, losas y cubiertas superficies. Cargas, apoyos y resultados quedan a cargo del ingeniero estructural.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10799"/>
+        <location filename="../src/MainWindow.cpp" line="10803"/>
         <source>Derive / update</source>
         <translation>Derivar / actualizar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10810"/>
+        <location filename="../src/MainWindow.cpp" line="10814"/>
         <source>No analytical model yet. Derive one from the physical model.</source>
         <translation>Aún no hay modelo analítico. Derive uno del modelo físico.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10813"/>
+        <location filename="../src/MainWindow.cpp" line="10817"/>
         <source>%1: %2 curve member(s), %3 surface member(s), updated %4</source>
         <translation>%1: %2 barra(s), %3 superficie(s), actualizado %4</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10830"/>
+        <location filename="../src/MainWindow.cpp" line="10834"/>
         <source>Analytical model: %1 curve(s), %2 surface(s)</source>
         <translation>Modelo analítico: %1 barra(s), %2 superficie(s)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10836"/>
+        <location filename="../src/MainWindow.cpp" line="10840"/>
         <source>Remove the derived analytical model? The physical model is not changed.</source>
         <translation>¿Quitar el modelo analítico derivado? El modelo físico no cambia.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10854"/>
+        <location filename="../src/MainWindow.cpp" line="10858"/>
         <source>AI visualiser</source>
         <translation>Visualizador con IA</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10861"/>
-        <location filename="../src/MainWindow.cpp" line="11000"/>
+        <location filename="../src/MainWindow.cpp" line="10865"/>
+        <location filename="../src/MainWindow.cpp" line="11004"/>
         <source>Browse...</source>
         <translation>Examinar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10865"/>
-        <location filename="../src/MainWindow.cpp" line="13124"/>
+        <location filename="../src/MainWindow.cpp" line="10869"/>
+        <location filename="../src/MainWindow.cpp" line="13128"/>
         <source>Sketch:</source>
         <translation>Boceto:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10868"/>
+        <location filename="../src/MainWindow.cpp" line="10872"/>
         <source>Describe the mood, materials and light, e.g. &quot;warm timber interior at dusk, soft light, photorealistic&quot;</source>
         <translation>Describa el ambiente, los materiales y la luz, p. ej. &quot;interior cálido de madera al atardecer, luz suave, fotorrealista&quot;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10870"/>
+        <location filename="../src/MainWindow.cpp" line="10874"/>
         <source>Prompt:</source>
         <translation>Indicación:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10873"/>
+        <location filename="../src/MainWindow.cpp" line="10877"/>
         <source>Next to the sketch as &lt;name&gt;-ai.png</source>
         <translation>Junto al boceto como &lt;nombre&gt;-ai.png</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10874"/>
+        <location filename="../src/MainWindow.cpp" line="10878"/>
         <source>Save as...</source>
         <translation>Guardar como...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10878"/>
+        <location filename="../src/MainWindow.cpp" line="10882"/>
         <source>Output:</source>
         <translation>Salida:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10882"/>
+        <location filename="../src/MainWindow.cpp" line="10886"/>
         <source>Size:</source>
         <translation>Tamaño:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10889"/>
+        <location filename="../src/MainWindow.cpp" line="10893"/>
         <source>Model: %1 at %2</source>
         <translation>Modelo: %1 en %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10890"/>
+        <location filename="../src/MainWindow.cpp" line="10894"/>
         <source>No image model configured. Set KIMBIM_IMAGE_API_KEY (and optionally KIMBIM_IMAGE_ENDPOINT / KIMBIM_IMAGE_MODEL) before starting the app.</source>
         <translation>No hay un modelo de imágenes configurado. Defina KIMBIM_IMAGE_API_KEY (y opcionalmente KIMBIM_IMAGE_ENDPOINT / KIMBIM_IMAGE_MODEL) antes de iniciar la aplicación.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10898"/>
+        <location filename="../src/MainWindow.cpp" line="10902"/>
         <source>Generate</source>
         <translation>Generar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10904"/>
+        <location filename="../src/MainWindow.cpp" line="10908"/>
         <source>Choose a sketch</source>
         <translation>Elegir un boceto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10905"/>
+        <location filename="../src/MainWindow.cpp" line="10909"/>
         <source>Images (*.png *.jpg *.jpeg *.webp)</source>
         <translation>Imágenes (*.png *.jpg *.jpeg *.webp)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10910"/>
+        <location filename="../src/MainWindow.cpp" line="10914"/>
         <source>Save the visualisation</source>
         <translation>Guardar la visualización</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10911"/>
+        <location filename="../src/MainWindow.cpp" line="10915"/>
         <source>PNG image (*.png)</source>
         <translation>Imagen PNG (*.png)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10916"/>
+        <location filename="../src/MainWindow.cpp" line="10920"/>
         <source>Generating...</source>
         <translation>Generando...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="10925"/>
+        <location filename="../src/MainWindow.cpp" line="10929"/>
         <source>Saved %1 (%2 KB)</source>
         <translation>Guardado %1 (%2 KB)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="10982"/>
+        <location filename="../src/MainWindow.cpp" line="10986"/>
         <source>Refreshed %n Rhino/Grasshopper link(s) after their file changed</source>
         <translation>
             <numerusform>%n vínculo de Rhino/Grasshopper actualizado tras cambiar su archivo</numerusform>
@@ -12778,325 +13065,325 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11132"/>
+        <location filename="../src/MainWindow.cpp" line="11136"/>
         <source>Blank: uniform mullion spacing</source>
         <translation>Vacío: separación uniforme de montantes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11133"/>
+        <location filename="../src/MainWindow.cpp" line="11137"/>
         <source>Custom bay spacings:</source>
         <translation>Anchos de bahía personalizados:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11135"/>
+        <location filename="../src/MainWindow.cpp" line="11139"/>
         <source>Rectangle</source>
         <translation>Rectangular</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11139"/>
+        <location filename="../src/MainWindow.cpp" line="11143"/>
         <source>Mullion profile:</source>
         <translation>Perfil de montante:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11142"/>
+        <location filename="../src/MainWindow.cpp" line="11146"/>
         <location filename="../src/QolTools.cpp" line="911"/>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11146"/>
+        <location filename="../src/MainWindow.cpp" line="11150"/>
         <source>Panel material:</source>
         <translation>Material del panel:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11175"/>
+        <location filename="../src/MainWindow.cpp" line="11179"/>
         <source>Copy to all bays</source>
         <translation>Copiar a todos los paños</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11176"/>
+        <location filename="../src/MainWindow.cpp" line="11180"/>
         <source>Move bay down</source>
         <translation>Bajar el paño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11240"/>
+        <location filename="../src/MainWindow.cpp" line="11244"/>
         <source>Custom spacings are comma-separated widths in metres</source>
         <translation>Los anchos personalizados son valores separados por comas en metros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11269"/>
+        <location filename="../src/MainWindow.cpp" line="11273"/>
         <source>Title</source>
         <translation>Título</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11269"/>
+        <location filename="../src/MainWindow.cpp" line="11273"/>
         <source>Priority</source>
         <translation>Prioridad</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11269"/>
+        <location filename="../src/MainWindow.cpp" line="11273"/>
         <source>Assigned to</source>
         <translation>Asignado a</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11463"/>
+        <location filename="../src/MainWindow.cpp" line="11467"/>
         <source>Export BCF</source>
         <translation>Exportar BCF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11485"/>
         <location filename="../src/MainWindow.cpp" line="11489"/>
-        <location filename="../src/MainWindow.cpp" line="11526"/>
+        <location filename="../src/MainWindow.cpp" line="11493"/>
+        <location filename="../src/MainWindow.cpp" line="11530"/>
         <source>Grade to a point</source>
         <translation>Nivelar hacia un punto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11513"/>
-        <location filename="../src/MainWindow.cpp" line="11568"/>
+        <location filename="../src/MainWindow.cpp" line="11517"/>
+        <location filename="../src/MainWindow.cpp" line="11572"/>
         <source>Target elevation:</source>
         <translation>Cota objetivo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11530"/>
+        <location filename="../src/MainWindow.cpp" line="11534"/>
         <source>Terrain graded to %1 m</source>
         <translation>Terreno nivelado a %1 m</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11537"/>
         <location filename="../src/MainWindow.cpp" line="11541"/>
-        <location filename="../src/MainWindow.cpp" line="11582"/>
+        <location filename="../src/MainWindow.cpp" line="11545"/>
+        <location filename="../src/MainWindow.cpp" line="11586"/>
         <source>Grade to a line</source>
         <translation>Nivelar hacia una línea</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11564"/>
+        <location filename="../src/MainWindow.cpp" line="11568"/>
         <location filename="../src/Engineering.cpp" line="343"/>
         <source>Start X:</source>
         <translation>X inicial:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11565"/>
+        <location filename="../src/MainWindow.cpp" line="11569"/>
         <location filename="../src/Engineering.cpp" line="344"/>
         <source>Start Y:</source>
         <translation>Y inicial:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11566"/>
+        <location filename="../src/MainWindow.cpp" line="11570"/>
         <location filename="../src/Engineering.cpp" line="346"/>
         <source>End X:</source>
         <translation>X final:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11567"/>
+        <location filename="../src/MainWindow.cpp" line="11571"/>
         <location filename="../src/Engineering.cpp" line="347"/>
         <source>End Y:</source>
         <translation>Y final:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11586"/>
+        <location filename="../src/MainWindow.cpp" line="11590"/>
         <source>Terrain corridor graded to %1 m</source>
         <translation>Corredor del terreno nivelado a %1 m</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11593"/>
         <location filename="../src/MainWindow.cpp" line="11597"/>
-        <location filename="../src/MainWindow.cpp" line="11621"/>
+        <location filename="../src/MainWindow.cpp" line="11601"/>
+        <location filename="../src/MainWindow.cpp" line="11625"/>
         <source>Slope arrow</source>
         <translation>Flecha de pendiente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11625"/>
+        <location filename="../src/MainWindow.cpp" line="11629"/>
         <source>Slope arrow created</source>
         <translation>Flecha de pendiente creada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11633"/>
         <location filename="../src/MainWindow.cpp" line="11637"/>
-        <location filename="../src/MainWindow.cpp" line="11717"/>
-        <location filename="../src/MainWindow.cpp" line="11730"/>
-        <location filename="../src/MainWindow.cpp" line="11744"/>
+        <location filename="../src/MainWindow.cpp" line="11641"/>
+        <location filename="../src/MainWindow.cpp" line="11721"/>
+        <location filename="../src/MainWindow.cpp" line="11734"/>
+        <location filename="../src/MainWindow.cpp" line="11748"/>
         <source>Terrain subregions</source>
         <translation>Subregiones del terreno</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11654"/>
+        <location filename="../src/MainWindow.cpp" line="11658"/>
         <source>%1  (%2 m², cut %3, fill %4)</source>
         <translation>%1  (%2 m², corte %3, relleno %4)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11665"/>
+        <location filename="../src/MainWindow.cpp" line="11669"/>
         <source>New from selection...</source>
         <translation>Nueva desde la selección...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11667"/>
+        <location filename="../src/MainWindow.cpp" line="11671"/>
         <source>Split mesh</source>
         <translation>Dividir malla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11669"/>
+        <location filename="../src/MainWindow.cpp" line="11673"/>
         <source>Refine the mesh along the region boundary and apply its offset</source>
         <translation>Refina la malla a lo largo del límite de la región y aplica su desfase</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11700"/>
-        <location filename="../src/MainWindow.cpp" line="11701"/>
         <location filename="../src/MainWindow.cpp" line="11704"/>
+        <location filename="../src/MainWindow.cpp" line="11705"/>
         <location filename="../src/MainWindow.cpp" line="11708"/>
+        <location filename="../src/MainWindow.cpp" line="11712"/>
         <source>Subregion</source>
         <translation>Subregión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11700"/>
+        <location filename="../src/MainWindow.cpp" line="11704"/>
         <source>Subregion name:</source>
         <translation>Nombre de la subregión:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11708"/>
+        <location filename="../src/MainWindow.cpp" line="11712"/>
         <source>Offset:</source>
         <translation>Desplazamiento:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11735"/>
+        <location filename="../src/MainWindow.cpp" line="11739"/>
         <source>Mesh split along the subregion boundary</source>
         <translation>Malla dividida a lo largo del límite de la subregión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11758"/>
         <location filename="../src/MainWindow.cpp" line="11762"/>
-        <location filename="../src/MainWindow.cpp" line="11803"/>
+        <location filename="../src/MainWindow.cpp" line="11766"/>
+        <location filename="../src/MainWindow.cpp" line="11807"/>
         <source>Site plan</source>
         <translation>Plano de sitio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11764"/>
+        <location filename="../src/MainWindow.cpp" line="11768"/>
         <source>Site Plan</source>
         <translation>Plano de sitio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11778"/>
+        <location filename="../src/MainWindow.cpp" line="11782"/>
         <source>Spot levels</source>
         <translation>Niveles puntuales</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11790"/>
+        <location filename="../src/MainWindow.cpp" line="11794"/>
         <source>Contour interval:</source>
         <translation>Intervalo de curvas:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11808"/>
+        <location filename="../src/MainWindow.cpp" line="11812"/>
         <source>Site plan created</source>
         <translation>Plano de sitio creado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11815"/>
-        <location filename="../src/MainWindow.cpp" line="11903"/>
-        <location filename="../src/MainWindow.cpp" line="11933"/>
-        <location filename="../src/MainWindow.cpp" line="11945"/>
+        <location filename="../src/MainWindow.cpp" line="11819"/>
+        <location filename="../src/MainWindow.cpp" line="11907"/>
+        <location filename="../src/MainWindow.cpp" line="11937"/>
+        <location filename="../src/MainWindow.cpp" line="11949"/>
         <source>Property lines</source>
         <translation>Linderos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11824"/>
+        <location filename="../src/MainWindow.cpp" line="11828"/>
         <source>%1  (%2 m², %3 m)</source>
         <translation>%1  (%2 m², %3 m)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11835"/>
+        <location filename="../src/MainWindow.cpp" line="11839"/>
         <source>Tag</source>
         <translation>Etiquetar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11681"/>
-        <location filename="../src/MainWindow.cpp" line="11876"/>
+        <location filename="../src/MainWindow.cpp" line="11685"/>
+        <location filename="../src/MainWindow.cpp" line="11880"/>
         <source>Select a closed polyline first</source>
         <translation>Selecciona primero una polilínea cerrada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11896"/>
+        <location filename="../src/MainWindow.cpp" line="11900"/>
         <source>Property line</source>
         <translation>Línea de lindero</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11897"/>
+        <location filename="../src/MainWindow.cpp" line="11901"/>
         <source>Parcel</source>
         <translation>Parcela</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11937"/>
+        <location filename="../src/MainWindow.cpp" line="11941"/>
         <source>Parcel tagged</source>
         <translation>Parcela etiquetada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12192"/>
+        <location filename="../src/MainWindow.cpp" line="12196"/>
         <source>Pasted from %1</source>
         <translation>Pegado desde %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12308"/>
+        <location filename="../src/MainWindow.cpp" line="12312"/>
         <source>Distance X:</source>
         <translation>Distancia X:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12309"/>
+        <location filename="../src/MainWindow.cpp" line="12313"/>
         <source>Distance Y:</source>
         <translation>Distancia Y:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12310"/>
+        <location filename="../src/MainWindow.cpp" line="12314"/>
         <source>Centre X:</source>
         <translation>Centro X:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12311"/>
+        <location filename="../src/MainWindow.cpp" line="12315"/>
         <source>Centre Y:</source>
         <translation>Centro Y:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12411"/>
+        <location filename="../src/MainWindow.cpp" line="12415"/>
         <source>Distance up (+) or down (-):</source>
         <translation>Distancia hacia arriba (+) o abajo (-):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12501"/>
+        <location filename="../src/MainWindow.cpp" line="12505"/>
         <source>Distance: walls get a parallel copy to the left of their axis (negative: right); slabs grow (negative: shrink)</source>
         <translation>Distancia: los muros reciben una copia paralela a la izquierda de su eje (negativa: a la derecha); las losas crecen (negativa: se achican)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12561"/>
+        <location filename="../src/MainWindow.cpp" line="12565"/>
         <source>Click a face to create a %1</source>
         <translation>Haz clic en una cara para crear un %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12579"/>
-        <location filename="../src/MainWindow.cpp" line="12610"/>
+        <location filename="../src/MainWindow.cpp" line="12583"/>
+        <location filename="../src/MainWindow.cpp" line="12614"/>
         <source>Add a building material first (Graphics &gt; Materials).</source>
         <translation>Añade primero un material de construcción (Gráficos &gt; Materiales).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11704"/>
-        <location filename="../src/MainWindow.cpp" line="12583"/>
+        <location filename="../src/MainWindow.cpp" line="11708"/>
+        <location filename="../src/MainWindow.cpp" line="12587"/>
         <location filename="../src/Engineering.cpp" line="207"/>
         <source>Material:</source>
         <translation>Material:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12592"/>
+        <location filename="../src/MainWindow.cpp" line="12596"/>
         <source>Click a face to paint it with %1</source>
         <translation>Haz clic en una cara para pintarla con %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12659"/>
+        <location filename="../src/MainWindow.cpp" line="12663"/>
         <source>A sketch needs a building level.</source>
         <translation>Un boceto necesita un nivel del edificio.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12663"/>
+        <location filename="../src/MainWindow.cpp" line="12667"/>
         <source>New sketch</source>
         <translation>Nuevo boceto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12669"/>
+        <location filename="../src/MainWindow.cpp" line="12673"/>
         <source>At level %1</source>
         <translation>En el nivel %1</translation>
     </message>
@@ -13105,12 +13392,12 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">En una cara horizontal</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12677"/>
+        <location filename="../src/MainWindow.cpp" line="12681"/>
         <source>Plane:</source>
         <translation>Plano:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12686"/>
+        <location filename="../src/MainWindow.cpp" line="12690"/>
         <source>A sketch needs a name.</source>
         <translation>Un boceto necesita un nombre.</translation>
     </message>
@@ -13119,80 +13406,80 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Haz clic en una cara horizontal; el boceto se abre a su altura</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12814"/>
+        <location filename="../src/MainWindow.cpp" line="12818"/>
         <source>Draw freely with lines, arcs and rectangles; then Model &gt; Convert sketch...</source>
         <translation>Dibuja libremente con líneas, arcos y rectángulos; luego Modelo &gt; Convertir boceto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13073"/>
-        <location filename="../src/MainWindow.cpp" line="13081"/>
-        <location filename="../src/MainWindow.cpp" line="13089"/>
-        <location filename="../src/MainWindow.cpp" line="13101"/>
-        <location filename="../src/MainWindow.cpp" line="13146"/>
+        <location filename="../src/MainWindow.cpp" line="13077"/>
+        <location filename="../src/MainWindow.cpp" line="13085"/>
+        <location filename="../src/MainWindow.cpp" line="13093"/>
+        <location filename="../src/MainWindow.cpp" line="13105"/>
+        <location filename="../src/MainWindow.cpp" line="13150"/>
         <source>Convert sketch</source>
         <translation>Convertir boceto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13073"/>
-        <location filename="../src/MainWindow.cpp" line="13163"/>
-        <location filename="../src/MainWindow.cpp" line="13247"/>
+        <location filename="../src/MainWindow.cpp" line="13077"/>
+        <location filename="../src/MainWindow.cpp" line="13167"/>
+        <location filename="../src/MainWindow.cpp" line="13251"/>
         <source>Open a sketch worksheet first.</source>
         <translation>Abre primero un boceto.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13081"/>
+        <location filename="../src/MainWindow.cpp" line="13085"/>
         <source>This worksheet is not a sketch. Use Model &gt; New sketch... first.</source>
         <translation>Esta hoja de trabajo no es un boceto. Usa Modelo &gt; Nuevo boceto... primero.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13101"/>
-        <location filename="../src/MainWindow.cpp" line="13199"/>
+        <location filename="../src/MainWindow.cpp" line="13105"/>
+        <location filename="../src/MainWindow.cpp" line="13203"/>
         <source>A conversion needs a building level.</source>
         <translation>Una conversión necesita un nivel del edificio.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13106"/>
-        <location filename="../src/MainWindow.cpp" line="13204"/>
+        <location filename="../src/MainWindow.cpp" line="13110"/>
+        <location filename="../src/MainWindow.cpp" line="13208"/>
         <source>Walls from lines</source>
         <translation>Muros desde líneas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13107"/>
-        <location filename="../src/MainWindow.cpp" line="13205"/>
+        <location filename="../src/MainWindow.cpp" line="13111"/>
+        <location filename="../src/MainWindow.cpp" line="13209"/>
         <source>Slab from closed loops</source>
         <translation>Losa desde contornos cerrados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13108"/>
-        <location filename="../src/MainWindow.cpp" line="13206"/>
+        <location filename="../src/MainWindow.cpp" line="13112"/>
+        <location filename="../src/MainWindow.cpp" line="13210"/>
         <source>Flat roof from closed loops</source>
         <translation>Cubierta plana desde contornos cerrados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13125"/>
-        <location filename="../src/MainWindow.cpp" line="13214"/>
+        <location filename="../src/MainWindow.cpp" line="13129"/>
+        <location filename="../src/MainWindow.cpp" line="13218"/>
         <source>Create:</source>
         <translation>Crear:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13126"/>
-        <location filename="../src/MainWindow.cpp" line="13215"/>
+        <location filename="../src/MainWindow.cpp" line="13130"/>
+        <location filename="../src/MainWindow.cpp" line="13219"/>
         <source>Target level:</source>
         <translation>Nivel de destino:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13127"/>
-        <location filename="../src/MainWindow.cpp" line="13216"/>
+        <location filename="../src/MainWindow.cpp" line="13131"/>
+        <location filename="../src/MainWindow.cpp" line="13220"/>
         <source>Wall height:</source>
         <translation>Altura del muro:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13133"/>
+        <location filename="../src/MainWindow.cpp" line="13137"/>
         <source>Sketch plane %1 m; offset above the level %2 m</source>
         <translation>Plano del boceto %1 m; desfase sobre el nivel %2 m</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13155"/>
+        <location filename="../src/MainWindow.cpp" line="13159"/>
         <source>Sketch converted: %n element(s)</source>
         <translation>
             <numerusform>Boceto convertido: %n elemento</numerusform>
@@ -13200,19 +13487,19 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13183"/>
+        <location filename="../src/MainWindow.cpp" line="13187"/>
         <source>Select 2D lines or closed shapes first</source>
         <translation>Selecciona primero líneas 2D o formas cerradas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13188"/>
-        <location filename="../src/MainWindow.cpp" line="13199"/>
-        <location filename="../src/MainWindow.cpp" line="13227"/>
+        <location filename="../src/MainWindow.cpp" line="13192"/>
+        <location filename="../src/MainWindow.cpp" line="13203"/>
+        <location filename="../src/MainWindow.cpp" line="13231"/>
         <source>Convert selected 2D</source>
         <translation>Convertir 2D seleccionado</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13236"/>
+        <location filename="../src/MainWindow.cpp" line="13240"/>
         <source>Converted: %n element(s)</source>
         <translation>
             <numerusform>Convertido: %n elemento</numerusform>
@@ -13220,64 +13507,64 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13924"/>
+        <location filename="../src/MainWindow.cpp" line="13928"/>
         <source>Select one straight wall first</source>
         <translation>Selecciona primero un muro recto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13928"/>
-        <location filename="../src/MainWindow.cpp" line="13951"/>
+        <location filename="../src/MainWindow.cpp" line="13932"/>
+        <location filename="../src/MainWindow.cpp" line="13955"/>
         <source>Curve wall</source>
         <translation>Curvar muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13938"/>
+        <location filename="../src/MainWindow.cpp" line="13942"/>
         <source>Left of the drawn line</source>
         <translation>Izquierda de la línea dibujada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13939"/>
+        <location filename="../src/MainWindow.cpp" line="13943"/>
         <source>Right of the drawn line</source>
         <translation>Derecha de la línea dibujada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11514"/>
-        <location filename="../src/MainWindow.cpp" line="13940"/>
+        <location filename="../src/MainWindow.cpp" line="11518"/>
+        <location filename="../src/MainWindow.cpp" line="13944"/>
         <source>Radius:</source>
         <translation>Radio:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13941"/>
+        <location filename="../src/MainWindow.cpp" line="13945"/>
         <source>Side:</source>
         <translation>Lado:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13956"/>
+        <location filename="../src/MainWindow.cpp" line="13960"/>
         <source>Wall curved with radius %1 m</source>
         <translation>Muro curvado con radio %1 m</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13962"/>
+        <location filename="../src/MainWindow.cpp" line="13966"/>
         <source>Select one curved wall first</source>
         <translation>Selecciona primero un muro curvo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13967"/>
+        <location filename="../src/MainWindow.cpp" line="13971"/>
         <source>Straighten wall</source>
         <translation>Enderezar muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13972"/>
+        <location filename="../src/MainWindow.cpp" line="13976"/>
         <source>Wall straightened</source>
         <translation>Muro enderezado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14028"/>
+        <location filename="../src/MainWindow.cpp" line="14032"/>
         <source>Delete drawing</source>
         <translation>Eliminar dibujo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14029"/>
+        <location filename="../src/MainWindow.cpp" line="14033"/>
         <source>This drawing is placed on sheet(s) %1. Delete it and remove it from those sheets?</source>
         <translation>Este dibujo está colocado en la(s) hoja(s) %1. ¿Eliminarlo y quitarlo de esas hojas?</translation>
     </message>
@@ -13782,27 +14069,27 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation>Colocar un bloque 2D guardado donde haga clic</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4251"/>
+        <location filename="../src/MainWindow.cpp" line="4255"/>
         <source>Tag &amp;all untagged</source>
         <translation>Etiquetar &amp;todo lo no etiquetado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4253"/>
+        <location filename="../src/MainWindow.cpp" line="4257"/>
         <source>Tag the doors, windows and walls of this level that the view shows and have no tag</source>
         <translation>Etiquetar las puertas, ventanas y muros de esta planta que muestra la vista y no tienen etiqueta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4259"/>
+        <location filename="../src/MainWindow.cpp" line="4263"/>
         <source>&amp;Dimension selected walls...</source>
         <translation>A&amp;cotar muros seleccionados...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4261"/>
+        <location filename="../src/MainWindow.cpp" line="4265"/>
         <source>A dimension chain along each selected wall: its ends and its doors&apos; and windows&apos; edges</source>
         <translation>Una cadena de cotas a lo largo de cada muro seleccionado: sus extremos y los bordes de sus puertas y ventanas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4264"/>
+        <location filename="../src/MainWindow.cpp" line="4268"/>
         <source>Dimension selected walls</source>
         <translation>Acotar muros seleccionados</translation>
     </message>
@@ -13811,127 +14098,127 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Distancia de la línea de cota a la cara exterior del muro (m):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4301"/>
+        <location filename="../src/MainWindow.cpp" line="4305"/>
         <source>&amp;Flip walls</source>
         <translation>&amp;Invertir muros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4303"/>
+        <location filename="../src/MainWindow.cpp" line="4307"/>
         <source>Mirror the selected walls&apos; layers about their reference lines</source>
         <translation>Refleja las capas de los muros seleccionados respecto a sus líneas de referencia</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4313"/>
+        <location filename="../src/MainWindow.cpp" line="4317"/>
         <source>Update library objects</source>
         <translation>Actualizar objetos de biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4315"/>
+        <location filename="../src/MainWindow.cpp" line="4319"/>
         <source>Regenerate every placed object whose library definition changed</source>
         <translation>Regenera cada objeto colocado cuya definición en la biblioteca cambió</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4318"/>
+        <location filename="../src/MainWindow.cpp" line="4322"/>
         <source>Customise a copy of the object...</source>
         <translation>Personalizar una copia del objeto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4320"/>
+        <location filename="../src/MainWindow.cpp" line="4324"/>
         <source>A new library object made from the selected object&apos;s type, in the Object Editor</source>
         <translation>Un objeto de biblioteca nuevo hecho a partir del tipo del objeto seleccionado, en el Editor de objetos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4323"/>
+        <location filename="../src/MainWindow.cpp" line="4327"/>
         <source>Grid s&amp;ystem...</source>
         <translation>Sistema de e&amp;jes...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4325"/>
+        <location filename="../src/MainWindow.cpp" line="4329"/>
         <source>Several grid lines at once: numbered across, lettered along</source>
         <translation>Varios ejes a la vez: numerados en un sentido, con letras en el otro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4328"/>
+        <location filename="../src/MainWindow.cpp" line="4332"/>
         <source>Save shape as wall &amp;profile...</source>
         <translation>Guardar forma como &amp;perfil de muro...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4330"/>
+        <location filename="../src/MainWindow.cpp" line="4334"/>
         <source>Select a closed polyline, rectangle or fill drawn as a wall&apos;s section, then name it</source>
         <translation>Seleccione una polilínea cerrada, rectángulo o relleno dibujado como sección del muro y póngale nombre</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4333"/>
+        <location filename="../src/MainWindow.cpp" line="4337"/>
         <source>Select one closed shape: the wall&apos;s section</source>
         <translation>Seleccione una forma cerrada: la sección del muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4337"/>
+        <location filename="../src/MainWindow.cpp" line="4341"/>
         <source>Wall profile</source>
         <translation>Perfil de muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4337"/>
+        <location filename="../src/MainWindow.cpp" line="4341"/>
         <source>Profile name:</source>
         <translation>Nombre del perfil:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4343"/>
+        <location filename="../src/MainWindow.cpp" line="4347"/>
         <source>Wall &amp;junctions</source>
         <translation>&amp;Uniones de muros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4345"/>
+        <location filename="../src/MainWindow.cpp" line="4349"/>
         <source>Run &amp;through at their joins</source>
         <translation>&amp;Pasar de largo en sus uniones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4346"/>
+        <location filename="../src/MainWindow.cpp" line="4350"/>
         <source>&amp;Stop at their joins</source>
         <translation>&amp;Detenerse en sus uniones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4346"/>
+        <location filename="../src/MainWindow.cpp" line="4350"/>
         <source>By building &amp;materials</source>
         <translation>Según los &amp;materiales de construcción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4407"/>
+        <location filename="../src/MainWindow.cpp" line="4411"/>
         <source>Chec&amp;k model...</source>
         <translation>Compro&amp;bar el modelo...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4409"/>
+        <location filename="../src/MainWindow.cpp" line="4413"/>
         <source>Schema validation, IDS, clash detection and model checks</source>
         <translation>Validación del esquema, IDS, detección de colisiones y comprobaciones del modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4411"/>
+        <location filename="../src/MainWindow.cpp" line="4415"/>
         <source>&amp;Type manager...</source>
         <translation>Gestor de &amp;tipos...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4413"/>
+        <location filename="../src/MainWindow.cpp" line="4417"/>
         <source>List the model&apos;s types, make one from the selection, assign, edit and update all</source>
         <translation>Lista los tipos del modelo, crea uno desde la selección, asigna, edita y actualiza todo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4415"/>
+        <location filename="../src/MainWindow.cpp" line="4419"/>
         <source>Purge unused t&amp;ypes</source>
         <translation>Purgar t&amp;ipos sin uso</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4417"/>
+        <location filename="../src/MainWindow.cpp" line="4421"/>
         <source>Remove the types that no element uses</source>
         <translation>Eliminar los tipos que ningún elemento usa</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4421"/>
+        <location filename="../src/MainWindow.cpp" line="4425"/>
         <source>Types</source>
         <translation>Tipos</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="4425"/>
+        <location filename="../src/MainWindow.cpp" line="4429"/>
         <source>%n unused type(s) removed</source>
         <translation>
             <numerusform>%n tipo sin uso eliminado</numerusform>
@@ -13939,316 +14226,316 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4427"/>
+        <location filename="../src/MainWindow.cpp" line="4431"/>
         <source>&amp;Classifications...</source>
         <translation>&amp;Clasificaciones...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4429"/>
+        <location filename="../src/MainWindow.cpp" line="4433"/>
         <source>Uniclass, OmniClass and local classification systems and their codes</source>
         <translation>Sistemas de clasificación Uniclass, OmniClass y locales, y sus códigos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4431"/>
+        <location filename="../src/MainWindow.cpp" line="4435"/>
         <source>Add slab &amp;edge</source>
         <translation>Añadir &amp;borde de losa</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4433"/>
+        <location filename="../src/MainWindow.cpp" line="4437"/>
         <source>Add a raised 2 cm x 20 cm edge (IfcMember) around the selected slabs</source>
         <translation>Añadir un borde elevado de 2 cm x 20 cm (IfcMember) alrededor de las losas seleccionadas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4435"/>
+        <location filename="../src/MainWindow.cpp" line="4439"/>
         <source>Slab slo&amp;pe...</source>
         <translation>&amp;Pendiente de la losa...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4437"/>
+        <location filename="../src/MainWindow.cpp" line="4441"/>
         <source>Tilt the selected slabs by a rise over run along X and Y (0 returns them flat)</source>
         <translation>Inclinar las losas seleccionadas según una pendiente en X e Y (0 las devuelve a horizontal)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4462"/>
+        <location filename="../src/MainWindow.cpp" line="4466"/>
         <source>Renovation &amp;status</source>
         <translation>E&amp;stado de renovación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4467"/>
+        <location filename="../src/MainWindow.cpp" line="4471"/>
         <source>Mark unmarked elements as</source>
         <translation>Marcar elementos sin estado como</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4474"/>
-        <location filename="../src/MainWindow.cpp" line="4489"/>
+        <location filename="../src/MainWindow.cpp" line="4478"/>
+        <location filename="../src/MainWindow.cpp" line="4493"/>
         <source>Favourites</source>
         <translation>Favoritos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4475"/>
+        <location filename="../src/MainWindow.cpp" line="4479"/>
         <source>Favourites: apply saved settings of this tool, or save the current ones</source>
         <translation>Favoritos: aplicar parámetros guardados de esta herramienta o guardar los actuales</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4485"/>
+        <location filename="../src/MainWindow.cpp" line="4489"/>
         <source>(none for this tool yet)</source>
         <translation>(ninguno para esta herramienta aún)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4487"/>
+        <location filename="../src/MainWindow.cpp" line="4491"/>
         <source>Save current settings as...</source>
         <translation>Guardar parámetros actuales como...</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="2689"/>
         <location filename="../src/MainWindow.cpp" line="2808"/>
-        <location filename="../src/MainWindow.cpp" line="4495"/>
-        <location filename="../src/MainWindow.cpp" line="9738"/>
-        <location filename="../src/MainWindow.cpp" line="10091"/>
-        <location filename="../src/MainWindow.cpp" line="10736"/>
-        <location filename="../src/MainWindow.cpp" line="11367"/>
-        <location filename="../src/MainWindow.cpp" line="11670"/>
-        <location filename="../src/MainWindow.cpp" line="11837"/>
-        <location filename="../src/MainWindow.cpp" line="12718"/>
+        <location filename="../src/MainWindow.cpp" line="4499"/>
+        <location filename="../src/MainWindow.cpp" line="9742"/>
+        <location filename="../src/MainWindow.cpp" line="10095"/>
+        <location filename="../src/MainWindow.cpp" line="10740"/>
+        <location filename="../src/MainWindow.cpp" line="11371"/>
+        <location filename="../src/MainWindow.cpp" line="11674"/>
+        <location filename="../src/MainWindow.cpp" line="11841"/>
+        <location filename="../src/MainWindow.cpp" line="12722"/>
         <location filename="../src/Engineering.cpp" line="614"/>
         <location filename="../src/Walkthrough.cpp" line="96"/>
         <source>Delete</source>
         <translation>Eliminar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4546"/>
+        <location filename="../src/MainWindow.cpp" line="4550"/>
         <source>Reference line: where the line you draw lies in the wall</source>
         <translation>Línea de referencia: dónde queda en el muro la línea que dibuja</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4547"/>
+        <location filename="../src/MainWindow.cpp" line="4551"/>
         <source>Outside face</source>
         <translation>Cara exterior</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4547"/>
+        <location filename="../src/MainWindow.cpp" line="4551"/>
         <source>Centre</source>
         <translation>Centro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4547"/>
+        <location filename="../src/MainWindow.cpp" line="4551"/>
         <source>Inside face</source>
         <translation>Cara interior</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4547"/>
+        <location filename="../src/MainWindow.cpp" line="4551"/>
         <source>Core outside</source>
         <translation>Exterior del núcleo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4548"/>
+        <location filename="../src/MainWindow.cpp" line="4552"/>
         <source>Core centre</source>
         <translation>Centro del núcleo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4548"/>
+        <location filename="../src/MainWindow.cpp" line="4552"/>
         <source>Core inside</source>
         <translation>Interior del núcleo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4563"/>
+        <location filename="../src/MainWindow.cpp" line="4567"/>
         <source>Geometry method: straight walls, or curved ones (start, end, then a point on the arc)</source>
         <translation>Método geométrico: muros rectos o curvos (inicio, fin y luego un punto del arco)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4565"/>
+        <location filename="../src/MainWindow.cpp" line="4569"/>
         <source>Curved</source>
         <translation>Curvo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4568"/>
+        <location filename="../src/MainWindow.cpp" line="4572"/>
         <source>Curved walls: click the start, the end, then a point on the arc</source>
         <translation>Muros curvos: haga clic en el inicio, el fin y luego un punto del arco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4569"/>
+        <location filename="../src/MainWindow.cpp" line="4573"/>
         <source>Straight walls</source>
         <translation>Muros rectos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4591"/>
+        <location filename="../src/MainWindow.cpp" line="4595"/>
         <source>Gravity</source>
         <translation>Gravedad</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4593"/>
+        <location filename="../src/MainWindow.cpp" line="4597"/>
         <source>Place objects on the top of the slab under them</source>
         <translation>Coloca los objetos sobre la losa que tienen debajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4596"/>
+        <location filename="../src/MainWindow.cpp" line="4600"/>
         <source>Fit to walls</source>
         <translation>Ajustar a muros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4598"/>
+        <location filename="../src/MainWindow.cpp" line="4602"/>
         <source>Near a wall, the object turns its back to the wall and stands against it</source>
         <translation>Cerca de un muro, el objeto se gira de espaldas al muro y se apoya contra él</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4604"/>
+        <location filename="../src/MainWindow.cpp" line="4608"/>
         <source>Version: what a click places (right-click in the view to switch it while placing)</source>
         <translation>Versión: lo que coloca un clic (clic derecho en la vista para cambiarla mientras coloca)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4638"/>
+        <location filename="../src/MainWindow.cpp" line="4642"/>
         <source>Line</source>
         <translation>Línea</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4640"/>
+        <location filename="../src/MainWindow.cpp" line="4644"/>
         <source>Curve</source>
         <translation>Curva</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4641"/>
+        <location filename="../src/MainWindow.cpp" line="4645"/>
         <source>Marker shape: line, bent polyline (Enter finishes it) or arc</source>
         <translation>Forma del marcador: línea, polilínea quebrada (Intro la termina) o arco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4695"/>
-        <location filename="../src/MainWindow.cpp" line="14634"/>
+        <location filename="../src/MainWindow.cpp" line="4699"/>
+        <location filename="../src/MainWindow.cpp" line="14638"/>
         <source>Copy</source>
         <translation>Copiar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4696"/>
+        <location filename="../src/MainWindow.cpp" line="4700"/>
         <source>Copy the measurement to the clipboard</source>
         <translation>Copiar la medición al portapapeles</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4926"/>
+        <location filename="../src/MainWindow.cpp" line="4930"/>
         <source>Mirror: click the second point of the mirror line (Ctrl: mirror a copy)</source>
         <translation>Simetría: haga clic en el segundo punto del eje (Ctrl: copia simétrica)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5354"/>
+        <location filename="../src/MainWindow.cpp" line="5358"/>
         <location filename="../src/DraftTools.cpp" line="204"/>
         <source>grid crossing</source>
         <translation>cruce de ejes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5354"/>
+        <location filename="../src/MainWindow.cpp" line="5358"/>
         <location filename="../src/DraftTools.cpp" line="205"/>
         <source>on grid line</source>
         <translation>sobre eje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5355"/>
+        <location filename="../src/MainWindow.cpp" line="5359"/>
         <location filename="../src/DraftTools.cpp" line="205"/>
         <source>wall face end</source>
         <translation>extremo de cara de muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5355"/>
+        <location filename="../src/MainWindow.cpp" line="5359"/>
         <location filename="../src/DraftTools.cpp" line="205"/>
         <source>on wall face</source>
         <translation>sobre cara de muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5355"/>
+        <location filename="../src/MainWindow.cpp" line="5359"/>
         <location filename="../src/DraftTools.cpp" line="205"/>
         <source>centre</source>
         <translation>centro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5355"/>
+        <location filename="../src/MainWindow.cpp" line="5359"/>
         <source>underlay endpoint</source>
         <translation>extremo del calco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5356"/>
+        <location filename="../src/MainWindow.cpp" line="5360"/>
         <source>underlay midpoint</source>
         <translation>punto medio del calco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5356"/>
+        <location filename="../src/MainWindow.cpp" line="5360"/>
         <source>underlay crossing</source>
         <translation>cruce del calco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5356"/>
+        <location filename="../src/MainWindow.cpp" line="5360"/>
         <source>on underlay line</source>
         <translation>sobre línea del calco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5357"/>
+        <location filename="../src/MainWindow.cpp" line="5361"/>
         <source>intersection</source>
         <translation>intersección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5357"/>
+        <location filename="../src/MainWindow.cpp" line="5361"/>
         <source>guide crossing</source>
         <translation>cruce de guías</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5357"/>
+        <location filename="../src/MainWindow.cpp" line="5361"/>
         <source>on guide</source>
         <translation>en guía</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5357"/>
+        <location filename="../src/MainWindow.cpp" line="5361"/>
         <source>parallel</source>
         <translation>paralela</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5358"/>
+        <location filename="../src/MainWindow.cpp" line="5362"/>
         <source>tracker</source>
         <translation>rastreador</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5358"/>
+        <location filename="../src/MainWindow.cpp" line="5362"/>
         <source>typed</source>
         <translation>tecleado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5363"/>
+        <location filename="../src/MainWindow.cpp" line="5367"/>
         <location filename="../src/DraftTools.cpp" line="208"/>
         <source>Length %1</source>
         <translation>Longitud %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5441"/>
+        <location filename="../src/MainWindow.cpp" line="5445"/>
         <source>Angle (degrees)</source>
         <translation>Ángulo (grados)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5442"/>
+        <location filename="../src/MainWindow.cpp" line="5446"/>
         <source>Length (%1)</source>
         <translation>Longitud (%1)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5451"/>
+        <location filename="../src/MainWindow.cpp" line="5455"/>
         <source>Select one slab first, then draw the opening</source>
         <translation>Seleccione una losa primero y luego dibuje el hueco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5452"/>
+        <location filename="../src/MainWindow.cpp" line="5456"/>
         <source>Select something first, then move or rotate it</source>
         <translation>Seleccione algo primero y luego muévalo o gírelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5479"/>
+        <location filename="../src/MainWindow.cpp" line="5483"/>
         <source>Column: click to place it</source>
         <translation>Pilar: haga clic para colocarlo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5483"/>
+        <location filename="../src/MainWindow.cpp" line="5487"/>
         <source>Click the first point</source>
         <translation>Haga clic en el primer punto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5486"/>
+        <location filename="../src/MainWindow.cpp" line="5490"/>
         <source>Move: click a base point, then where it goes (Ctrl: detach joined walls)</source>
         <translation>Mover: haga clic en un punto base y luego en el destino (Ctrl: separar los muros unidos)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5489"/>
+        <location filename="../src/MainWindow.cpp" line="5493"/>
         <source>Rotate: click the centre, then a reference direction, then the new direction</source>
         <translation>Girar: haga clic en el centro, luego en una dirección de referencia y luego en la nueva dirección</translation>
     </message>
@@ -14262,121 +14549,121 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation>Escalera: haga clic donde empieza y luego en la dirección en que sube</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5531"/>
+        <location filename="../src/MainWindow.cpp" line="5535"/>
         <source>Slab opening: draw the hole&apos;s outline; click the first point or press Enter to close</source>
         <translation>Hueco en losa: dibuje el contorno; haga clic en el primer punto o pulse Intro para cerrar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5534"/>
+        <location filename="../src/MainWindow.cpp" line="5538"/>
         <source>Text: click where the label goes</source>
         <translation>Texto: clic donde va</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5537"/>
-        <location filename="../src/MainWindow.cpp" line="7932"/>
+        <location filename="../src/MainWindow.cpp" line="5541"/>
+        <location filename="../src/MainWindow.cpp" line="7936"/>
         <source>Dimension: click the first point to measure</source>
         <translation>Cota: clic en el primer punto a medir</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5540"/>
+        <location filename="../src/MainWindow.cpp" line="5544"/>
         <source>Mark: click what to mark</source>
         <translation>Marca: clic en lo que quiere marcar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5543"/>
-        <location filename="../src/MainWindow.cpp" line="7916"/>
+        <location filename="../src/MainWindow.cpp" line="5547"/>
+        <location filename="../src/MainWindow.cpp" line="7920"/>
         <source>Leader: click what it points at</source>
         <translation>Directriz: haga clic en lo que señala</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5546"/>
-        <location filename="../src/MainWindow.cpp" line="9454"/>
+        <location filename="../src/MainWindow.cpp" line="5550"/>
+        <location filename="../src/MainWindow.cpp" line="9458"/>
         <source>Room: click inside the walls that enclose it</source>
         <translation>Zona: haga clic dentro de los muros que la encierran</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5552"/>
+        <location filename="../src/MainWindow.cpp" line="5556"/>
         <source>Mirror: select what to mirror first</source>
         <translation>Simetría: primero seleccione los elementos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5553"/>
+        <location filename="../src/MainWindow.cpp" line="5557"/>
         <source>Mirror: click the first point of the mirror line</source>
         <translation>Simetría: haga clic en el primer punto del eje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4684"/>
-        <location filename="../src/MainWindow.cpp" line="5561"/>
-        <location filename="../src/MainWindow.cpp" line="7963"/>
+        <location filename="../src/MainWindow.cpp" line="4688"/>
+        <location filename="../src/MainWindow.cpp" line="5565"/>
+        <location filename="../src/MainWindow.cpp" line="7967"/>
         <source>Section: click where the section line starts</source>
         <translation>Sección: haga clic donde empieza la línea de sección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4685"/>
-        <location filename="../src/MainWindow.cpp" line="5569"/>
-        <location filename="../src/MainWindow.cpp" line="7964"/>
+        <location filename="../src/MainWindow.cpp" line="4689"/>
+        <location filename="../src/MainWindow.cpp" line="5573"/>
+        <location filename="../src/MainWindow.cpp" line="7968"/>
         <source>Elevation: click where the elevation line starts</source>
         <translation>Alzado: haga clic donde empieza la línea de alzado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5575"/>
+        <location filename="../src/MainWindow.cpp" line="5579"/>
         <source>Place model: click where its origin goes (Shift: turned 90 degrees)</source>
         <translation>Colocar modelo: clic donde va su origen (Mayús: girado 90 grados)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5576"/>
+        <location filename="../src/MainWindow.cpp" line="5580"/>
         <location filename="../src/QolTools.cpp" line="973"/>
         <source>There are no models yet: use New model... next to the levels</source>
         <translation>Todavía no hay modelos: use Nuevo modelo... junto a los niveles</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5601"/>
+        <location filename="../src/MainWindow.cpp" line="5605"/>
         <source>Could not move: %1</source>
         <translation>No se pudo mover: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5616"/>
+        <location filename="../src/MainWindow.cpp" line="5620"/>
         <source>Could not rotate: %1</source>
         <translation>No se pudo girar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5628"/>
+        <location filename="../src/MainWindow.cpp" line="5632"/>
         <source>Could not stretch: %1</source>
         <translation>No se pudo estirar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5639"/>
+        <location filename="../src/MainWindow.cpp" line="5643"/>
         <source>Could not change the height: %1</source>
         <translation>No se pudo cambiar la altura: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5658"/>
-        <location filename="../src/MainWindow.cpp" line="5691"/>
+        <location filename="../src/MainWindow.cpp" line="5662"/>
+        <location filename="../src/MainWindow.cpp" line="5695"/>
         <source>Select one door or window on the active level</source>
         <translation>Seleccione una puerta o ventana del nivel activo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5664"/>
-        <location filename="../src/MainWindow.cpp" line="13831"/>
+        <location filename="../src/MainWindow.cpp" line="5668"/>
+        <location filename="../src/MainWindow.cpp" line="13835"/>
         <source>Could not resize: %1</source>
         <translation>No se pudo redimensionar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5678"/>
+        <location filename="../src/MainWindow.cpp" line="5682"/>
         <location filename="../src/QolTools.cpp" line="598"/>
         <source>Select one or more walls first</source>
         <translation>Seleccione uno o más muros primero</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5695"/>
+        <location filename="../src/MainWindow.cpp" line="5699"/>
         <source>Door/window size</source>
         <translation>Tamaño de puerta/ventana</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4219"/>
-        <location filename="../src/MainWindow.cpp" line="5682"/>
-        <location filename="../src/MainWindow.cpp" line="5708"/>
-        <location filename="../src/MainWindow.cpp" line="11122"/>
+        <location filename="../src/MainWindow.cpp" line="4223"/>
+        <location filename="../src/MainWindow.cpp" line="5686"/>
+        <location filename="../src/MainWindow.cpp" line="5712"/>
+        <location filename="../src/MainWindow.cpp" line="11126"/>
         <location filename="../src/QolTools.cpp" line="1213"/>
         <location filename="../src/QolTools.cpp" line="1303"/>
         <location filename="../src/QolTools.cpp" line="1818"/>
@@ -14385,7 +14672,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation>Altura:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5709"/>
+        <location filename="../src/MainWindow.cpp" line="5713"/>
         <source>Sill height:</source>
         <translation>Altura del alféizar:</translation>
     </message>
@@ -14525,7 +14812,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation>Altura de la barandilla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4564"/>
+        <location filename="../src/MainWindow.cpp" line="4568"/>
         <location filename="../src/StairTools.cpp" line="183"/>
         <source>Straight</source>
         <translation>Recto</translation>
@@ -14636,18 +14923,18 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5920"/>
+        <location filename="../src/MainWindow.cpp" line="5924"/>
         <source>Could not cut the opening: %1</source>
         <translation>No se pudo abrir el hueco: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5931"/>
+        <location filename="../src/MainWindow.cpp" line="5935"/>
         <source>Could not copy</source>
         <translation>No se pudo copiar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="5935"/>
-        <location filename="../src/MainWindow.cpp" line="12177"/>
+        <location filename="../src/MainWindow.cpp" line="5939"/>
+        <location filename="../src/MainWindow.cpp" line="12181"/>
         <source>%n element(s) copied</source>
         <translation>
             <numerusform>%n elemento copiado</numerusform>
@@ -14655,17 +14942,17 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5942"/>
+        <location filename="../src/MainWindow.cpp" line="5946"/>
         <source>Select what to copy first</source>
         <translation>Seleccione primero lo que quiere copiar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5952"/>
+        <location filename="../src/MainWindow.cpp" line="5956"/>
         <source>Copy to level</source>
         <translation>Copiar a nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5952"/>
+        <location filename="../src/MainWindow.cpp" line="5956"/>
         <source>Copy the selection to:</source>
         <translation>Copiar la selección a:</translation>
     </message>
@@ -14682,17 +14969,17 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Nueva opción...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14760"/>
+        <location filename="../src/MainWindow.cpp" line="14764"/>
         <source>Initial import</source>
         <translation>Importación inicial</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14763"/>
+        <location filename="../src/MainWindow.cpp" line="14767"/>
         <source>Could not enable versioning</source>
         <translation>No se pudieron activar las versiones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14767"/>
+        <location filename="../src/MainWindow.cpp" line="14771"/>
         <source>Versioning enabled: first version saved</source>
         <translation>Versiones activadas: primera versión guardada</translation>
     </message>
@@ -14701,32 +14988,32 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Este modelo ya tiene versiones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14926"/>
+        <location filename="../src/MainWindow.cpp" line="14930"/>
         <source>Choose an empty folder for the project</source>
         <translation>Elija una carpeta vacía para el proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6425"/>
+        <location filename="../src/MainWindow.cpp" line="6429"/>
         <source>Could not open the project</source>
         <translation>No se pudo abrir el proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6095"/>
+        <location filename="../src/MainWindow.cpp" line="6099"/>
         <source>Add a sheet and open it</source>
         <translation>Agregar una lámina y abrirla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6452"/>
+        <location filename="../src/MainWindow.cpp" line="6456"/>
         <source>Open a NicBim project folder</source>
         <translation>Abrir una carpeta de proyecto NicBim</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6473"/>
+        <location filename="../src/MainWindow.cpp" line="6477"/>
         <source>No version saved: %1</source>
         <translation>No se guardó ninguna versión: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6514"/>
+        <location filename="../src/MainWindow.cpp" line="6518"/>
         <source>Version saved: %1 added, %2 modified, %3 removed</source>
         <translation>Versión guardada: %1 añadidos, %2 modificados, %3 eliminados</translation>
     </message>
@@ -14735,57 +15022,57 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Active las versiones primero (menú Archivo)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6825"/>
+        <location filename="../src/MainWindow.cpp" line="6829"/>
         <source>Save version</source>
         <translation>Guardar versión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6827"/>
+        <location filename="../src/MainWindow.cpp" line="6831"/>
         <source>%1 added, %2 modified, %3 removed since the last version</source>
         <translation>%1 añadidos, %2 modificados, %3 eliminados desde la última versión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6837"/>
+        <location filename="../src/MainWindow.cpp" line="6841"/>
         <source>What changed (the version&apos;s message):</source>
         <translation>Qué cambió (el mensaje de la versión):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6880"/>
+        <location filename="../src/MainWindow.cpp" line="6884"/>
         <source>Could not compare: %1</source>
         <translation>No se pudo comparar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6893"/>
+        <location filename="../src/MainWindow.cpp" line="6897"/>
         <source>Compare: %1 added, %2 modified, %3 removed</source>
         <translation>Comparación: %1 añadidos, %2 modificados, %3 eliminados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6916"/>
+        <location filename="../src/MainWindow.cpp" line="6920"/>
         <source>Could not create the option</source>
         <translation>No se pudo crear la opción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6920"/>
+        <location filename="../src/MainWindow.cpp" line="6924"/>
         <source>Now working on option %1</source>
         <translation>Ahora trabajando en la opción %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7225"/>
+        <location filename="../src/MainWindow.cpp" line="7229"/>
         <source>New design option</source>
         <translation>Nueva opción de diseño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7225"/>
+        <location filename="../src/MainWindow.cpp" line="7229"/>
         <source>Name of the option:</source>
         <translation>Nombre de la opción:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7238"/>
+        <location filename="../src/MainWindow.cpp" line="7242"/>
         <source>Save a version of your changes before switching options?</source>
         <translation>¿Guardar una versión de sus cambios antes de cambiar de opción?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7255"/>
+        <location filename="../src/MainWindow.cpp" line="7259"/>
         <source>Could not switch options</source>
         <translation>No se pudo cambiar de opción</translation>
     </message>
@@ -14794,26 +15081,26 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Mover %1 m (Ctrl: separar muros unidos, Mayús: recto)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7894"/>
-        <location filename="../src/MainWindow.cpp" line="8037"/>
-        <location filename="../src/MainWindow.cpp" line="8720"/>
+        <location filename="../src/MainWindow.cpp" line="7898"/>
+        <location filename="../src/MainWindow.cpp" line="8041"/>
+        <location filename="../src/MainWindow.cpp" line="8724"/>
         <location filename="../src/MarkupTools.cpp" line="265"/>
         <source>Could not add it: %1</source>
         <translation>No se pudo agregar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7906"/>
+        <location filename="../src/MainWindow.cpp" line="7910"/>
         <source>Leader: click where its text goes</source>
         <translation>Directriz: haga clic donde va su texto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7913"/>
+        <location filename="../src/MainWindow.cpp" line="7917"/>
         <location filename="../src/MarkupTools.cpp" line="65"/>
         <source>Leader</source>
         <translation>Directriz</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7925"/>
+        <location filename="../src/MainWindow.cpp" line="7929"/>
         <source>Dimension: click the second point</source>
         <translation>Cota: clic en el segundo punto</translation>
     </message>
@@ -14822,23 +15109,23 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Cota: clic donde va la línea de cota</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7938"/>
+        <location filename="../src/MainWindow.cpp" line="7942"/>
         <source>Mark</source>
         <translation>Marca</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7938"/>
+        <location filename="../src/MainWindow.cpp" line="7942"/>
         <source>Text label</source>
         <translation>Texto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7939"/>
+        <location filename="../src/MainWindow.cpp" line="7943"/>
         <source>Tag (e.g. A, 1, R2):</source>
         <translation>Etiqueta (p. ej. A, 1, R2):</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="327"/>
-        <location filename="../src/MainWindow.cpp" line="6115"/>
+        <location filename="../src/MainWindow.cpp" line="6119"/>
         <source>3D</source>
         <translation>3D</translation>
     </message>
@@ -14851,22 +15138,22 @@ Las láminas grandes pueden tardar un minuto.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4614"/>
+        <location filename="../src/MainWindow.cpp" line="4618"/>
         <source>Flat</source>
         <translation>Plana</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4615"/>
+        <location filename="../src/MainWindow.cpp" line="4619"/>
         <source>Shed</source>
         <translation>A un agua</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4616"/>
+        <location filename="../src/MainWindow.cpp" line="4620"/>
         <source>Gable</source>
         <translation>A dos aguas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4617"/>
+        <location filename="../src/MainWindow.cpp" line="4621"/>
         <source>Hip</source>
         <translation>A cuatro aguas</translation>
     </message>
@@ -14875,17 +15162,17 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Tipo de cubierta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4627"/>
+        <location filename="../src/MainWindow.cpp" line="4631"/>
         <source>Roof pitch</source>
         <translation>Pendiente de la cubierta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5432"/>
+        <location filename="../src/MainWindow.cpp" line="5436"/>
         <source>Eaves height above the level</source>
         <translation>Altura del alero sobre el nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5549"/>
+        <location filename="../src/MainWindow.cpp" line="5553"/>
         <source>Roof: click the eaves outline&apos;s points; click the first point or press Enter to close</source>
         <translation>Cubierta: haga clic en los puntos del contorno del alero; haga clic en el primer punto o pulse Intro para cerrar</translation>
     </message>
@@ -14898,7 +15185,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Combinar opciones...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5984"/>
+        <location filename="../src/MainWindow.cpp" line="5988"/>
         <source>Bring another design option&apos;s work into this one, choosing where both changed the same thing</source>
         <translation>Traer el trabajo de otra opción de diseño a esta, eligiendo donde ambas cambiaron lo mismo</translation>
     </message>
@@ -14907,7 +15194,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Hito...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6009"/>
+        <location filename="../src/MainWindow.cpp" line="6013"/>
         <source>Name the latest saved version (Concept, Schematic design, Tender...)</source>
         <translation>Nombrar la última versión guardada (Concepto, Anteproyecto, Licitación...)</translation>
     </message>
@@ -14916,22 +15203,22 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Historial del objeto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6018"/>
+        <location filename="../src/MainWindow.cpp" line="6022"/>
         <source>The versions that changed the selected element</source>
         <translation>Las versiones que cambiaron el elemento seleccionado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6089"/>
+        <location filename="../src/MainWindow.cpp" line="6093"/>
         <source>New &amp;plan tab</source>
         <translation>Nueva pestaña de &amp;planta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6091"/>
+        <location filename="../src/MainWindow.cpp" line="6095"/>
         <source>Open the active level&apos;s floor plan in its own tab</source>
         <translation>Abrir la planta del nivel activo en su propia pestaña</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6093"/>
+        <location filename="../src/MainWindow.cpp" line="6097"/>
         <source>New &amp;sheet</source>
         <translation>Nueva &amp;lámina</translation>
     </message>
@@ -14940,74 +15227,74 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <translation type="vanished">Agregar una lámina A1 y abrirla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6118"/>
+        <location filename="../src/MainWindow.cpp" line="6122"/>
         <source>Plane</source>
         <translation>Plano</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6123"/>
+        <location filename="../src/MainWindow.cpp" line="6127"/>
         <source>View</source>
         <translation>Vista</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6125"/>
+        <location filename="../src/MainWindow.cpp" line="6129"/>
         <source>Edit</source>
         <translation>Edición</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6142"/>
+        <location filename="../src/MainWindow.cpp" line="6146"/>
         <source>Tools</source>
         <translation>Herramientas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6144"/>
+        <location filename="../src/MainWindow.cpp" line="6148"/>
         <source>&amp;Float</source>
         <translation>&amp;Flotante</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6147"/>
+        <location filename="../src/MainWindow.cpp" line="6151"/>
         <source>&amp;Auto-hide</source>
         <translation>&amp;Ocultar automáticamente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6153"/>
+        <location filename="../src/MainWindow.cpp" line="6157"/>
         <source>&amp;Panels</source>
         <translation>&amp;Paneles</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6163"/>
+        <location filename="../src/MainWindow.cpp" line="6167"/>
         <source>Pin %1</source>
         <translation>Fijar %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6269"/>
+        <location filename="../src/MainWindow.cpp" line="6273"/>
         <source>read-only</source>
         <translation>solo lectura</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6316"/>
+        <location filename="../src/MainWindow.cpp" line="6320"/>
         <source>File in use</source>
         <translation>Archivo en uso</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6317"/>
+        <location filename="../src/MainWindow.cpp" line="6321"/>
         <source>%1
 Open it read-only?</source>
         <translation>%1
 ¿Abrirlo en solo lectura?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6330"/>
+        <location filename="../src/MainWindow.cpp" line="6334"/>
         <source>Could not open the file</source>
         <translation>No se pudo abrir el archivo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6345"/>
+        <location filename="../src/MainWindow.cpp" line="6349"/>
         <source>%1 is a large model (%2 MB).</source>
         <translation>%1 es un modelo grande (%2 MB).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6346"/>
+        <location filename="../src/MainWindow.cpp" line="6350"/>
         <source>Making a NicBim project from it can take several minutes.
 
 Editing the IFC directly opens it at once, without version history, options, compare or combine, and project settings (cut height, layer states, drawing scale, units) aren&apos;t kept. You can make a .nic later with File &gt; Save As.</source>
@@ -15016,48 +15303,48 @@ Editing the IFC directly opens it at once, without version history, options, com
 Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opciones, comparar ni combinar, y la configuración del proyecto (altura de corte, estado de las capas, escala de dibujo, unidades) no se guarda. Puedes crear un .nic más tarde con Archivo &gt; Guardar como.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6350"/>
+        <location filename="../src/MainWindow.cpp" line="6354"/>
         <source>Make a .nic project</source>
         <translation>Crear un proyecto .nic</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6351"/>
+        <location filename="../src/MainWindow.cpp" line="6355"/>
         <source>Edit the IFC directly</source>
         <translation>Editar el IFC directamente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6386"/>
+        <location filename="../src/MainWindow.cpp" line="6390"/>
         <source>%1 already exists next to %2.</source>
         <translation>Ya existe %1 junto a %2.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6388"/>
+        <location filename="../src/MainWindow.cpp" line="6392"/>
         <source>Make a new one</source>
         <translation>Crear uno nuevo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6400"/>
+        <location filename="../src/MainWindow.cpp" line="6404"/>
         <source>Making %1...</source>
         <translation>Creando %1...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6403"/>
+        <location filename="../src/MainWindow.cpp" line="6407"/>
         <source>Large models can take several minutes.</source>
         <translation>Los modelos grandes pueden tardar varios minutos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6405"/>
+        <location filename="../src/MainWindow.cpp" line="6409"/>
         <source>Could not make the project file</source>
         <translation>No se pudo crear el archivo del proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6447"/>
+        <location filename="../src/MainWindow.cpp" line="6451"/>
         <location filename="../src/Engineering.cpp" line="649"/>
         <source>(none)</source>
         <translation>(ninguno)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="6494"/>
+        <location filename="../src/MainWindow.cpp" line="6498"/>
         <source>  ... and %n more issue(s)</source>
         <translation>
             <numerusform>  ... y %n incidencia más</numerusform>
@@ -15065,23 +15352,23 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6500"/>
+        <location filename="../src/MainWindow.cpp" line="6504"/>
         <source>Version not saved</source>
         <translation>Versión no guardada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6501"/>
+        <location filename="../src/MainWindow.cpp" line="6505"/>
         <source>A blocking check did not pass. Fix these elements or change the check in the Checks panel.</source>
         <translation>Una comprobación bloqueante no se superó. Corrige estos elementos o cambia la comprobación en el panel Comprobaciones.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6547"/>
+        <location filename="../src/MainWindow.cpp" line="6551"/>
         <source>Push to remote</source>
         <translation>Enviar al remoto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6547"/>
-        <location filename="../src/MainWindow.cpp" line="6581"/>
+        <location filename="../src/MainWindow.cpp" line="6551"/>
+        <location filename="../src/MainWindow.cpp" line="6585"/>
         <source>Remote:</source>
         <translation>Remoto:</translation>
     </message>
@@ -15090,18 +15377,18 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">No hay ningún remoto Git: añade uno con `kimbim versions remotes --add origin=URL`</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6558"/>
+        <location filename="../src/MainWindow.cpp" line="6562"/>
         <source>Pushed %1 to %2</source>
         <translation>Se envió %1 a %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6555"/>
+        <location filename="../src/MainWindow.cpp" line="6559"/>
         <source>Push failed: %1</source>
         <translation>El envío falló: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6581"/>
-        <location filename="../src/MainWindow.cpp" line="6590"/>
+        <location filename="../src/MainWindow.cpp" line="6585"/>
+        <location filename="../src/MainWindow.cpp" line="6594"/>
         <source>Pull from remote</source>
         <translation>Traer del remoto</translation>
     </message>
@@ -15110,241 +15397,241 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">El remoto y esta opción han divergido. ¿Combinarlos con la fusión de registros de NicBim?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6610"/>
+        <location filename="../src/MainWindow.cpp" line="6614"/>
         <source>Pull failed: %1</source>
         <translation>La recepción falló: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6613"/>
+        <location filename="../src/MainWindow.cpp" line="6617"/>
         <source>Pulled %1 from %2</source>
         <translation>Se trajo %1 de %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6820"/>
+        <location filename="../src/MainWindow.cpp" line="6824"/>
         <source>Enable versioning first (Versions menu)</source>
         <translation>Active primero las versiones (menú Versiones)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6928"/>
+        <location filename="../src/MainWindow.cpp" line="6932"/>
         <source>Could not add the milestone</source>
         <translation>No se pudo agregar el hito</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6932"/>
+        <location filename="../src/MainWindow.cpp" line="6936"/>
         <source>Milestone %1 marks the latest version</source>
         <translation>El hito %1 marca la última versión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6939"/>
-        <location filename="../src/MainWindow.cpp" line="6949"/>
+        <location filename="../src/MainWindow.cpp" line="6943"/>
+        <location filename="../src/MainWindow.cpp" line="6953"/>
         <source>Milestone</source>
         <translation>Hito</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6940"/>
+        <location filename="../src/MainWindow.cpp" line="6944"/>
         <source>A milestone names a saved version. Save a version of your changes first?</source>
         <translation>Un hito nombra una versión guardada. ¿Guardar primero una versión de sus cambios?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6953"/>
+        <location filename="../src/MainWindow.cpp" line="6957"/>
         <source>Concept</source>
         <translation>Concepto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6953"/>
+        <location filename="../src/MainWindow.cpp" line="6957"/>
         <source>Schematic design</source>
         <translation>Anteproyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6953"/>
+        <location filename="../src/MainWindow.cpp" line="6957"/>
         <source>Design development</source>
         <translation>Proyecto básico</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6953"/>
+        <location filename="../src/MainWindow.cpp" line="6957"/>
         <source>Permit</source>
         <translation>Permiso de obra</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6953"/>
+        <location filename="../src/MainWindow.cpp" line="6957"/>
         <source>Tender</source>
         <translation>Licitación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6954"/>
+        <location filename="../src/MainWindow.cpp" line="6958"/>
         <source>Construction</source>
         <translation>Construcción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6958"/>
+        <location filename="../src/MainWindow.cpp" line="6962"/>
         <source>Note:</source>
         <translation>Nota:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6973"/>
+        <location filename="../src/MainWindow.cpp" line="6977"/>
         <source>Could not combine the options</source>
         <translation>No se pudieron combinar las opciones</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6978"/>
+        <location filename="../src/MainWindow.cpp" line="6982"/>
         <source>This option already contains everything in %1</source>
         <translation>Esta opción ya contiene todo lo de %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6998"/>
+        <location filename="../src/MainWindow.cpp" line="7002"/>
         <source>This option now has %1&apos;s latest version</source>
         <translation>Esta opción ahora tiene la última versión de %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6999"/>
+        <location filename="../src/MainWindow.cpp" line="7003"/>
         <source>Combined with %1: review it (changes from %1 in green, your choices in orange), then Save version or Discard</source>
         <translation>Combinada con %1: revísela (cambios de %1 en verde, sus elecciones en naranja) y luego Guardar versión o Descartar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7007"/>
+        <location filename="../src/MainWindow.cpp" line="7011"/>
         <source>Combining needs a versioned project with design options</source>
         <translation>Combinar requiere un proyecto versionado con opciones de diseño</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7017"/>
+        <location filename="../src/MainWindow.cpp" line="7021"/>
         <source>There is no other option to combine with</source>
         <translation>No hay otra opción con la cual combinar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7033"/>
+        <location filename="../src/MainWindow.cpp" line="7037"/>
         <source>Could not delete the option</source>
         <translation>No se pudo eliminar la opción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7037"/>
+        <location filename="../src/MainWindow.cpp" line="7041"/>
         <source>Option %1 deleted</source>
         <translation>Opción %1 eliminada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7078"/>
+        <location filename="../src/MainWindow.cpp" line="7082"/>
         <source>No other option to delete (the current one and main can&apos;t be deleted)</source>
         <translation>No hay otra opción para eliminar (la actual y main no se pueden eliminar)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7082"/>
-        <location filename="../src/MainWindow.cpp" line="7085"/>
+        <location filename="../src/MainWindow.cpp" line="7086"/>
+        <location filename="../src/MainWindow.cpp" line="7089"/>
         <source>Delete option</source>
         <translation>Eliminar opción</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7082"/>
+        <location filename="../src/MainWindow.cpp" line="7086"/>
         <source>Option to delete:</source>
         <translation>Opción a eliminar:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7086"/>
+        <location filename="../src/MainWindow.cpp" line="7090"/>
         <source>Delete the design option %1 and its versions? Milestones on it are kept.</source>
         <translation>¿Eliminar la opción de diseño %1 y sus versiones? Sus hitos se conservan.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7105"/>
+        <location filename="../src/MainWindow.cpp" line="7109"/>
         <source>Select one element to see its history</source>
         <translation>Seleccione un elemento para ver su historial</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7111"/>
-        <location filename="../src/MainWindow.cpp" line="7116"/>
+        <location filename="../src/MainWindow.cpp" line="7115"/>
+        <location filename="../src/MainWindow.cpp" line="7120"/>
         <source>Object history</source>
         <translation>Historial del objeto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7119"/>
+        <location filename="../src/MainWindow.cpp" line="7123"/>
         <source>Version</source>
         <translation>Versión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7119"/>
+        <location filename="../src/MainWindow.cpp" line="7123"/>
         <source>Change</source>
         <translation>Cambio</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7119"/>
+        <location filename="../src/MainWindow.cpp" line="7123"/>
         <source>Author</source>
         <translation>Autor</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7119"/>
+        <location filename="../src/MainWindow.cpp" line="7123"/>
         <source>Date</source>
         <translation>Fecha</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7127"/>
+        <location filename="../src/MainWindow.cpp" line="7131"/>
         <source>added</source>
         <translation>añadido</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7127"/>
+        <location filename="../src/MainWindow.cpp" line="7131"/>
         <source>modified</source>
         <translation>modificado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7128"/>
+        <location filename="../src/MainWindow.cpp" line="7132"/>
         <source>removed</source>
         <translation>eliminado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7128"/>
+        <location filename="../src/MainWindow.cpp" line="7132"/>
         <source>unsaved changes</source>
         <translation>cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7137"/>
+        <location filename="../src/MainWindow.cpp" line="7141"/>
         <source>(not saved yet)</source>
         <translation>(aún sin guardar)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7148"/>
+        <location filename="../src/MainWindow.cpp" line="7152"/>
         <source>Versions that changed this element (or its properties), newest first:</source>
         <translation>Versiones que cambiaron este elemento (o sus propiedades), la más reciente primero:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7151"/>
+        <location filename="../src/MainWindow.cpp" line="7155"/>
         <source>Before/after with current...</source>
         <translation>Antes/después con la actual...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7171"/>
-        <location filename="../src/MainWindow.cpp" line="7176"/>
+        <location filename="../src/MainWindow.cpp" line="7175"/>
+        <location filename="../src/MainWindow.cpp" line="7180"/>
         <source>Before/after</source>
         <translation>Antes/después</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7178"/>
+        <location filename="../src/MainWindow.cpp" line="7182"/>
         <source>Only what changed</source>
         <translation>Solo lo que cambió</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7182"/>
+        <location filename="../src/MainWindow.cpp" line="7186"/>
         <source>Current</source>
         <translation>Actual</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7185"/>
+        <location filename="../src/MainWindow.cpp" line="7189"/>
         <source>Field</source>
         <translation>Campo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7185"/>
+        <location filename="../src/MainWindow.cpp" line="7189"/>
         <source>Before (%1)</source>
         <translation>Antes (%1)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7185"/>
+        <location filename="../src/MainWindow.cpp" line="7189"/>
         <source>After (%1)</source>
         <translation>Después (%1)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7211"/>
+        <location filename="../src/MainWindow.cpp" line="7215"/>
         <source>The element did not exist in the earlier version.</source>
         <translation>El elemento no existía en la versión anterior.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7213"/>
+        <location filename="../src/MainWindow.cpp" line="7217"/>
         <source>The element was deleted in the later version.</source>
         <translation>El elemento fue eliminado en la versión posterior.</translation>
     </message>
@@ -15353,23 +15640,23 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Mover %1 m (Ctrl: copiar, Alt: separar muros unidos, Mayús: recto)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7927"/>
+        <location filename="../src/MainWindow.cpp" line="7931"/>
         <source>Dimension: Shift+click to add a point, or click where the dimension line goes</source>
         <translation>Cota: Mayús+clic para agregar un punto, o clic donde va la línea de cota</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7971"/>
+        <location filename="../src/MainWindow.cpp" line="7975"/>
         <source>Section: click where the section line ends</source>
         <translation>Sección: haga clic donde termina la línea de sección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7972"/>
+        <location filename="../src/MainWindow.cpp" line="7976"/>
         <source>Elevation: click where the elevation line ends</source>
         <translation>Alzado: haga clic donde termina la línea de alzado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5056"/>
-        <location filename="../src/MainWindow.cpp" line="7993"/>
+        <location filename="../src/MainWindow.cpp" line="5060"/>
+        <location filename="../src/MainWindow.cpp" line="7997"/>
         <source>Click the side the drawing looks at</source>
         <translation>Haga clic en el lado hacia el que mira el dibujo</translation>
     </message>
@@ -15380,104 +15667,104 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation>Corte añadido. Selecciónalo en el panel Planos de corte para moverlo, ocultarlo o eliminarlo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8341"/>
+        <location filename="../src/MainWindow.cpp" line="8345"/>
         <source>%1 plan</source>
         <translation>Planta %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8698"/>
+        <location filename="../src/MainWindow.cpp" line="8702"/>
         <source>Could not generate the drawing: %1</source>
         <translation>No se pudo generar el dibujo: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8729"/>
+        <location filename="../src/MainWindow.cpp" line="8733"/>
         <source>Placing the drawing...</source>
         <translation>Colocando el dibujo...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8984"/>
+        <location filename="../src/MainWindow.cpp" line="8988"/>
         <source>Could not move it: %1</source>
         <translation>No se pudo mover: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9011"/>
+        <location filename="../src/MainWindow.cpp" line="9015"/>
         <source>Could not remove it: %1</source>
         <translation>No se pudo quitar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9037"/>
-        <location filename="../src/MainWindow.cpp" line="9102"/>
+        <location filename="../src/MainWindow.cpp" line="9041"/>
+        <location filename="../src/MainWindow.cpp" line="9106"/>
         <location filename="../src/QolTools.cpp" line="1599"/>
         <source>Sheet %1</source>
         <translation>Lámina %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9117"/>
-        <location filename="../src/MainWindow.cpp" line="9126"/>
+        <location filename="../src/MainWindow.cpp" line="9121"/>
+        <location filename="../src/MainWindow.cpp" line="9130"/>
         <source>Could not export the sheet</source>
         <translation>No se pudo exportar la lámina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9129"/>
+        <location filename="../src/MainWindow.cpp" line="9133"/>
         <source>Sheet %1 exported to %2</source>
         <translation>Lámina %1 exportada a %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9139"/>
+        <location filename="../src/MainWindow.cpp" line="9143"/>
         <location filename="../src/QolTools.cpp" line="1595"/>
         <source>No sheet</source>
         <translation>No hay lámina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9139"/>
-        <location filename="../src/MainWindow.cpp" line="9152"/>
-        <location filename="../src/MainWindow.cpp" line="9185"/>
+        <location filename="../src/MainWindow.cpp" line="9143"/>
+        <location filename="../src/MainWindow.cpp" line="9156"/>
+        <location filename="../src/MainWindow.cpp" line="9189"/>
         <location filename="../src/QolTools.cpp" line="1595"/>
         <source>Add a sheet in the Sheets panel first.</source>
         <translation>Primero agregue una lámina en el panel Láminas.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9142"/>
+        <location filename="../src/MainWindow.cpp" line="9146"/>
         <source>Export sheet as PDF</source>
         <translation>Exportar lámina como PDF</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9142"/>
+        <location filename="../src/MainWindow.cpp" line="9146"/>
         <source>Export sheet as SVG</source>
         <translation>Exportar lámina como SVG</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9143"/>
+        <location filename="../src/MainWindow.cpp" line="9147"/>
         <source>PDF (*.pdf)</source>
         <translation>PDF (*.pdf)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9143"/>
+        <location filename="../src/MainWindow.cpp" line="9147"/>
         <source>SVG (*.svg)</source>
         <translation>SVG (*.svg)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9284"/>
+        <location filename="../src/MainWindow.cpp" line="9288"/>
         <source>Could not change the project info</source>
         <translation>No se pudo cambiar la información del proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9393"/>
+        <location filename="../src/MainWindow.cpp" line="9397"/>
         <source>Could not create the roof: %1</source>
         <translation>No se pudo crear la cubierta: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9412"/>
+        <location filename="../src/MainWindow.cpp" line="9416"/>
         <source>Select a roof and the walls to trim to it</source>
         <translation>Seleccione una cubierta y los muros que se recortan a ella</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9418"/>
+        <location filename="../src/MainWindow.cpp" line="9422"/>
         <source>Could not trim the walls: %1</source>
         <translation>No se pudieron recortar los muros: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="9422"/>
+        <location filename="../src/MainWindow.cpp" line="9426"/>
         <source>%n wall(s) trimmed to the roof</source>
         <translation>
             <numerusform>%n muro recortado a la cubierta</numerusform>
@@ -15485,13 +15772,13 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9444"/>
-        <location filename="../src/MainWindow.cpp" line="9444"/>
+        <location filename="../src/MainWindow.cpp" line="9448"/>
+        <location filename="../src/MainWindow.cpp" line="9448"/>
         <source>Room</source>
         <translation>Zona</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9450"/>
+        <location filename="../src/MainWindow.cpp" line="9454"/>
         <source>No room here: %1</source>
         <translation>No hay zona aquí: %1</translation>
     </message>
@@ -15500,19 +15787,19 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Planilla de zonas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9477"/>
-        <location filename="../src/MainWindow.cpp" line="9912"/>
+        <location filename="../src/MainWindow.cpp" line="9481"/>
+        <location filename="../src/MainWindow.cpp" line="9916"/>
         <source>Number</source>
         <translation>Número</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4076"/>
-        <location filename="../src/MainWindow.cpp" line="5854"/>
+        <location filename="../src/MainWindow.cpp" line="4080"/>
+        <location filename="../src/MainWindow.cpp" line="5858"/>
         <source>Level</source>
         <translation>Nivel</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9912"/>
+        <location filename="../src/MainWindow.cpp" line="9916"/>
         <source>Area (m²)</source>
         <translation>Superficie (m²)</translation>
     </message>
@@ -15549,24 +15836,24 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">No se pudo exportar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12122"/>
+        <location filename="../src/MainWindow.cpp" line="12126"/>
         <source>Project info</source>
         <translation>Información del proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9320"/>
-        <location filename="../src/MainWindow.cpp" line="12126"/>
+        <location filename="../src/MainWindow.cpp" line="9324"/>
+        <location filename="../src/MainWindow.cpp" line="12130"/>
         <source>Project number:</source>
         <translation>Número de proyecto:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12126"/>
+        <location filename="../src/MainWindow.cpp" line="12130"/>
         <source>Project name:</source>
         <translation>Nombre del proyecto:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9321"/>
-        <location filename="../src/MainWindow.cpp" line="12126"/>
+        <location filename="../src/MainWindow.cpp" line="9325"/>
+        <location filename="../src/MainWindow.cpp" line="12130"/>
         <source>Client:</source>
         <translation>Cliente:</translation>
     </message>
@@ -15610,42 +15897,42 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation>Selecciona todos los elementos que comparten la clase y el tipo predefinido, el objeto de tipo o la clase del elemento seleccionado (Edición ▸ Preferencias)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5495"/>
+        <location filename="../src/MainWindow.cpp" line="5499"/>
         <source>Stretch: click near a wall end or a point of a line, arc, fill or section marker, then its new position</source>
         <translation>Estirar: haga clic cerca del extremo de un muro o de un punto de una línea, arco, relleno o marcador de sección, y después en su nueva posición</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5560"/>
+        <location filename="../src/MainWindow.cpp" line="5564"/>
         <source>Section: click the corners; Enter finishes the line, then click the side it looks at</source>
         <translation>Sección: haga clic en las esquinas; Intro termina la línea y después haga clic en el lado hacia el que mira</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5568"/>
+        <location filename="../src/MainWindow.cpp" line="5572"/>
         <source>Elevation: click the corners; Enter finishes the line, then click the side it looks at</source>
         <translation>Alzado: haga clic en las esquinas; Intro termina la línea y después haga clic en el lado hacia el que mira</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5993"/>
+        <location filename="../src/MainWindow.cpp" line="5997"/>
         <source>Push to remote...</source>
         <translation>Enviar al remoto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5997"/>
+        <location filename="../src/MainWindow.cpp" line="6001"/>
         <source>Pull from remote...</source>
         <translation>Traer del remoto...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6107"/>
+        <location filename="../src/MainWindow.cpp" line="6111"/>
         <source>&amp;Select</source>
         <translation>&amp;Seleccionar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="6110"/>
+        <location filename="../src/MainWindow.cpp" line="6114"/>
         <source>Select and edit: click an element, drag a box, or choose another tool</source>
         <translation>Seleccionar y editar: pulsa un elemento, arrastra un recuadro o elige otra herramienta</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="6523"/>
+        <location filename="../src/MainWindow.cpp" line="6527"/>
         <source>(checks recorded %n warning(s))</source>
         <translation>
             <numerusform>(comprobaciones: %n aviso registrado)</numerusform>
@@ -15653,135 +15940,135 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7970"/>
-        <location filename="../src/MainWindow.cpp" line="7981"/>
+        <location filename="../src/MainWindow.cpp" line="7974"/>
+        <location filename="../src/MainWindow.cpp" line="7985"/>
         <source>Click the next corner; Enter finishes the line</source>
         <translation>Haga clic en la siguiente esquina; Intro termina la línea</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7987"/>
+        <location filename="../src/MainWindow.cpp" line="7991"/>
         <source>Click a point on the arc</source>
         <translation>Haga clic en un punto del arco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8005"/>
+        <location filename="../src/MainWindow.cpp" line="8009"/>
         <source>Click the side the drawing looks at (Shift+click adds a corner)</source>
         <translation>Haga clic en el lado hacia el que mira el dibujo (Mayús+clic añade una esquina)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8011"/>
+        <location filename="../src/MainWindow.cpp" line="8015"/>
         <source>Click the next corner, or the side the drawing looks at</source>
         <translation>Haga clic en la siguiente esquina, o en el lado hacia el que mira el dibujo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8051"/>
+        <location filename="../src/MainWindow.cpp" line="8055"/>
         <source>A horizontal cut plane cannot be a section: use a vertical or oblique one</source>
         <translation>Un plano de corte horizontal no puede ser una sección: use uno vertical u oblicuo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8057"/>
+        <location filename="../src/MainWindow.cpp" line="8061"/>
         <source>This plane is horizontal: a section needs a vertical or oblique plane</source>
         <translation>Este plano es horizontal: una sección necesita un plano vertical u oblicuo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8075"/>
+        <location filename="../src/MainWindow.cpp" line="8079"/>
         <source>This plane is almost horizontal: a section needs a vertical or oblique plane</source>
         <translation>Este plano es casi horizontal: una sección necesita un plano vertical u oblicuo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8081"/>
+        <location filename="../src/MainWindow.cpp" line="8085"/>
         <source>Section created from %1</source>
         <translation>Sección creada desde %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8787"/>
+        <location filename="../src/MainWindow.cpp" line="8791"/>
         <source>Could not change the sheet</source>
         <translation>No se pudo cambiar la hoja</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8830"/>
+        <location filename="../src/MainWindow.cpp" line="8834"/>
         <source>Could not change the drawing</source>
         <translation>No se pudo cambiar el dibujo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9322"/>
-        <location filename="../src/MainWindow.cpp" line="12126"/>
+        <location filename="../src/MainWindow.cpp" line="9326"/>
+        <location filename="../src/MainWindow.cpp" line="12130"/>
         <source>Address:</source>
         <translation>Dirección:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12166"/>
+        <location filename="../src/MainWindow.cpp" line="12170"/>
         <source>Could not copy: %1</source>
         <translation>No se pudo copiar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12188"/>
-        <location filename="../src/MainWindow.cpp" line="12198"/>
+        <location filename="../src/MainWindow.cpp" line="12192"/>
+        <location filename="../src/MainWindow.cpp" line="12202"/>
         <source>Could not paste: %1</source>
         <translation>No se pudo pegar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12202"/>
+        <location filename="../src/MainWindow.cpp" line="12206"/>
         <source>Pasted; drag the copies where they go</source>
         <translation>Pegado; arrastre las copias a su lugar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12212"/>
+        <location filename="../src/MainWindow.cpp" line="12216"/>
         <source>Could not duplicate: %1</source>
         <translation>No se pudo duplicar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12227"/>
+        <location filename="../src/MainWindow.cpp" line="12231"/>
         <source>Could not mirror: %1</source>
         <translation>No se pudo hacer la simetría: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12244"/>
+        <location filename="../src/MainWindow.cpp" line="12248"/>
         <source>Could not multiply: %1</source>
         <translation>No se pudo multiplicar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12257"/>
+        <location filename="../src/MainWindow.cpp" line="12261"/>
         <source>Could not offset: %1</source>
         <translation>No se pudo desfasar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12270"/>
+        <location filename="../src/MainWindow.cpp" line="12274"/>
         <source>Select what to multiply first</source>
         <translation>Primero seleccione lo que quiere multiplicar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12274"/>
+        <location filename="../src/MainWindow.cpp" line="12278"/>
         <source>Multiply</source>
         <translation>Multiplicar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12277"/>
+        <location filename="../src/MainWindow.cpp" line="12281"/>
         <source>Linear (move each copy by a distance)</source>
         <translation>Lineal (cada copia desplazada una distancia)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12278"/>
+        <location filename="../src/MainWindow.cpp" line="12282"/>
         <source>Polar (rotate each copy around a centre)</source>
         <translation>Polar (cada copia girada alrededor de un centro)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12279"/>
+        <location filename="../src/MainWindow.cpp" line="12283"/>
         <source>Rectangular (a grid of copies)</source>
         <translation>Rectangular (una cuadrícula de copias)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12306"/>
+        <location filename="../src/MainWindow.cpp" line="12310"/>
         <source>Copies in X (grid):</source>
         <translation>Copias en X (cuadrícula):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12307"/>
+        <location filename="../src/MainWindow.cpp" line="12311"/>
         <source>Copies in Y (grid):</source>
         <translation>Copias en Y (cuadrícula):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12304"/>
+        <location filename="../src/MainWindow.cpp" line="12308"/>
         <location filename="../src/Engineering.cpp" line="341"/>
         <location filename="../src/Engineering.cpp" line="560"/>
         <location filename="../src/Engineering.cpp" line="664"/>
@@ -15790,7 +16077,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation>Tipo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12305"/>
+        <location filename="../src/MainWindow.cpp" line="12309"/>
         <source>Number of copies:</source>
         <translation>Número de copias:</translation>
     </message>
@@ -15811,17 +16098,17 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Centro Y (m):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12312"/>
+        <location filename="../src/MainWindow.cpp" line="12316"/>
         <source>Angle per copy (degrees):</source>
         <translation>Ángulo por copia (grados):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12496"/>
+        <location filename="../src/MainWindow.cpp" line="12500"/>
         <source>Select walls or slabs to offset first</source>
         <translation>Primero seleccione muros o losas para desfasar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12500"/>
+        <location filename="../src/MainWindow.cpp" line="12504"/>
         <source>Offset</source>
         <translation>Desfase</translation>
     </message>
@@ -15830,49 +16117,49 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Distancia (m): los muros reciben una copia paralela a la izquierda de su eje (negativa: a la derecha); las losas crecen (negativa: se achican)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12524"/>
+        <location filename="../src/MainWindow.cpp" line="12528"/>
         <source>Select slabs, polylines or fills, or the two walls of a corner, first</source>
         <translation>Primero seleccione losas, polilíneas o rellenos, o los dos muros de una esquina</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13288"/>
+        <location filename="../src/MainWindow.cpp" line="13292"/>
         <source>Could not create the model</source>
         <translation>No se pudo crear el modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13293"/>
+        <location filename="../src/MainWindow.cpp" line="13297"/>
         <source>Draw the model here, then place it on levels with Place model (U)</source>
         <translation>Dibuje el modelo aquí y luego colóquelo en niveles con Colocar modelo (U)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13300"/>
+        <location filename="../src/MainWindow.cpp" line="13304"/>
         <source>Choose a building level to place the model on</source>
         <translation>Elija un nivel del edificio donde colocar el modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13330"/>
+        <location filename="../src/MainWindow.cpp" line="13334"/>
         <source>Update model instances</source>
         <translation>Actualizar instancias del modelo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13330"/>
+        <location filename="../src/MainWindow.cpp" line="13334"/>
         <location filename="../src/QolTools.cpp" line="979"/>
         <location filename="../src/QolTools.cpp" line="1015"/>
         <source>Model:</source>
         <translation>Modelo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13336"/>
+        <location filename="../src/MainWindow.cpp" line="13340"/>
         <source>There are no models yet</source>
         <translation>Todavía no hay modelos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13341"/>
+        <location filename="../src/MainWindow.cpp" line="13345"/>
         <source>Could not update: %1</source>
         <translation>No se pudo actualizar: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13345"/>
+        <location filename="../src/MainWindow.cpp" line="13349"/>
         <source>%n instance(s) updated</source>
         <translation>
             <numerusform>%n instancia actualizada</numerusform>
@@ -15880,22 +16167,22 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13356"/>
+        <location filename="../src/MainWindow.cpp" line="13360"/>
         <source>Select a placed model first</source>
         <translation>Primero seleccione un modelo colocado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13370"/>
+        <location filename="../src/MainWindow.cpp" line="13374"/>
         <source>Could not create the layer: %1</source>
         <translation>No se pudo crear la capa: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13381"/>
+        <location filename="../src/MainWindow.cpp" line="13385"/>
         <source>Could not change the layer: %1</source>
         <translation>No se pudo cambiar la capa: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13385"/>
+        <location filename="../src/MainWindow.cpp" line="13389"/>
         <source>%n element(s) moved to %1</source>
         <translation>
             <numerusform>%n elemento movido a %1</numerusform>
@@ -15903,32 +16190,32 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13414"/>
+        <location filename="../src/MainWindow.cpp" line="13418"/>
         <source>New elements go on layer %1</source>
         <translation>Los elementos nuevos van a la capa %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13432"/>
+        <location filename="../src/MainWindow.cpp" line="13436"/>
         <source>Could not save the view: %1</source>
         <translation>No se pudo guardar la vista: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13507"/>
+        <location filename="../src/MainWindow.cpp" line="13511"/>
         <source>View %1</source>
         <translation>Vista %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13562"/>
+        <location filename="../src/MainWindow.cpp" line="13566"/>
         <source>Could not create it: %1</source>
         <translation>No se pudo crear: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13676"/>
+        <location filename="../src/MainWindow.cpp" line="13680"/>
         <source>Could not create the wall: %1</source>
         <translation>No se pudo crear el muro: %1</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="14010"/>
+        <location filename="../src/MainWindow.cpp" line="14014"/>
         <location filename="../src/LibraryTools.cpp" line="514"/>
         <source>%n placed object(s)</source>
         <translation>
@@ -15937,28 +16224,28 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14013"/>
+        <location filename="../src/MainWindow.cpp" line="14017"/>
         <location filename="../src/LibraryTools.cpp" line="514"/>
         <source>Updated from the library: %1</source>
         <translation>Actualizado desde la biblioteca: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14042"/>
+        <location filename="../src/MainWindow.cpp" line="14046"/>
         <source>Could not delete</source>
         <translation>No se pudo eliminar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14158"/>
+        <location filename="../src/MainWindow.cpp" line="14162"/>
         <source>Could not update the 3D view</source>
         <translation>No se pudo actualizar la vista 3D</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14184"/>
+        <location filename="../src/MainWindow.cpp" line="14188"/>
         <source>The model may be inconsistent</source>
         <translation>El modelo puede estar inconsistente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14185"/>
+        <location filename="../src/MainWindow.cpp" line="14189"/>
         <source>An edit failed and could not be undone. Save a copy if you need it, then reopen the file.</source>
         <translation>Una edición falló y no se pudo deshacer. Guarde una copia si la necesita y vuelva a abrir el archivo.</translation>
     </message>
@@ -15967,13 +16254,13 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Guardado desde NicBim</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14691"/>
-        <location filename="../src/MainWindow.cpp" line="14725"/>
+        <location filename="../src/MainWindow.cpp" line="14695"/>
+        <location filename="../src/MainWindow.cpp" line="14729"/>
         <source>Could not save</source>
         <translation>No se pudo guardar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14715"/>
+        <location filename="../src/MainWindow.cpp" line="14719"/>
         <source>Saved %1</source>
         <translation>Guardado %1</translation>
     </message>
@@ -15982,80 +16269,80 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Guardar IFC</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7237"/>
-        <location filename="../src/MainWindow.cpp" line="15322"/>
+        <location filename="../src/MainWindow.cpp" line="7241"/>
+        <location filename="../src/MainWindow.cpp" line="15326"/>
         <source>Unsaved changes</source>
         <translation>Cambios sin guardar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7296"/>
+        <location filename="../src/MainWindow.cpp" line="7300"/>
         <source>Move %1 (Ctrl: copy, Alt: detach joined walls, Shift: straight)</source>
         <translation>Mover %1 (Ctrl: copiar, Alt: separar muros unidos, Mayús: en línea recta)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7398"/>
+        <location filename="../src/MainWindow.cpp" line="7402"/>
         <source>%1 (modified)</source>
         <translation>%1 (modificado)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7413"/>
+        <location filename="../src/MainWindow.cpp" line="7417"/>
         <source>Purpose: %1</source>
         <translation>Propósito: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7418"/>
+        <location filename="../src/MainWindow.cpp" line="7422"/>
         <source>(keep the layers as they are)</source>
         <translation>(dejar las capas como están)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7429"/>
+        <location filename="../src/MainWindow.cpp" line="7433"/>
         <source>Pen set:</source>
         <translation>Juego de plumas:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7430"/>
+        <location filename="../src/MainWindow.cpp" line="7434"/>
         <source>Visibility set:</source>
         <translation>Conjunto de visibilidad:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7431"/>
+        <location filename="../src/MainWindow.cpp" line="7435"/>
         <source>Graphic overrides:</source>
         <translation>Sustituciones gráficas:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7432"/>
+        <location filename="../src/MainWindow.cpp" line="7436"/>
         <source>Layer combination:</source>
         <translation>Combinación de capas:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7433"/>
+        <location filename="../src/MainWindow.cpp" line="7437"/>
         <source>Renovation filter:</source>
         <translation>Filtro de renovación:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7435"/>
+        <location filename="../src/MainWindow.cpp" line="7439"/>
         <source>Legend</source>
         <translation>Leyenda</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7442"/>
+        <location filename="../src/MainWindow.cpp" line="7446"/>
         <source>Everything is drawn with its element styles</source>
         <translation>Todo se dibuja con los estilos de sus elementos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7484"/>
+        <location filename="../src/MainWindow.cpp" line="7488"/>
         <location filename="../src/ConstructionSequence.cpp" line="144"/>
         <location filename="../src/ConstructionSequence.cpp" line="153"/>
         <source>Select the elements first</source>
         <translation>Primero selecciona los elementos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7513"/>
+        <location filename="../src/MainWindow.cpp" line="7517"/>
         <source>Every element already has a renovation status</source>
         <translation>Todos los elementos ya tienen un estado de renovación</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="7522"/>
+        <location filename="../src/MainWindow.cpp" line="7526"/>
         <source>%n element(s) marked</source>
         <translation>
             <numerusform>%n elemento marcado</numerusform>
@@ -16063,12 +16350,12 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7537"/>
+        <location filename="../src/MainWindow.cpp" line="7541"/>
         <source>Renovation status</source>
         <translation>Estado de renovación</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="7538"/>
+        <location filename="../src/MainWindow.cpp" line="7542"/>
         <source>%n element(s) have no renovation status. Mark them as:</source>
         <translation>
             <numerusform>%n elemento no tiene estado de reforma. Marcarlo como:</numerusform>
@@ -16076,73 +16363,73 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7541"/>
+        <location filename="../src/MainWindow.cpp" line="7545"/>
         <source>Leave them (they count as New)</source>
         <translation>Dejarlos (cuentan como Nuevos)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7546"/>
+        <location filename="../src/MainWindow.cpp" line="7550"/>
         <source>Don&apos;t ask again</source>
         <translation>No volver a preguntar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7613"/>
+        <location filename="../src/MainWindow.cpp" line="7617"/>
         <source>Could not change the graphics</source>
         <translation>No se pudieron cambiar los gráficos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8995"/>
+        <location filename="../src/MainWindow.cpp" line="8999"/>
         <source>Could not resize it: %1</source>
         <translation>No se pudo cambiar su tamaño: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9025"/>
+        <location filename="../src/MainWindow.cpp" line="9029"/>
         <source>Edit text</source>
         <translation>Editar texto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9031"/>
+        <location filename="../src/MainWindow.cpp" line="9035"/>
         <source>Could not change it: %1</source>
         <translation>No se pudo cambiar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9302"/>
+        <location filename="../src/MainWindow.cpp" line="9306"/>
         <source>Could not change the title block</source>
         <translation>No se pudo cambiar el cajetín</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9315"/>
+        <location filename="../src/MainWindow.cpp" line="9319"/>
         <source>Title block</source>
         <translation>Cajetín</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9319"/>
+        <location filename="../src/MainWindow.cpp" line="9323"/>
         <source>Project:</source>
         <translation>Proyecto:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9323"/>
+        <location filename="../src/MainWindow.cpp" line="9327"/>
         <source>Sheet title:</source>
         <translation>Título de la lámina:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9324"/>
+        <location filename="../src/MainWindow.cpp" line="9328"/>
         <source>Sheet number:</source>
         <translation>Número de lámina:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="7054"/>
-        <location filename="../src/MainWindow.cpp" line="9326"/>
+        <location filename="../src/MainWindow.cpp" line="7058"/>
+        <location filename="../src/MainWindow.cpp" line="9330"/>
         <source>Date:</source>
         <translation>Fecha:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9327"/>
+        <location filename="../src/MainWindow.cpp" line="9331"/>
         <source>Issued by:</source>
         <translation>Emitido por:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12513"/>
+        <location filename="../src/MainWindow.cpp" line="12517"/>
         <source>Could not fillet: %1</source>
         <translation>No se pudo empalmar: %1</translation>
     </message>
@@ -16151,68 +16438,68 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation type="vanished">Primero seleccione losas, polilíneas o rellenos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12528"/>
+        <location filename="../src/MainWindow.cpp" line="12532"/>
         <source>Fillet/Chamfer</source>
         <translation>Empalme/Chaflán</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12532"/>
+        <location filename="../src/MainWindow.cpp" line="12536"/>
         <source>Fillet (round)</source>
         <translation>Empalme (redondear)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12533"/>
+        <location filename="../src/MainWindow.cpp" line="12537"/>
         <source>Chamfer (cut)</source>
         <translation>Chaflán (cortar)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12535"/>
+        <location filename="../src/MainWindow.cpp" line="12539"/>
         <source>Corners:</source>
         <translation>Esquinas:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12540"/>
+        <location filename="../src/MainWindow.cpp" line="12544"/>
         <source>Radius or distance:</source>
         <translation>Radio o distancia:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="8264"/>
-        <location filename="../src/MainWindow.cpp" line="13262"/>
+        <location filename="../src/MainWindow.cpp" line="8268"/>
+        <location filename="../src/MainWindow.cpp" line="13266"/>
         <source>Worksheet</source>
         <translation>Hoja de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13275"/>
+        <location filename="../src/MainWindow.cpp" line="13279"/>
         <source>Could not create the worksheet</source>
         <translation>No se pudo crear la hoja de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13280"/>
+        <location filename="../src/MainWindow.cpp" line="13284"/>
         <source>Draw on the worksheet; place pictures with File &gt; Place underlay; put it on a sheet from Drawings</source>
         <translation>Dibuje en la hoja de trabajo; coloque imágenes con Archivo &gt; Colocar calco; póngala en una lámina desde Dibujos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13701"/>
+        <location filename="../src/MainWindow.cpp" line="13705"/>
         <source>Wall profile %1 saved: choose it in a wall&apos;s Properties &gt; Geometry &gt; Profile</source>
         <translation>Perfil de muro %1 guardado: elíjalo en Propiedades &gt; Geometry &gt; Profile de un muro</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13798"/>
+        <location filename="../src/MainWindow.cpp" line="13802"/>
         <source>Favourite %1 saved</source>
         <translation>Favorito %1 guardado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13807"/>
+        <location filename="../src/MainWindow.cpp" line="13811"/>
         <source>Favourite %1</source>
         <translation>Favorito %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13841"/>
+        <location filename="../src/MainWindow.cpp" line="13845"/>
         <source>Select the walls to dimension</source>
         <translation>Seleccione los muros a acotar</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13850"/>
+        <location filename="../src/MainWindow.cpp" line="13854"/>
         <source>%n dimension chain(s) added</source>
         <translation>
             <numerusform>%n cadena de cotas agregada</numerusform>
@@ -16220,22 +16507,22 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13874"/>
+        <location filename="../src/MainWindow.cpp" line="13878"/>
         <source>Select one element to pick up its settings</source>
         <translation>Seleccione un elemento para tomar sus parámetros</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13883"/>
+        <location filename="../src/MainWindow.cpp" line="13887"/>
         <source>Picked up the settings of %1: select others and inject them (Ctrl+Alt+V)</source>
         <translation>Parámetros de %1 tomados: seleccione otros elementos e inyéctelos (Ctrl+Alt+V)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13891"/>
+        <location filename="../src/MainWindow.cpp" line="13895"/>
         <source>Pick up an element&apos;s settings first (Ctrl+Alt+C)</source>
         <translation>Primero tome los parámetros de un elemento (Ctrl+Alt+C)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13903"/>
+        <location filename="../src/MainWindow.cpp" line="13907"/>
         <source>%n element(s) took the settings</source>
         <translation>
             <numerusform>%n elemento tomó los parámetros</numerusform>
@@ -16243,7 +16530,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13917"/>
+        <location filename="../src/MainWindow.cpp" line="13921"/>
         <source>%n join(s) changed</source>
         <translation>
             <numerusform>%n unión cambiada</numerusform>
@@ -16251,7 +16538,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13986"/>
+        <location filename="../src/MainWindow.cpp" line="13990"/>
         <source>%n wall(s) flipped</source>
         <translation>
             <numerusform>%n muro invertido</numerusform>
@@ -16259,12 +16546,12 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13999"/>
+        <location filename="../src/MainWindow.cpp" line="14003"/>
         <source>The placed objects already match the library</source>
         <translation>Los objetos colocados ya coinciden con la biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14004"/>
+        <location filename="../src/MainWindow.cpp" line="14008"/>
         <location filename="../src/LibraryTools.cpp" line="510"/>
         <source>Could not update from the library</source>
         <translation>No se pudo actualizar desde la biblioteca</translation>
@@ -16277,7 +16564,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="14012"/>
+        <location filename="../src/MainWindow.cpp" line="14016"/>
         <source>%n saved version(s)</source>
         <translation>
             <numerusform>%n versión guardada</numerusform>
@@ -16285,84 +16572,84 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14221"/>
+        <location filename="../src/MainWindow.cpp" line="14225"/>
         <source>Agent: live</source>
         <translation>Agente: en vivo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14226"/>
+        <location filename="../src/MainWindow.cpp" line="14230"/>
         <source>The agent session could not start: %1</source>
         <translation>No se pudo iniciar la sesión del agente: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14237"/>
+        <location filename="../src/MainWindow.cpp" line="14241"/>
         <source>Agent session</source>
         <translation>Sesión del agente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14238"/>
+        <location filename="../src/MainWindow.cpp" line="14242"/>
         <source>The agent session is not running, so this proposal can&apos;t be reviewed. Check that the project is not open read-only, then try again.</source>
         <translation>La sesión del agente no está en ejecución, así que esta propuesta no se puede revisar. Comprueba que el proyecto no esté abierto en solo lectura e inténtalo de nuevo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14270"/>
+        <location filename="../src/MainWindow.cpp" line="14274"/>
         <source>NicBim is working on the agent&apos;s request...</source>
         <translation>NicBim está trabajando en la solicitud del agente...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14272"/>
+        <location filename="../src/MainWindow.cpp" line="14276"/>
         <source>Agent</source>
         <translation>Agente</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14525"/>
-        <location filename="../src/MainWindow.cpp" line="14546"/>
-        <location filename="../src/MainWindow.cpp" line="14572"/>
+        <location filename="../src/MainWindow.cpp" line="14529"/>
+        <location filename="../src/MainWindow.cpp" line="14550"/>
+        <location filename="../src/MainWindow.cpp" line="14576"/>
         <source>Could not accept the proposal</source>
         <translation>No se pudo aceptar la propuesta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14550"/>
+        <location filename="../src/MainWindow.cpp" line="14554"/>
         <source>This proposal is already in the base option</source>
         <translation>Esta propuesta ya está en la opción base</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14580"/>
+        <location filename="../src/MainWindow.cpp" line="14584"/>
         <source>Accepted the agent&apos;s proposal</source>
         <translation>Propuesta del agente aceptada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14589"/>
+        <location filename="../src/MainWindow.cpp" line="14593"/>
         <source>Could not reject the proposal</source>
         <translation>No se pudo rechazar la propuesta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14596"/>
+        <location filename="../src/MainWindow.cpp" line="14600"/>
         <source>Rejected the agent&apos;s proposal</source>
         <translation>Propuesta del agente rechazada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14617"/>
+        <location filename="../src/MainWindow.cpp" line="14621"/>
         <source>Connect an AI agent</source>
         <translation>Conectar un agente de IA</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14620"/>
+        <location filename="../src/MainWindow.cpp" line="14624"/>
         <source>Choose your AI client, then copy this configuration. Restart the client or reload its MCP servers afterwards.</source>
         <translation>Elija su cliente de IA y copie esta configuración. Reinicie el cliente o recargue sus servidores MCP después.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4165"/>
-        <location filename="../src/MainWindow.cpp" line="9980"/>
-        <location filename="../src/MainWindow.cpp" line="10093"/>
-        <location filename="../src/MainWindow.cpp" line="10324"/>
-        <location filename="../src/MainWindow.cpp" line="10444"/>
-        <location filename="../src/MainWindow.cpp" line="10613"/>
-        <location filename="../src/MainWindow.cpp" line="10737"/>
-        <location filename="../src/MainWindow.cpp" line="10801"/>
-        <location filename="../src/MainWindow.cpp" line="10899"/>
-        <location filename="../src/MainWindow.cpp" line="11371"/>
-        <location filename="../src/MainWindow.cpp" line="14635"/>
+        <location filename="../src/MainWindow.cpp" line="4169"/>
+        <location filename="../src/MainWindow.cpp" line="9984"/>
+        <location filename="../src/MainWindow.cpp" line="10097"/>
+        <location filename="../src/MainWindow.cpp" line="10328"/>
+        <location filename="../src/MainWindow.cpp" line="10448"/>
+        <location filename="../src/MainWindow.cpp" line="10617"/>
+        <location filename="../src/MainWindow.cpp" line="10741"/>
+        <location filename="../src/MainWindow.cpp" line="10805"/>
+        <location filename="../src/MainWindow.cpp" line="10903"/>
+        <location filename="../src/MainWindow.cpp" line="11375"/>
+        <location filename="../src/MainWindow.cpp" line="14639"/>
         <location filename="../src/Engineering.cpp" line="624"/>
         <location filename="../src/Engineering.cpp" line="913"/>
         <location filename="../src/Engineering.cpp" line="1059"/>
@@ -16371,10 +16658,10 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation>Cerrar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12659"/>
-        <location filename="../src/MainWindow.cpp" line="12665"/>
-        <location filename="../src/MainWindow.cpp" line="12686"/>
-        <location filename="../src/MainWindow.cpp" line="12809"/>
+        <location filename="../src/MainWindow.cpp" line="12663"/>
+        <location filename="../src/MainWindow.cpp" line="12669"/>
+        <location filename="../src/MainWindow.cpp" line="12690"/>
+        <location filename="../src/MainWindow.cpp" line="12813"/>
         <source>Sketch</source>
         <translation>Boceto</translation>
     </message>
@@ -16428,183 +16715,183 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <translation>Convierte las líneas 2D seleccionadas en muros, o los contornos cerrados seleccionados en una losa o una cubierta plana</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4265"/>
+        <location filename="../src/MainWindow.cpp" line="4269"/>
         <source>Distance of the dimension line from the wall&apos;s outside face:</source>
         <translation>Distancia de la línea de cota a la cara exterior del muro:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4281"/>
+        <location filename="../src/MainWindow.cpp" line="4285"/>
         <source>Distance of the dimension line from the grid:</source>
         <translation>Distancia de la línea de cota a los ejes:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4689"/>
+        <location filename="../src/MainWindow.cpp" line="4693"/>
         <source>Length</source>
         <translation>Longitud</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4690"/>
+        <location filename="../src/MainWindow.cpp" line="4694"/>
         <source>Type a length and Enter: 3.6, 3600mm, 12&apos;6&quot;, or a sum such as 2.4+0.15</source>
         <translation>Escriba una longitud y Enter: 3.6, 3600mm, 12&apos;6&quot; o una suma como 2.4+0.15</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="5722"/>
+        <location filename="../src/MainWindow.cpp" line="5726"/>
         <source>Height above project zero. Drawing and snapping use this plane instead of the active level:</source>
         <translation>Altura sobre el cero del proyecto. El dibujo y las referencias usan este plano en lugar del nivel activo:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11841"/>
+        <location filename="../src/MainWindow.cpp" line="11845"/>
         <source>Use the selected parcel as the IFC site boundary</source>
         <translation>Usa la parcela seleccionada como límite IFC del solar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11842"/>
+        <location filename="../src/MainWindow.cpp" line="11846"/>
         <source>Clear boundary</source>
         <translation>Borrar límite</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12614"/>
+        <location filename="../src/MainWindow.cpp" line="12618"/>
         <source>First material:</source>
         <translation>Primer material:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12618"/>
+        <location filename="../src/MainWindow.cpp" line="12622"/>
         <source>Second material:</source>
         <translation>Segundo material:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12622"/>
+        <location filename="../src/MainWindow.cpp" line="12626"/>
         <source>Split axis:</source>
         <translation>Eje de división:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12633"/>
+        <location filename="../src/MainWindow.cpp" line="12637"/>
         <source>Click a face to split it along the %1 axis</source>
         <translation>Haz clic en una cara para dividirla a lo largo del eje %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12670"/>
+        <location filename="../src/MainWindow.cpp" line="12674"/>
         <source>On a face</source>
         <translation>En una cara</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12673"/>
+        <location filename="../src/MainWindow.cpp" line="12677"/>
         <source>On work plane &quot;%1&quot;</source>
         <translation>En el plano de trabajo &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12700"/>
+        <location filename="../src/MainWindow.cpp" line="12704"/>
         <source>Click a face; the sketch opens on its plane</source>
         <translation>Haz clic en una cara; el boceto se abre en su plano</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12709"/>
+        <location filename="../src/MainWindow.cpp" line="12713"/>
         <source>Work planes</source>
         <translation>Planos de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12714"/>
+        <location filename="../src/MainWindow.cpp" line="12718"/>
         <source>Save from a face...</source>
         <translation>Guardar desde una cara...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12716"/>
+        <location filename="../src/MainWindow.cpp" line="12720"/>
         <source>From a grid...</source>
         <translation>Desde un eje...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12733"/>
+        <location filename="../src/MainWindow.cpp" line="12737"/>
         <source>%1  (%2, %3, %4)</source>
         <translation>%1  (%2, %3, %4)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12743"/>
+        <location filename="../src/MainWindow.cpp" line="12747"/>
         <source>Save work plane</source>
         <translation>Guardar plano de trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12753"/>
+        <location filename="../src/MainWindow.cpp" line="12757"/>
         <source>Click a face to save its plane as &quot;%1&quot;</source>
         <translation>Haz clic en una cara para guardar su plano como &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12765"/>
+        <location filename="../src/MainWindow.cpp" line="12769"/>
         <source>The active level has no grid</source>
         <translation>El nivel activo no tiene grilla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12769"/>
         <location filename="../src/MainWindow.cpp" line="12773"/>
+        <location filename="../src/MainWindow.cpp" line="12777"/>
         <source>Work plane from a grid</source>
         <translation>Plano de trabajo desde un eje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12770"/>
+        <location filename="../src/MainWindow.cpp" line="12774"/>
         <source>Grid axis:</source>
         <translation>Eje de grilla:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12774"/>
+        <location filename="../src/MainWindow.cpp" line="12778"/>
         <source>Grid %1</source>
         <translation>Grilla %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12822"/>
+        <location filename="../src/MainWindow.cpp" line="12826"/>
         <source>Select elements of one level to group into an assembly</source>
         <translation>Selecciona elementos de un nivel para agruparlos en un ensamblaje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12826"/>
-        <location filename="../src/MainWindow.cpp" line="12832"/>
+        <location filename="../src/MainWindow.cpp" line="12830"/>
+        <location filename="../src/MainWindow.cpp" line="12836"/>
         <source>Create assembly</source>
         <translation>Crear ensamblaje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12827"/>
+        <location filename="../src/MainWindow.cpp" line="12831"/>
         <source>Assembly</source>
         <translation>Ensamblaje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12836"/>
+        <location filename="../src/MainWindow.cpp" line="12840"/>
         <source>Assembly &quot;%1&quot; created</source>
         <translation>Ensamblaje &quot;%1&quot; creado</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12843"/>
         <location filename="../src/MainWindow.cpp" line="12847"/>
-        <location filename="../src/MainWindow.cpp" line="12876"/>
-        <location filename="../src/MainWindow.cpp" line="12889"/>
-        <location filename="../src/MainWindow.cpp" line="12964"/>
+        <location filename="../src/MainWindow.cpp" line="12851"/>
+        <location filename="../src/MainWindow.cpp" line="12880"/>
+        <location filename="../src/MainWindow.cpp" line="12893"/>
+        <location filename="../src/MainWindow.cpp" line="12968"/>
         <source>Assemblies</source>
         <translation>Ensamblajes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12853"/>
+        <location filename="../src/MainWindow.cpp" line="12857"/>
         <source>%1  (%2 elements, %3 m³)</source>
         <translation>%1  (%2 elementos, %3 m³)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12860"/>
+        <location filename="../src/MainWindow.cpp" line="12864"/>
         <source>Create views</source>
         <translation>Crear vistas</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12863"/>
+        <location filename="../src/MainWindow.cpp" line="12867"/>
         <source>Sheet...</source>
         <translation>Lámina...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12865"/>
+        <location filename="../src/MainWindow.cpp" line="12869"/>
         <source>Create a sheet with the assembly&apos;s plan, section and 3D views</source>
         <translation>Crea una lámina con la planta, la sección y la vista 3D del ensamblaje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12867"/>
+        <location filename="../src/MainWindow.cpp" line="12871"/>
         <source>Delete (keep members)</source>
         <translation>Eliminar (conservar miembros)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="12880"/>
+        <location filename="../src/MainWindow.cpp" line="12884"/>
         <source>Assembly views created: %n view(s)</source>
         <translation>
             <numerusform>Vistas de ensamblaje creadas: %n vista(s)</numerusform>
@@ -16612,44 +16899,44 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12894"/>
+        <location filename="../src/MainWindow.cpp" line="12898"/>
         <source>Assembly sheet %1 created</source>
         <translation>Lámina de ensamblaje %1 creada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12896"/>
+        <location filename="../src/MainWindow.cpp" line="12900"/>
         <source>BOM...</source>
         <translation>Lista de materiales...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12899"/>
+        <location filename="../src/MainWindow.cpp" line="12903"/>
         <source>Mark parts...</source>
         <translation>Marcar partes...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12911"/>
         <location filename="../src/MainWindow.cpp" line="12915"/>
+        <location filename="../src/MainWindow.cpp" line="12919"/>
         <source>Assembly BOM</source>
         <translation>Lista de materiales del ensamblaje</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12920"/>
+        <location filename="../src/MainWindow.cpp" line="12924"/>
         <source>Count</source>
         <translation>Cantidad</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12945"/>
-        <location filename="../src/MainWindow.cpp" line="12951"/>
+        <location filename="../src/MainWindow.cpp" line="12949"/>
+        <location filename="../src/MainWindow.cpp" line="12955"/>
         <source>Mark parts</source>
         <translation>Marcar partes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12945"/>
+        <location filename="../src/MainWindow.cpp" line="12949"/>
         <source>Prefix:</source>
         <translation>Prefijo:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="12955"/>
+        <location filename="../src/MainWindow.cpp" line="12959"/>
         <source>Parts marked: %n</source>
         <translation>
             <numerusform>Partes marcadas: %n</numerusform>
@@ -16657,38 +16944,38 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12977"/>
+        <location filename="../src/MainWindow.cpp" line="12981"/>
         <source>Select walls, slabs or roofs to divide</source>
         <translation>Selecciona muros, losas o cubiertas para dividir</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12981"/>
-        <location filename="../src/MainWindow.cpp" line="13002"/>
+        <location filename="../src/MainWindow.cpp" line="12985"/>
+        <location filename="../src/MainWindow.cpp" line="13006"/>
         <source>Divide parts</source>
         <translation>Dividir en partes</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12989"/>
+        <location filename="../src/MainWindow.cpp" line="12993"/>
         <source>Across X</source>
         <translation>En X</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12990"/>
+        <location filename="../src/MainWindow.cpp" line="12994"/>
         <source>Across Y</source>
         <translation>En Y</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12991"/>
+        <location filename="../src/MainWindow.cpp" line="12995"/>
         <source>Parts:</source>
         <translation>Partes:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="12992"/>
+        <location filename="../src/MainWindow.cpp" line="12996"/>
         <source>Slab strips:</source>
         <translation>Franjas de losa:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13011"/>
+        <location filename="../src/MainWindow.cpp" line="13015"/>
         <source>Divided: %n part(s)</source>
         <translation>
             <numerusform>Dividido: %n parte(s)</numerusform>
@@ -16696,12 +16983,12 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13018"/>
+        <location filename="../src/MainWindow.cpp" line="13022"/>
         <source>Select a divided element first</source>
         <translation>Selecciona primero un elemento dividido</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13043"/>
+        <location filename="../src/MainWindow.cpp" line="13047"/>
         <source>Toggled: %n element(s)</source>
         <translation>
             <numerusform>Alternados: %n elemento(s)</numerusform>
@@ -16709,17 +16996,17 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13050"/>
+        <location filename="../src/MainWindow.cpp" line="13054"/>
         <source>Select a divided wall, slab or roof</source>
         <translation>Selecciona un muro, losa o cubierta dividido</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13065"/>
+        <location filename="../src/MainWindow.cpp" line="13069"/>
         <source>Merge parts</source>
         <translation>Unir partes</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13066"/>
+        <location filename="../src/MainWindow.cpp" line="13070"/>
         <source>Merged: %n element(s)</source>
         <translation>
             <numerusform>Unido: %n elemento(s)</numerusform>
@@ -16727,24 +17014,24 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13109"/>
+        <location filename="../src/MainWindow.cpp" line="13113"/>
         <source>Opening from closed loops</source>
         <translation>Abertura desde contornos cerrados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13110"/>
-        <location filename="../src/MainWindow.cpp" line="13207"/>
+        <location filename="../src/MainWindow.cpp" line="13114"/>
+        <location filename="../src/MainWindow.cpp" line="13211"/>
         <source>Ceiling from closed loops</source>
         <translation>Techo desde contornos cerrados</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13163"/>
-        <location filename="../src/MainWindow.cpp" line="13168"/>
+        <location filename="../src/MainWindow.cpp" line="13167"/>
+        <location filename="../src/MainWindow.cpp" line="13172"/>
         <source>Update sketch</source>
         <translation>Actualizar boceto</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13177"/>
+        <location filename="../src/MainWindow.cpp" line="13181"/>
         <source>Sketch updated: %n element(s)</source>
         <translation>
             <numerusform>Boceto actualizado: %n elemento(s)</numerusform>
@@ -16752,18 +17039,18 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13243"/>
+        <location filename="../src/MainWindow.cpp" line="13247"/>
         <source>Select walls, slabs or other elements to trace first</source>
         <translation>Selecciona primero muros, losas u otros elementos para trazar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="13247"/>
-        <location filename="../src/MainWindow.cpp" line="13252"/>
+        <location filename="../src/MainWindow.cpp" line="13251"/>
+        <location filename="../src/MainWindow.cpp" line="13256"/>
         <source>Pick lines</source>
         <translation>Tomar líneas</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="13256"/>
+        <location filename="../src/MainWindow.cpp" line="13260"/>
         <source>%n line(s) traced onto the sketch</source>
         <translation>
             <numerusform>%n línea(s) trazada(s) en el boceto</numerusform>
@@ -16771,117 +17058,117 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14051"/>
-        <location filename="../src/MainWindow.cpp" line="14084"/>
-        <location filename="../src/MainWindow.cpp" line="14089"/>
-        <location filename="../src/MainWindow.cpp" line="14098"/>
-        <location filename="../src/MainWindow.cpp" line="14109"/>
-        <location filename="../src/MainWindow.cpp" line="14115"/>
-        <location filename="../src/MainWindow.cpp" line="14122"/>
-        <location filename="../src/MainWindow.cpp" line="14128"/>
+        <location filename="../src/MainWindow.cpp" line="14055"/>
+        <location filename="../src/MainWindow.cpp" line="14088"/>
+        <location filename="../src/MainWindow.cpp" line="14093"/>
+        <location filename="../src/MainWindow.cpp" line="14102"/>
+        <location filename="../src/MainWindow.cpp" line="14113"/>
+        <location filename="../src/MainWindow.cpp" line="14119"/>
+        <location filename="../src/MainWindow.cpp" line="14126"/>
+        <location filename="../src/MainWindow.cpp" line="14132"/>
         <source>Solid operation</source>
         <translation>Operación de sólidos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14051"/>
+        <location filename="../src/MainWindow.cpp" line="14055"/>
         <source>Save a selection set in Find &amp; Select first.</source>
         <translation>Guarde primero un conjunto de selección en Buscar y seleccionar.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14055"/>
+        <location filename="../src/MainWindow.cpp" line="14059"/>
         <source>Solid operation on selection sets</source>
         <translation>Operación de sólidos en conjuntos de selección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14067"/>
+        <location filename="../src/MainWindow.cpp" line="14071"/>
         <source>Current selection</source>
         <translation>Selección actual</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14068"/>
+        <location filename="../src/MainWindow.cpp" line="14072"/>
         <source>Cut (difference)</source>
         <translation>Corte (diferencia)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14069"/>
+        <location filename="../src/MainWindow.cpp" line="14073"/>
         <source>Intersection</source>
         <translation>Intersección</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14070"/>
+        <location filename="../src/MainWindow.cpp" line="14074"/>
         <source>Union</source>
         <translation>Unión</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14071"/>
+        <location filename="../src/MainWindow.cpp" line="14075"/>
         <source>Target set</source>
         <translation>Conjunto destino</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14072"/>
+        <location filename="../src/MainWindow.cpp" line="14076"/>
         <source>Tool set</source>
         <translation>Conjunto herramienta</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14073"/>
+        <location filename="../src/MainWindow.cpp" line="14077"/>
         <source>Operation</source>
         <translation>Operación</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14084"/>
+        <location filename="../src/MainWindow.cpp" line="14088"/>
         <source>Choose a different tool set (or the current selection).</source>
         <translation>Elija otro conjunto herramienta (o la selección actual).</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14109"/>
+        <location filename="../src/MainWindow.cpp" line="14113"/>
         <source>Both the target set and the tool set must contain elements.</source>
         <translation>El conjunto destino y el conjunto herramienta deben contener elementos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14122"/>
+        <location filename="../src/MainWindow.cpp" line="14126"/>
         <source>Select at least two elements: the target first, then the tools.</source>
         <translation>Seleccione al menos dos elementos: primero el destino, luego las herramientas.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14544"/>
+        <location filename="../src/MainWindow.cpp" line="14548"/>
         <source>Preparing the proposal...
 Large models can take a few minutes.</source>
         <translation>Preparando la propuesta...
 Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14708"/>
+        <location filename="../src/MainWindow.cpp" line="14712"/>
         <source>Automatic version</source>
         <translation>Versión automática</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14723"/>
-        <location filename="../src/MainWindow.cpp" line="14748"/>
+        <location filename="../src/MainWindow.cpp" line="14727"/>
+        <location filename="../src/MainWindow.cpp" line="14752"/>
         <source>Saving %1...</source>
         <translation>Guardando %1...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14740"/>
+        <location filename="../src/MainWindow.cpp" line="14744"/>
         <source>Save As</source>
         <translation>Guardar como</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14741"/>
+        <location filename="../src/MainWindow.cpp" line="14745"/>
         <source>NicBim project (*.nic);;IFC file (*.ifc)</source>
         <translation>Proyecto NicBim (*.nic);;Archivo IFC (*.ifc)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14750"/>
+        <location filename="../src/MainWindow.cpp" line="14754"/>
         <source>Could not save the project folder</source>
         <translation>No se pudo guardar la carpeta del proyecto</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14761"/>
+        <location filename="../src/MainWindow.cpp" line="14765"/>
         <source>Saving the first version...</source>
         <translation>Guardando la primera versión...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14774"/>
+        <location filename="../src/MainWindow.cpp" line="14778"/>
         <location filename="../src/CostEstimate.cpp" line="85"/>
         <source>Exporting the IFC...
 Large models can take a few minutes.</source>
@@ -16889,59 +17176,59 @@ Large models can take a few minutes.</source>
 Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14776"/>
+        <location filename="../src/MainWindow.cpp" line="14780"/>
         <location filename="../src/CostEstimate.cpp" line="87"/>
         <source>Could not export</source>
         <translation>No se pudo exportar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14779"/>
+        <location filename="../src/MainWindow.cpp" line="14783"/>
         <location filename="../src/Checks.cpp" line="141"/>
         <location filename="../src/CostEstimate.cpp" line="90"/>
         <source>Exported %1</source>
         <translation>Exportado %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14798"/>
+        <location filename="../src/MainWindow.cpp" line="14802"/>
         <source>Dropped: %1</source>
         <translation>Se pierde: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14800"/>
+        <location filename="../src/MainWindow.cpp" line="14804"/>
         <source>Becomes %1: %2</source>
         <translation>Pasa a %1: %2</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14803"/>
-        <location filename="../src/MainWindow.cpp" line="14808"/>
+        <location filename="../src/MainWindow.cpp" line="14807"/>
+        <location filename="../src/MainWindow.cpp" line="14812"/>
         <source>%1: %2 %3 → %4</source>
         <translation>%1: %2 %3 → %4</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14812"/>
+        <location filename="../src/MainWindow.cpp" line="14816"/>
         <source>Materials change: %1</source>
         <translation>Cambian los materiales: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14815"/>
+        <location filename="../src/MainWindow.cpp" line="14819"/>
         <source>No place for %1 of %2 #%3: %4</source>
         <translation>Sin lugar para %1 de %2 #%3: %4</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14829"/>
+        <location filename="../src/MainWindow.cpp" line="14833"/>
         <source>Converting the model to %1...</source>
         <translation>Convirtiendo el modelo a %1...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14839"/>
-        <location filename="../src/MainWindow.cpp" line="14852"/>
-        <location filename="../src/MainWindow.cpp" line="14875"/>
-        <location filename="../src/MainWindow.cpp" line="14883"/>
+        <location filename="../src/MainWindow.cpp" line="14843"/>
+        <location filename="../src/MainWindow.cpp" line="14856"/>
+        <location filename="../src/MainWindow.cpp" line="14879"/>
+        <location filename="../src/MainWindow.cpp" line="14887"/>
         <source>Change IFC schema</source>
         <translation>Cambiar el esquema IFC</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="14840"/>
+        <location filename="../src/MainWindow.cpp" line="14844"/>
         <source>%1 has no place for some of this model&apos;s data: %n item(s) would be dropped or changed.</source>
         <translation>
             <numerusform>%1 no tiene lugar para algunos datos de este modelo: %n elemento se perdería o cambiaría.</numerusform>
@@ -16949,212 +17236,212 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14842"/>
+        <location filename="../src/MainWindow.cpp" line="14846"/>
         <source>Open Details for the list. In a project the current version keeps everything.</source>
         <translation>Abra Detalles para ver la lista. En un proyecto, la versión actual lo conserva todo.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14844"/>
+        <location filename="../src/MainWindow.cpp" line="14848"/>
         <source>Convert anyway</source>
         <translation>Convertir de todos modos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14864"/>
+        <location filename="../src/MainWindow.cpp" line="14868"/>
         <source>Converted from %1 to %2: %3 products, %4 types</source>
         <translation>Convertido de %1 a %2: %3 productos, %4 tipos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14885"/>
+        <location filename="../src/MainWindow.cpp" line="14889"/>
         <source>This model is %1.</source>
         <translation>Este modelo es %1.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14890"/>
+        <location filename="../src/MainWindow.cpp" line="14894"/>
         <source>Convert to:</source>
         <translation>Convertir a:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14893"/>
+        <location filename="../src/MainWindow.cpp" line="14897"/>
         <source>The converted model is saved as a new version; later versions use the new schema. Save a version of your changes first.</source>
         <translation>El modelo convertido se guarda como una versión nueva; las versiones siguientes usan el esquema nuevo. Guarde antes una versión de sus cambios.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14895"/>
+        <location filename="../src/MainWindow.cpp" line="14899"/>
         <source>The converted model is written to a new file, which then opens. This file keeps its schema.</source>
         <translation>El modelo convertido se escribe en un archivo nuevo, que luego se abre. Este archivo conserva su esquema.</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14916"/>
+        <location filename="../src/MainWindow.cpp" line="14920"/>
         <source>Save the %1 model as</source>
         <translation>Guardar el modelo %1 como</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14943"/>
+        <location filename="../src/MainWindow.cpp" line="14947"/>
         <source>Start from a template:</source>
         <translation>Empezar desde una plantilla:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14948"/>
+        <location filename="../src/MainWindow.cpp" line="14952"/>
         <source>NicBim default</source>
         <translation>Predeterminada de NicBim</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14967"/>
-        <location filename="../src/MainWindow.cpp" line="14982"/>
+        <location filename="../src/MainWindow.cpp" line="14971"/>
+        <location filename="../src/MainWindow.cpp" line="14986"/>
         <source>Save as template</source>
         <translation>Guardar como plantilla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14967"/>
+        <location filename="../src/MainWindow.cpp" line="14971"/>
         <source>A template called %1 exists. Replace it?</source>
         <translation>Ya existe una plantilla llamada %1. ¿Reemplazarla?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14972"/>
+        <location filename="../src/MainWindow.cpp" line="14976"/>
         <source>Could not save the template</source>
         <translation>No se pudo guardar la plantilla</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14975"/>
+        <location filename="../src/MainWindow.cpp" line="14979"/>
         <source>Template %1 saved</source>
         <translation>Plantilla %1 guardada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14983"/>
+        <location filename="../src/MainWindow.cpp" line="14987"/>
         <source>Template name (saved in %1):</source>
         <translation>Nombre de la plantilla (se guarda en %1):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14999"/>
+        <location filename="../src/MainWindow.cpp" line="15003"/>
         <source>Project settings changed</source>
         <translation>Configuración del proyecto cambiada</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15044"/>
+        <location filename="../src/MainWindow.cpp" line="15048"/>
         <source>Could not recover the work</source>
         <translation>No se pudo recuperar el trabajo</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15057"/>
+        <location filename="../src/MainWindow.cpp" line="15061"/>
         <source>an untitled project</source>
         <translation>un proyecto sin título</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15059"/>
+        <location filename="../src/MainWindow.cpp" line="15063"/>
         <source>Recover unsaved work</source>
         <translation>Recuperar trabajo sin guardar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15060"/>
+        <location filename="../src/MainWindow.cpp" line="15064"/>
         <source>NicBim closed unexpectedly. Recover your work on %1 from %2?</source>
         <translation>NicBim se cerró inesperadamente. ¿Recuperar tu trabajo en %1 de %2?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15135"/>
+        <location filename="../src/MainWindow.cpp" line="15139"/>
         <source>Sun</source>
         <translation>Sol</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15140"/>
+        <location filename="../src/MainWindow.cpp" line="15144"/>
         <source>By azimuth and altitude</source>
         <translation>Por acimut y altura</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15141"/>
+        <location filename="../src/MainWindow.cpp" line="15145"/>
         <source>By place, date and time</source>
         <translation>Por lugar, fecha y hora</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15143"/>
+        <location filename="../src/MainWindow.cpp" line="15147"/>
         <source>Sun:</source>
         <translation>Sol:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15162"/>
+        <location filename="../src/MainWindow.cpp" line="15166"/>
         <source>Azimuth (clockwise from north):</source>
         <translation>Acimut (horario desde el norte):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15163"/>
+        <location filename="../src/MainWindow.cpp" line="15167"/>
         <source>Altitude:</source>
         <translation>Altura:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15164"/>
+        <location filename="../src/MainWindow.cpp" line="15168"/>
         <source>Latitude:</source>
         <translation>Latitud:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15165"/>
+        <location filename="../src/MainWindow.cpp" line="15169"/>
         <source>Longitude:</source>
         <translation>Longitud:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15166"/>
+        <location filename="../src/MainWindow.cpp" line="15170"/>
         <source>Date and time:</source>
         <translation>Fecha y hora:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15167"/>
+        <location filename="../src/MainWindow.cpp" line="15171"/>
         <source>Hours from UTC:</source>
         <translation>Horas respecto a UTC:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15193"/>
+        <location filename="../src/MainWindow.cpp" line="15197"/>
         <location filename="../src/Walkthrough.cpp" line="80"/>
         <source>Open a 3D view first</source>
         <translation>Abra primero una vista 3D</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15198"/>
-        <location filename="../src/MainWindow.cpp" line="15253"/>
+        <location filename="../src/MainWindow.cpp" line="15202"/>
+        <location filename="../src/MainWindow.cpp" line="15257"/>
         <source>Sun animation</source>
         <translation>Animación solar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15211"/>
+        <location filename="../src/MainWindow.cpp" line="15215"/>
         <source> min</source>
         <translation> min</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15220"/>
+        <location filename="../src/MainWindow.cpp" line="15224"/>
         <location filename="../src/Walkthrough.cpp" line="171"/>
         <source>...</source>
         <translation>...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15227"/>
+        <location filename="../src/MainWindow.cpp" line="15231"/>
         <source>To:</source>
         <translation>Hasta:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15228"/>
+        <location filename="../src/MainWindow.cpp" line="15232"/>
         <source>Every:</source>
         <translation>Cada:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15231"/>
+        <location filename="../src/MainWindow.cpp" line="15235"/>
         <source>Folder:</source>
         <translation>Carpeta:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15235"/>
-        <location filename="../src/MainWindow.cpp" line="15245"/>
+        <location filename="../src/MainWindow.cpp" line="15239"/>
+        <location filename="../src/MainWindow.cpp" line="15249"/>
         <source>Sun animation folder</source>
         <translation>Carpeta de la animación solar</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15257"/>
+        <location filename="../src/MainWindow.cpp" line="15261"/>
         <source>Rendering the sun animation...</source>
         <translation>Renderizando la animación solar...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15267"/>
+        <location filename="../src/MainWindow.cpp" line="15271"/>
         <source>Frame %1 of %2 (%3)</source>
         <translation>Cuadro %1 de %2 (%3)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="15278"/>
+        <location filename="../src/MainWindow.cpp" line="15282"/>
         <source>%n sun frame(s) written to %1</source>
         <translation>
             <numerusform>%n fotograma solar escrito en %1</numerusform>
@@ -17162,51 +17449,51 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15287"/>
+        <location filename="../src/MainWindow.cpp" line="15291"/>
         <source>Sun at %1° azimuth, %2° altitude</source>
         <translation>Sol a %1° de acimut y %2° de altura</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15323"/>
+        <location filename="../src/MainWindow.cpp" line="15327"/>
         <source>The model has unsaved changes. Save them?</source>
         <translation>El modelo tiene cambios sin guardar. ¿Guardarlos?</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15333"/>
         <location filename="../src/MainWindow.cpp" line="15337"/>
+        <location filename="../src/MainWindow.cpp" line="15341"/>
         <source>Add property</source>
         <translation>Añadir propiedad</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15333"/>
+        <location filename="../src/MainWindow.cpp" line="15337"/>
         <source>Property name in %1:</source>
         <translation>Nombre de la propiedad en %1:</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="2859"/>
-        <location filename="../src/MainWindow.cpp" line="15337"/>
+        <location filename="../src/MainWindow.cpp" line="15341"/>
         <source>Value:</source>
         <translation>Valor:</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15352"/>
+        <location filename="../src/MainWindow.cpp" line="15356"/>
         <source>Add property set</source>
         <translation>Añadir conjunto de propiedades</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15352"/>
+        <location filename="../src/MainWindow.cpp" line="15356"/>
         <source>Property set (standard or custom):</source>
         <translation>Conjunto de propiedades (estándar o propio):</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15372"/>
-        <location filename="../src/MainWindow.cpp" line="15373"/>
+        <location filename="../src/MainWindow.cpp" line="15376"/>
+        <location filename="../src/MainWindow.cpp" line="15377"/>
         <source>Loading %1 (%2)...</source>
         <translation>Cargando %1 (%2)...</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="15480"/>
-        <location filename="../src/MainWindow.cpp" line="15481"/>
+        <location filename="../src/MainWindow.cpp" line="15484"/>
+        <location filename="../src/MainWindow.cpp" line="15485"/>
         <source>Loading... %n element(s)</source>
         <translation>
             <numerusform>Cargando... %n elemento</numerusform>
@@ -17214,8 +17501,8 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/MainWindow.cpp" line="15462"/>
-        <location filename="../src/MainWindow.cpp" line="15503"/>
+        <location filename="../src/MainWindow.cpp" line="15466"/>
+        <location filename="../src/MainWindow.cpp" line="15507"/>
         <source>%n element(s) loaded in %1 s</source>
         <translation>
             <numerusform>%n elemento cargado en %1 s</numerusform>
@@ -17223,7 +17510,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15520"/>
+        <location filename="../src/MainWindow.cpp" line="15524"/>
         <source>Could not open the model</source>
         <translation>No se pudo abrir el modelo</translation>
     </message>
@@ -17485,7 +17772,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <translation>Comprobando...</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="15257"/>
+        <location filename="../src/MainWindow.cpp" line="15261"/>
         <location filename="../src/Checks.cpp" line="180"/>
         <location filename="../src/Walkthrough.cpp" line="408"/>
         <location filename="../src/ConstructionSequence.cpp" line="497"/>
@@ -17714,7 +18001,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <translation>Segmentos rectos, o una curva suave que pasa por los puntos</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="4639"/>
+        <location filename="../src/MainWindow.cpp" line="4643"/>
         <location filename="../src/DraftTools.cpp" line="97"/>
         <source>Polyline</source>
         <translation>Polilínea</translation>
@@ -17750,8 +18037,8 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <translation>La pluma de fondo del relleno (0: ninguna, el modelo se ve a través)</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9724"/>
-        <location filename="../src/MainWindow.cpp" line="9831"/>
+        <location filename="../src/MainWindow.cpp" line="9728"/>
+        <location filename="../src/MainWindow.cpp" line="9835"/>
         <location filename="../src/DraftTools.cpp" line="113"/>
         <source>Area</source>
         <translation>Superficie</translation>
@@ -18094,7 +18381,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <translation>Sin marco</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="11136"/>
+        <location filename="../src/MainWindow.cpp" line="11140"/>
         <location filename="../src/MarkupTools.cpp" line="60"/>
         <source>Circle</source>
         <translation>Circular</translation>
@@ -18243,7 +18530,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <translation>No se pudo etiquetar: %1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="9736"/>
+        <location filename="../src/MainWindow.cpp" line="9740"/>
         <location filename="../src/MarkupTools.cpp" line="293"/>
         <source>Tag all</source>
         <translation>Etiquetar todo</translation>
@@ -18756,10 +19043,35 @@ Los modelos grandes pueden tardar unos minutos.</translation>
         <translation>Recorrido 1</translation>
     </message>
     <message>
-        <location filename="../src/MainWindow.cpp" line="14309"/>
-        <location filename="../src/MainWindow.cpp" line="14336"/>
+        <location filename="../src/MainWindow.cpp" line="14313"/>
+        <location filename="../src/MainWindow.cpp" line="14340"/>
         <source>Live session: %1</source>
         <translation>Sesión en directo: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/Generator.cpp" line="27"/>
+        <location filename="../src/Generator.cpp" line="49"/>
+        <location filename="../src/Generator.cpp" line="52"/>
+        <source>Generate building</source>
+        <translation>Generar edificio</translation>
+    </message>
+    <message>
+        <location filename="../src/Generator.cpp" line="33"/>
+        <source>Making and checking the options...</source>
+        <translation>Generando y revisando las opciones...</translation>
+    </message>
+    <message>
+        <location filename="../src/Generator.cpp" line="47"/>
+        <source>Building the option...</source>
+        <translation>Construyendo la opción...</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/Generator.cpp" line="55"/>
+        <source>Building created: %n element(s)</source>
+        <translation>
+            <numerusform>Edificio creado: %n elemento</numerusform>
+            <numerusform>Edificio creado: %n elementos</numerusform>
+        </translation>
     </message>
 </context>
 <context>

@@ -543,6 +543,31 @@ def _run(action, affects_drawings: bool = True) -> dict:
     return _commit(*changed, affects_drawings=affects_drawings)
 
 
+def _one_step(action, look=None):
+    """Run `action()`, which can call other commands and returns a count, as one undo step. With `look`, roll it back
+    instead and return what `look()` saw in the changed model."""
+    global _step
+    if _step is not None:
+        raise RuntimeError("a step is open")
+    _begin()
+    _step = ([], [])  # the commands called inside join it
+    try:
+        count = action()
+        removed = list(dict.fromkeys(_step[1]))
+        changed = [g for g in dict.fromkeys(_step[0]) if g not in removed]
+        _step = None
+        result = _follow_ups(count, changed, removed)
+        seen = look() if look is not None else None
+    except BaseException as failure:
+        _step = None
+        _abort(failure)
+        raise
+    if look is None:
+        return _commit(*result)
+    _abort(RuntimeError("a trial"))
+    return seen
+
+
 def _run_settings(action, affects_drawings: bool = False) -> dict:
     """Run `action()` as one undoable transaction whose settings change is undone with it (D92: underlay
     edits). `action()` returns the usual count (or tuple); the settings it changes are snapshotted."""
@@ -556,11 +581,23 @@ def _run_settings(action, affects_drawings: bool = False) -> dict:
         _pending_settings = None
 
 
+_before_step: list = [[], []]  # ifcopenshell's history and future when the open step began
+
+
 def _begin() -> None:
     """Open the transaction of one undo step (`_run`, and the console's `edit()`)."""
     if _inconsistent:
         raise RuntimeError(INCONSISTENT)
     _model.begin_transaction()
+    _before_step[:] = list(_model.history), _model.future
+
+
+def _drop_step() -> None:
+    """Roll back the open step. The steps before it can be undone and redone as if it had not been: ending a transaction
+    empties ifcopenshell's list of steps to redo."""
+    _model.end_transaction()
+    _model.undo()
+    _model.history[:], _model.future = _before_step
 
 
 def _follow_ups(count, geo_changed, geo_removed) -> tuple:
@@ -573,9 +610,7 @@ def _follow_ups(count, geo_changed, geo_removed) -> tuple:
 def _end_step_without_change() -> None:
     """Close a step whose transaction changed nothing and drop it from the history, so a run that made no
     change leaves no empty undo step (D92)."""
-    _model.end_transaction()
-    _model.undo()
-    _model.future.pop()
+    _drop_step()
 
 
 def _abort(failure: BaseException) -> None:
@@ -586,10 +621,8 @@ def _abort(failure: BaseException) -> None:
 
         settings.restore(_pending_settings)
         _pending_settings = None
-    _model.end_transaction()
     try:
-        _model.undo()
-        _model.future.pop()
+        _drop_step()
     except Exception:
         # ifcopenshell could not undo the partial transaction: say so, never carry on silently.
         _inconsistent = True
@@ -1780,6 +1813,7 @@ _EXPORTS = {
     ),
     "rules": ("rule_choices", "rule_list", "save_rule", "change_rules", "propose_rules", "export_rules", "import_rules", "live_check"),  # D413
     "exchange": ("review_file", "apply_changes"),  # D414
+    "generator": ("building_defaults", "generate_buildings", "create_building"),  # D415
     "checks": (
         "_write_sample_house",
         "cancel_checks",

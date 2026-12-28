@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """The agent tool modules; importing this package registers every tool in `catalogue.TOOLS` (D102)."""
 from . import (attributes, construction, create, documentation, drafts, elements, engineering,
-               export, graphics_tools, imports, issues, keynotes, libraryqa, links, live, models,
+               export, generator, graphics_tools, imports, issues, keynotes, libraryqa, links, live, models,
                mullionprofiles, mullions, objects, outputs, panelpatterns, project, rebardoc,
                roofjoin, roofopen, sequence, cost, rules,
                snapshot, spools, sysdraw, terrain, underlays, versions, visual, walkthroughs,

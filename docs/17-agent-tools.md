@@ -155,6 +155,13 @@ with an id. Give it the file that was sent too (`sent`): then it knows who made 
 changes with the given ids, or all that are safe to accept, as one undo step. See
 [03](03-versioning.md#a-returned-ifc-file-in-the-app).
 
+## A generated building
+
+`generator_options` makes options for a house or a small apartment building from a brief: a room list, the plot and its
+limits. NicBim calculates the plans; the agent only fills in the brief. `generator_limits` gives the plot of the site and the
+limits of the project's rules. Show the options to the user, then call `generator_create` with the same brief and the id of
+the chosen one. It is one undo step.
+
 ## The Assistant panel
 
 *View › Panels › Assistant* docks a chat with the model. It uses the same tools and the same live session as an
@@ -352,6 +359,9 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
 | `exchange_apply` | `kimbim exchange apply` | Merge changes of a returned IFC file into the model, as one undo step. | yes |
 | `exchange_review` | `kimbim exchange review` | Compare an IFC file that comes back from Revit, Archicad or another program with the model: moved, other shape, properties, new and missing elements. |  |
+| `generator_create` | `kimbim generator create` | Build an option as normal, editable elements in one undo step: walls, slabs, stairs, rooms, doors, windows, a roof. | yes |
+| `generator_limits` | `kimbim generator limits` | What a building generated here must follow: the plot of the site and the limits of the project's rules, with the defaults of a brief and the wall and slab types. |  |
+| `generator_options` | `kimbim generator options` | Make options for a house or a small apartment building from a room list and the plot: size, room areas, coverage, height, cost and rule issues of each. |  |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |
 | `levels_edit` | `kimbim levels edit` | Rename a level or move it to a new elevation. | yes |

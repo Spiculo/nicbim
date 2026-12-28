@@ -650,6 +650,9 @@ public:
     bool exportIdsReport(const QString& path);
     bool saveClashSet(const QString& name, const QJsonObject& set, const QString& replaces = QString());
     bool deleteClashSet(const QString& name);
+    // D415: the building generator (Generator.cpp)
+    void generateBuildingDialog();
+    bool createBuilding(const QJsonObject& brief, int option);
     // D414: an IFC file comes back from another program: its changes, then the chosen ones (Exchange.cpp)
     QJsonObject reviewReturned(const QString& path, const QString& sent = QString());
     bool reviewReturnedFile(const QString& path); // with the dialog

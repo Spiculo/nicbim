@@ -943,8 +943,8 @@ def _distance(p, a, b) -> float:
     return float(np.linalg.norm(p - a - t * (b - a)))
 
 
-def _apply(rows: list, theirs: _Model, offset, pairs: dict) -> None:
-    """Inside one step (B._step)."""
+def _apply(rows: list, theirs: _Model, offset, pairs: dict) -> int:
+    """Inside one step (B._one_step)."""
     import ifcopenshell.api.spatial
 
     from . import authoring as A
@@ -1005,6 +1005,7 @@ def _apply(rows: list, theirs: _Model, offset, pairs: dict) -> None:
     changed += [w.GlobalId for w in _rejoin(joins, [w for w in walls if _wall_line(w) is not None])]
     alive = [g for g in dict.fromkeys(changed) if _by_guid(g) is not None]
     B._step[0].extend(alive)
+    return len(rows)
 
 
 def apply_changes(ids_json: str) -> str:
@@ -1019,7 +1020,7 @@ def apply_changes(ids_json: str) -> str:
         for c in rows:
             c.pop("failed", None)
         try:
-            step = _one_step(rows)
+            step = B._one_step(lambda: _apply(rows, _review["theirs"], _review["offset"], _review["pairs"]))
             break
         except Exception as ex:  # noqa: BLE001
             bad = next((c for c in rows if "failed" in c), None)
@@ -1032,20 +1033,3 @@ def apply_changes(ids_json: str) -> str:
     _review.clear()
     return B._dump({"ok": True, "applied": len(rows), "failed": failed, "changed": len(rows),
                     "geometry": step["geometry"]})
-
-
-def _one_step(rows: list) -> dict:
-    """The rows as one undo step, or nothing of them."""
-    B._begin()
-    B._step = ([], [])  # the commands called inside join it
-    try:
-        _apply(rows, _review["theirs"], _review["offset"], _review["pairs"])
-        removed = list(dict.fromkeys(B._step[1]))
-        changed = [g for g in dict.fromkeys(B._step[0]) if g not in removed]
-        B._step = None
-        result = B._follow_ups(len(rows), changed, removed)
-    except BaseException as failure:
-        B._step = None
-        B._abort(failure)
-        raise
-    return B._commit(*result)
