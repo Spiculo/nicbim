@@ -9,7 +9,7 @@ This checklist follows doc 14, which is Archicad-shaped. It is **not** a Revit p
 see [24](24-revit-parity-gaps.md) for Revit-only gaps (RVT/RFA exchange, families with constraints,
 worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXML/COBie and others).
 
-**Summary: 238 done, 1 deferred, 3 blocked.**
+**Summary: 237 done, 2 deferred, 3 blocked.**
 
 ## Owner-provided blockers
 
@@ -21,6 +21,7 @@ worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXM
 
 ## Future scope (deferred, not blocked)
 
+- The rest of cost estimating (5D): cost parts, cost over time and IFC cost export.
 - An offline render farm for long ray-traced videos (walkthrough video itself is done, D249).
 
 ## Every item
@@ -226,8 +227,8 @@ worksharing, rebar and foundations, assemblies, key schedules, scope boxes, gbXM
 | 15. Schedules and quantities | Material take-off, quantities (area, volume, length) | **Done** | D77 quantities plus D96's *Building materials* take-off: one row per material layer (material, thickness, area, volume, count), tested by `tests/python/test_materials.py::test_material_takeoff_schedule`. |
 | 15. Schedules and quantities | Schedule on a sheet | **Done** | D112: Sheets › Place schedule... (scheme, width, merge; vector table in PDF/SVG) |
 | 15. Schedules and quantities | Export to CSV / XLSX | **Done** | D77 (openpyxl) |
-| 15. Schedules and quantities | Cost estimating (5D) | **Done** | D213: rates by type name in the `cost_rates` project setting; Model > *Cost estimate...* bills each type's quantity (Qto or geometry, counts for doors/windows/furniture), edits the rates in place and totals the cost. Bonsai remains available for full 5D |
-| 15. Schedules and quantities | Construction sequencing (4D) | **Done** | D214: dated phases in `construction_phases`; *Construction sequence...* adds/edits phases, assigns the selection (each element gets `KIMBIM_Construction` with Phase/Name/Start/End) and lists Phase, start, end, days and element count. Bonsai remains available for full 4D |
+| 15. Schedules and quantities | Cost estimating (5D) | **Deferred** | D213: rates by type name in the `cost_rates` project setting; Model > *Cost estimate...* bills each type's quantity (Qto or geometry, counts for doors/windows/furniture), edits the rates in place and totals the cost. Not included: labour, material and equipment parts, cost over time, IFC cost export |
+| 15. Schedules and quantities | Construction sequencing (4D) | **Done** | D411: a schedule kept as IFC tasks. *Construction sequence* has the task table and Gantt chart (links, slack, critical path, working days and holidays), a schedule made from the model, import from Microsoft Project XML and Primavera P6 XER, the building on each day in the 3D view, and a video. Not included: resources and costs on tasks, baselines and actual progress, more than one schedule, `.mpp` files |
 | 16. Visualisation | Real-time textured 3D | **Done** | D96: surface pictures box-mapped; drawn defaults for brick, timber, tiles, stone, roof tiles |
 | 16. Visualisation | Photorealistic rendering | **Done** | D146 image export, D147 ray tracing, D149 path tracing. Offline CPU render farm is future. |
 | 16. Visualisation | AI visualiser (sketch to image) | **Done** | D225: `visualiser.render_sketch` sends a sketch and prompt to a configured OpenAI-compatible image endpoint (`KIMBIM_IMAGE_ENDPOINT` / `KIMBIM_IMAGE_API_KEY` / `KIMBIM_IMAGE_MODEL`) and saves the result; Model > *AI visualiser...* picks the sketch, prompt, output and size. The model itself is an external service, like the online catalogues (D216); without a key the command reports it. |

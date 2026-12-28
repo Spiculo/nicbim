@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QDate>
 #include <QPointer>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -71,6 +72,7 @@ class FindSelectPanel;
 class LibraryPanel;
 class ObjectSettingsDialog;
 class ChecksPanel;
+class ConstructionPanel;
 class ConsolePanel;
 class AssistantPanel;
 class ProposalBar;
@@ -277,6 +279,14 @@ public:
     void applySun();
     void sunDialog();
     void sunAnimationDialog(); // D198: render frames as the sun moves over a time range
+    ConstructionPanel* constructionPanel(); // D411: Model > Construction sequence, created and docked on first use
+    bool generateConstruction(const QDate& start, bool replace); // a schedule from the model's elements
+    bool importConstruction(const QString& path); // Microsoft Project XML, Primavera XER
+    void showConstructionDate(const QDate& date); // the building as it stands that day
+    void playConstruction(bool on);
+    void stopConstruction(); // the whole model again
+    QDate constructionDate() const { return m_constructionDate; } // invalid: not simulating
+    bool renderConstruction(const QString& out, double seconds, int fps, const QSize& size); // a video
     void walkthroughDialog(); // D249: camera path through the model, previewed and rendered to a video (Walkthrough.cpp)
     void showWalkthroughCamera(const QJsonObject& camera); // {eye, target, up, fov} in metres
     void setSectionBox(const Bnd_Box& bounds); // D217/D250: six cut planes around `bounds`; void removes the box
@@ -987,6 +997,24 @@ private:
     QStringList m_selection;
     UndoHistoryPanel* m_undoPanel = nullptr;
     QPointer<QAction> m_lastCommand;
+    // D411: the construction schedule (ConstructionSequence.cpp)
+    QJsonObject editConstruction(const char* fn, const QStringList& args);
+    void refreshConstruction();
+    bool loadConstructionTimeline();
+    void applyConstruction();
+    void constructionTick();
+    void generateConstructionDialog();
+    void constructionCalendarDialog();
+    void constructionVideoDialog();
+    ConstructionPanel* m_construction = nullptr;
+    QTimer* m_constructionTimer = nullptr;
+    QElapsedTimer m_constructionClock;
+    QDate m_constructionDate, m_constructionPlayFrom, m_constructionStart, m_constructionFinish;
+    double m_constructionSpeed = 0;
+    QVector<QPair<QDate, QHash<QString, QString>>> m_constructionSteps; // what changes on each date
+    int m_constructionApplied = -1;
+    QHash<QString, QString> m_constructionState; // GlobalId -> its state on the day shown
+    QSet<QString> m_layerHiddenNow, m_layerLockedNow; // without the simulation
     QPointer<QDialog> m_walkthroughDialog; // D249: the one modeless Walkthrough dialog
     QAction* m_repeatLast = nullptr;
     QAction* m_objectSnaps = nullptr;

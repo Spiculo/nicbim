@@ -4,6 +4,7 @@
 #include "QolTools.h"
 #include "Tracker.h"
 #include "Units.h"
+#include "ConstructionPanel.h"
 #include "DockLayout.h"
 #include "ShortcutsDialog.h"
 #include <DockManager.h>
@@ -660,6 +661,9 @@ void MainWindow::resizeEvent(QResizeEvent* event)
 
 MainWindow::~MainWindow()
 {
+    stopConstruction();
+    if (m_construction)
+        m_construction->disconnect(this); // hidden with the window, after its 3D view has gone
     stopAgentLive(); // the live discovery entry must go with the window
     bridge("discard_journal"); // D235: an orderly end is no crash: the operation log goes (a timed copy stays)
     for (QThread* t : std::as_const(m_drawingThreads))
@@ -3481,6 +3485,7 @@ bool MainWindow::newProject()
 
 void MainWindow::resetForNewModel()
 {
+    stopConstruction();
     stopAgentLive();
     closePlanTabs(); // the old model's levels
     m_viewport->clear();
@@ -3499,6 +3504,7 @@ void MainWindow::resetForNewModel()
     refreshAnnotations();
     refreshDrawings();
     refreshSheets();
+    refreshConstruction();
     m_status->showMessage(tr("New project"));
 }
 
@@ -4283,112 +4289,10 @@ void MainWindow::buildModelingToolbar()
         }
         m_status->showMessage(tr("Cost rates saved"));
     });
-    QAction* sequence = model->addAction(tr("Construction s&equence...")); // D214
+    QAction* sequence = model->addAction(tr("Construction s&equence")); // D411
     sequence->setObjectName(QStringLiteral("actionConstructionSequence"));
-    sequence->setToolTip(tr("Dated phases and the elements assigned to them (4D)"));
-    connect(sequence, &QAction::triggered, this, [this] {
-        QDialog dialog(this);
-        dialog.setWindowTitle(tr("Construction sequence"));
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* table = new QTableWidget(&dialog);
-        table->setColumnCount(5);
-        table->setHorizontalHeaderLabels({tr("Phase"), tr("Start"), tr("End"), tr("Days"), tr("Elements")});
-        table->setSelectionBehavior(QAbstractItemView::SelectRows);
-        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        layout->addWidget(table);
-        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-        auto* add = buttons->addButton(tr("Add..."), QDialogButtonBox::ActionRole);
-        auto* edit = buttons->addButton(tr("Edit..."), QDialogButtonBox::ActionRole);
-        auto* del = buttons->addButton(tr("Delete"), QDialogButtonBox::ActionRole);
-        auto* assign = buttons->addButton(tr("Assign selection"), QDialogButtonBox::ActionRole);
-        layout->addWidget(buttons);
-        QJsonArray phases;
-        auto show = [&] {
-            phases = bridge("phases").value("phases").toArray();
-            table->setRowCount(phases.size());
-            for (int i = 0; i < phases.size(); ++i) {
-                const QJsonObject p = phases.at(i).toObject();
-                table->setItem(i, 0, new QTableWidgetItem(p.value("name").toString()));
-                table->setItem(i, 1, new QTableWidgetItem(p.value("start").toString()));
-                table->setItem(i, 2, new QTableWidgetItem(p.value("end").toString()));
-                const QDate start = QDate::fromString(p.value("start").toString(), Qt::ISODate);
-                const QDate end = QDate::fromString(p.value("end").toString(), Qt::ISODate);
-                table->setItem(i, 3, new QTableWidgetItem(QString::number(start.daysTo(end) + 1)));
-                table->setItem(i, 4, new QTableWidgetItem(QString::number(p.value("count").toInt())));
-            }
-            table->resizeColumnsToContents();
-        };
-        auto editPhase = [&](bool isNew) {
-            const int row = table->currentRow();
-            if (!isNew && (row < 0 || row >= phases.size()))
-                return;
-            const QJsonObject current = isNew ? QJsonObject() : phases.at(row).toObject();
-            QDialog phaseDialog(&dialog);
-            phaseDialog.setWindowTitle(isNew ? tr("Add phase") : tr("Edit phase"));
-            auto* form = new QFormLayout(&phaseDialog);
-            auto* name = new QLineEdit(current.value("name").toString(), &phaseDialog);
-            auto* start = new QDateEdit(QDate::fromString(current.value("start").toString(), Qt::ISODate), &phaseDialog);
-            auto* end = new QDateEdit(QDate::fromString(current.value("end").toString(), Qt::ISODate), &phaseDialog);
-            if (isNew) {
-                start->setDate(QDate::currentDate());
-                end->setDate(QDate::currentDate().addDays(7));
-            }
-            for (QDateEdit* d : {start, end}) {
-                d->setCalendarPopup(true);
-                d->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-            }
-            form->addRow(tr("Name:"), name);
-            form->addRow(tr("Start:"), start);
-            form->addRow(tr("End:"), end);
-            auto* okButtons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &phaseDialog);
-            form->addRow(okButtons);
-            connect(okButtons, &QDialogButtonBox::accepted, &phaseDialog, &QDialog::accept);
-            connect(okButtons, &QDialogButtonBox::rejected, &phaseDialog, &QDialog::reject);
-            if (phaseDialog.exec() != QDialog::Accepted)
-                return;
-            const QJsonObject r = bridge("save_phase", {name->text(), start->date().toString(Qt::ISODate),
-                end->date().toString(Qt::ISODate), QString(), current.value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Phase"), r.value("error").toString());
-                return;
-            }
-            show();
-        };
-        connect(add, &QPushButton::clicked, &dialog, [&] { editPhase(true); });
-        connect(edit, &QPushButton::clicked, &dialog, [&] { editPhase(false); });
-        connect(del, &QPushButton::clicked, &dialog, [&] {
-            const int row = table->currentRow();
-            if (row < 0 || row >= phases.size())
-                return;
-            const QJsonObject r = bridge("delete_phase", {phases.at(row).toObject().value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Delete phase"), r.value("error").toString());
-                return;
-            }
-            afterEdit(r);
-            show();
-        });
-        connect(assign, &QPushButton::clicked, &dialog, [&] {
-            const int row = table->currentRow();
-            if (row < 0 || row >= phases.size())
-                return;
-            if (m_selection.isEmpty()) {
-                m_status->showMessage(tr("Select the elements first"));
-                return;
-            }
-            const QJsonObject r = bridge("assign_phase", {jsonList(m_selection),
-                phases.at(row).toObject().value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Assign phase"), r.value("error").toString());
-                return;
-            }
-            afterEdit(r);
-            show();
-        });
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        show();
-        dialog.exec();
-    });
+    sequence->setToolTip(tr("Tasks, dates and links, and the building on each day (4D)"));
+    connect(sequence, &QAction::triggered, this, [this] { constructionPanel(); });
     model->addSeparator();
     QAction* tagAllAction = model->addAction(tr("Tag &all untagged")); // D87
     tagAllAction->setObjectName(QStringLiteral("actionTagAll"));
@@ -7022,6 +6926,7 @@ bool MainWindow::compareWith(const QString& revA, const QString& revB)
         m_status->showMessage(tr("Could not compare: %1").arg(r.value("error").toString()));
         return false;
     }
+    stopConstruction(); // D411: it colours the elements too
     QHash<QString, QColor> colors;
     for (const auto& v : r.value("added").toArray())
         colors.insert(v.toObject().value("guid").toString(), HistoryPanel::addedColor());
@@ -7494,7 +7399,12 @@ void MainWindow::refreshLayerState()
             m_instanceMembers[it.key()] << g.toString();
         }
     hidden.unite(phaseHidden()); // D234: the phase filter hides like a layer (Show all keeps it)
-    m_viewport->setLayerState(hidden, locked);
+    m_layerHiddenNow = hidden;
+    m_layerLockedNow = locked;
+    if (m_constructionDate.isValid())
+        applyConstruction(); // D411: the day of the works the view shows
+    else
+        m_viewport->setLayerState(hidden, locked);
     m_layersPanel->setLayers(listing, state.value("active").toString(), m_hiddenLayers, m_lockedLayers);
     m_status->setLayers(members.keys(), state.value("active").toString(), m_hiddenLayers);
     QStringList names;
@@ -14334,6 +14244,7 @@ void MainWindow::afterEdit(const QJsonObject& result)
     QMetaObject::invokeMethod(this, &MainWindow::refreshProperties, Qt::QueuedConnection);
     if (m_schedules)
         m_schedules->modelChanged();
+    refreshConstruction(); // D411
     if (!m_traceMode.isEmpty() && m_traceTimer) // D98: the traced plan follows the model, after a pause
         m_traceTimer->start();
     refreshUndoHistory(); // names a new step and lists the steps

@@ -2967,6 +2967,51 @@ ES = {
     "Title blocks": "Cajetines",
     "Types and materials": "Tipos y materiales",
     "Rules": "Reglas",
+    # D411: the construction schedule
+    "Demolish": "Demoler", "Work": "Trabajo", "Build": "Construir",
+    "Add task": "Agregar tarea",
+    "Out of its group": "Sacar de su grupo",
+    "Into the task above": "Meter en la tarea de arriba",
+    "Assign": "Asignar", "Unassign": "Desasignar", "Unscheduled": "Sin programar",
+    "The selected elements belong to this task": "Los elementos seleccionados pertenecen a esta tarea",
+    "The selected elements leave this task": "Los elementos seleccionados salen de esta tarea",
+    "Select its elements": "Seleccionar sus elementos",
+    "Select the elements without a task": "Seleccionar los elementos sin tarea",
+    "From model...": "Desde el modelo...", "Import...": "Importar...", "Working days...": "Días laborables...",
+    "Working days": "Días laborables", "Holidays:": "Feriados:",
+    "Play": "Reproducir", "Pause": "Pausa", " days/s": " días/s", "Video...": "Video...",
+    "No.": "N.º", "Task": "Tarea", "Days": "Días", "Start": "Inicio", "End": "Fin", "After": "Después de",
+    "The tasks it waits for: 3, 5SS+2 (FS, SS, FF, SF and days)":
+        "Las tareas que espera: 3, 5SS+2 (FS, SS, FF, SF y días)",
+    "Not before %1": "No antes del %1",
+    "New task": "Tarea nueva",
+    "%n element(s) assigned": ("%n elemento asignado", "%n elementos asignados"),
+    "%n element(s) without a task": ("%n elemento sin tarea", "%n elementos sin tarea"),
+    "Import schedule": "Importar cronograma",
+    "Schedules (*.xml *.xer);;Microsoft Project XML (*.xml);;Primavera P6 (*.xer)":
+        "Cronogramas (*.xml *.xer);;Microsoft Project XML (*.xml);;Primavera P6 (*.xer)",
+    "Demolition": "Demolición", "Foundations": "Cimentación", "Columns and beams": "Pilares y vigas",
+    "Stairs and ramps": "Escaleras y rampas", "Roof": "Cubierta",
+    "Doors, windows and facades": "Puertas, ventanas y fachadas", "Services": "Instalaciones",
+    "Finishes": "Terminaciones", "Furniture and equipment": "Mobiliario y equipamiento",
+    "%n task(s) made. Their days are a first guess.":
+        ("%n tarea creada. Sus días son una primera estimación.",
+         "%n tareas creadas. Sus días son una primera estimación."),
+    "Schedule from the model": "Cronograma desde el modelo",
+    "This deletes the %n task(s) there are.": ("Esto borra la %n tarea que hay.", "Esto borra las %n tareas que hay."),
+    "Create": "Crear",
+    "%n task(s) imported": ("%n tarea importada", "%n tareas importadas"),
+    "%n task(s) start on another date than in the file, because of their links.":
+        ("%n tarea empieza en otra fecha que en el archivo, por sus vínculos.",
+         "%n tareas empiezan en otra fecha que en el archivo, por sus vínculos."),
+    "Construction video": "Video de la obra", "Render...": "Generar...",
+    "Rendering the construction video...": "Generando el video de la obra...",
+    "The video was not made": "El video no se generó",
+    "A picture of the 3D view could not be made.": "No se pudo generar una imagen de la vista 3D.",
+    "Construction video written to %1": "Video de la obra guardado en %1",
+    "Construction s&equence": "S&ecuencia constructiva",
+    "Tasks, dates and links, and the building on each day (4D)":
+        "Tareas, fechas y vínculos, y el edificio en cada día (4D)",
 }
 
 # Words that mean something else in another context ("Back" is the view cube's "Posterior"): by

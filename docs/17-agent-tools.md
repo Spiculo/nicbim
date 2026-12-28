@@ -128,6 +128,9 @@ come from the same drawing generator as the *Drawings* tab. The first 3D picture
 longer while the renderer starts. An SVG snapshot is returned as text, not as an image, because many MCP clients do
 not display `image/svg+xml`.
 
+`sequence_snapshot` gives a picture of the building on a date of the construction schedule, and `sequence_render` a
+video of the whole schedule (it needs `ffmpeg`).
+
 ## The Assistant panel
 
 *View › Panels › Assistant* docks a chat with the model. It uses the same tools and the same live session as an
@@ -297,6 +300,18 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `schedules_get` | `kimbim schedules get` | Compute a schedule: its columns, rows (with the GlobalIds each row stands for), totals and count. |  |
 | `schedules_list` | `kimbim schedules list` | List the schedules (door, window, wall... tables) with the classes and fields of each. |  |
 | `schedules_save` | `kimbim schedules save` | Create or change a schedule definition (stored in the project settings). | yes |
+| `sequence_add` | `kimbim sequence add` | Add a task to the construction schedule. | yes |
+| `sequence_assign` | `kimbim sequence assign` | Give elements to a task. | yes |
+| `sequence_calendar` | `kimbim sequence calendar` | Set the weekdays people work and the holidays. | yes |
+| `sequence_delete` | `kimbim sequence delete` | Delete tasks and the tasks inside them. | yes |
+| `sequence_generate` | `kimbim sequence generate` | Make a schedule from the model: a task for each trade on each level, linked in building order, with its elements. | yes |
+| `sequence_import` | `kimbim sequence import` | Import a schedule from Microsoft Project (XML) or Primavera P6 (XER). | yes |
+| `sequence_list` | `kimbim sequence list` | List the construction schedule: every task with its number, dates, working days, links, slack, whether it is on the critical path and its elements, and the work calendar. |  |
+| `sequence_render` | `kimbim sequence render` | Render the construction schedule into a video, from its first day to the finished building. |  |
+| `sequence_snapshot` | `kimbim sequence snapshot` | A 3D picture of the building as it stands on a date: what is not built yet is hidden, and what is being built, demolished, up for a while or worked on has a colour. |  |
+| `sequence_unassign` | `kimbim sequence unassign` | Take elements out of a task, or out of every task. | yes |
+| `sequence_unscheduled` | `kimbim sequence unscheduled` | The new elements that no task builds. |  |
+| `sequence_update` | `kimbim sequence update` | Change a task of the construction schedule; the tasks that wait for it follow. | yes |
 | `checks_ids_report` | `kimbim checks ids-report` | Write the report of the last IDS check as a file. |  |
 | `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model (duplicates, rooms, zero-length walls...). |  |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |

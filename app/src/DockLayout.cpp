@@ -272,6 +272,21 @@ ads::CDockWidget* DockLayout::addPanel(const QString& key, const QString& title,
     return dock;
 }
 
+ads::CDockWidget* DockLayout::addBottom(const QString& key, const QString& title, QWidget* widget)
+{
+    ads::CDockWidget* dock = makeDock(key, title, widget);
+    dock->setFeature(ads::CDockWidget::CustomCloseHandling, false);
+    if (QFile::exists(QStringLiteral(":/icons/panel-%1.svg").arg(key)))
+        dock->setIcon(themedIcon(QStringLiteral("panel-") + key));
+    m_bottomKeys << key;
+    ads::CDockAreaWidget* area = m_manager->addDockWidget(ads::BottomDockWidgetArea, dock, m_center);
+    const QList<int> sizes = m_manager->splitterSizes(area);
+    if (sizes.size() == 2)
+        m_manager->setSplitterSizes(area, {(sizes[0] + sizes[1]) * 62 / 100, (sizes[0] + sizes[1]) * 38 / 100});
+    styleArea(area);
+    return dock;
+}
+
 ads::CDockWidget* DockLayout::addLeft(const QString& key, const QString& title, QWidget* widget)
 {
     ads::CDockWidget* dock = makeDock(key, title, widget);
@@ -475,7 +490,8 @@ void DockLayout::dropStaleViews()
         if (!dock)
             continue;
         const QString key = dock->objectName();
-        if (key == QLatin1String("3d") || m_panelKeys.contains(key) || m_views.contains(key))
+        if (key == QLatin1String("3d") || m_panelKeys.contains(key) || m_bottomKeys.contains(key)
+            || m_views.contains(key))
             continue;
         m_manager->removeDockWidget(dock);
         dock->deleteLater();

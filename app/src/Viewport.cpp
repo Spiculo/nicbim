@@ -2926,13 +2926,21 @@ void Viewport::applyColors(const Handle(ElementBatch)& batch) const
 
 void Viewport::setElementColors(const QHash<QString, QColor>& colors)
 {
+    std::set<int> touched; // only batches with a changed colour: playing the works (D411) colours a few each day
+    const auto note = [&](const QString& guid) {
+        if (const auto it = m_scene->locate.constFind(guid); it != m_scene->locate.constEnd())
+            touched.insert(it->batch);
+    };
+    for (auto it = m_scene->colors.constBegin(); it != m_scene->colors.constEnd(); ++it)
+        if (const auto now = colors.constFind(it.key()); now == colors.constEnd() || *now != *it)
+            note(it.key());
+    for (auto it = colors.constBegin(); it != colors.constEnd(); ++it)
+        if (!m_scene->colors.contains(it.key()))
+            note(it.key());
     m_scene->colors = colors;
-    std::vector<int> touched;
-    for (size_t b = 0; b < m_scene->batches.size(); ++b) {
-        applyColors(m_scene->batches[b]);
-        touched.push_back(int(b));
-    }
-    redisplay(touched);
+    for (const int b : touched)
+        applyColors(m_scene->batches[size_t(b)]);
+    redisplay({touched.begin(), touched.end()});
 }
 
 bool Viewport::applyLayerState(const Handle(ElementBatch)& batch) const

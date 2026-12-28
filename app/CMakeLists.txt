@@ -80,6 +80,7 @@ qt_add_library(kimbim_core STATIC
     src/QolTools.cpp src/QolTools.h
     src/Engineering.cpp
     src/Walkthrough.cpp
+    src/ConstructionPanel.cpp src/ConstructionPanel.h src/ConstructionSequence.cpp
     src/Units.cpp src/Units.h
     src/NodeGraph.cpp src/NodeGraph.h
 )
@@ -135,6 +136,7 @@ kimbim_test(test_selection_tools)
 kimbim_test(test_library)
 kimbim_test(test_checks)
 kimbim_test(test_console)
+kimbim_test(test_construction)
 kimbim_test(test_properties_panel)
 kimbim_test(test_levels_bar)
 kimbim_test(test_snapper)

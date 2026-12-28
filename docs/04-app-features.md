@@ -82,6 +82,7 @@ Display (Slice 4b): every element has border lines (outline and creases); View �
 | **Bulk edit**: set a property on a selection | P0 | |
 | **Type vs. element values** (D50): values inherited from the element's type are dimmed; editing writes the element's own value (an override); *Edit type value…* changes the type for every element of it, after a confirmation with the count; *Reset to type value* drops the override | P0 | `ifcopenshell.util.element.get_type` |
 | **Schedules**: table views of objects × properties, editable, CSV/XLSX export | P1 | Bonsai/IfcOpenShell `ifccsv` |
+| **Construction schedule (4D)** (D411): Model › Construction sequence. Tasks with working days, links (FS, SS, FF, SF and a lag) and a critical path, in a table and a Gantt chart; drag a bar to move it or its end to change its days. A task builds, demolishes, puts up for a while or works on its elements. Play shows the building on each day; *Video...* writes the same as a file (needs `ffmpeg`). *From model...* makes a first schedule; *Import...* reads Microsoft Project XML and Primavera P6 XER | P1 | `sequencing.py`; `IfcWorkSchedule`, `IfcTask`, `IfcRelSequence` |
 | Search and filter with a query language | P0 | `ifcopenshell.util.selector` syntax (e.g. `IfcWall, Pset_WallCommon.FireRating=EI60`) |
 | Object history panel (versioned projects) | P0 | ✅ Slice 20: *Object history…* dialog ([03](03-versioning.md#object-history-blame)) |
 

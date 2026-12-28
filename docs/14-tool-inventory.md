@@ -304,8 +304,8 @@ are covered in [24](24-revit-parity-gaps.md).
 | Material take-off, quantities (area, volume, length) | all | ✅ | P1 | D77: length, height, areas (net/gross side, openings), volume, count from Qto_ sets, parameters or shape; merge identical items + totals. D96 adds the *Building materials* take-off: one row per material layer (material, thickness, area, volume, count), tested by `tests/python/test_materials.py::test_material_takeoff_schedule` |
 | Schedule on a sheet | all | ✅ | new | D112: Sheets › Place schedule... (scheme, width, merge; vector table in PDF/SVG) |
 | Export to CSV / XLSX | all | ✅ | P1 | D77 (openpyxl) |
-| Cost estimating (5D) | BB AL | ✅ | new | D213: rates by type name in `cost_rates`; Model > *Cost estimate...* bills each type's quantity (Qto or geometry, counts for doors/windows/furniture), edits rates in place and totals the cost; Bonsai remains for full 5D |
-| Construction sequencing (4D) | BB | ✅ | new | D214: dated phases in `construction_phases`; *Construction sequence...* adds/edits phases, assigns the selection (each element gets `KIMBIM_Construction` with Phase/Name/Start/End) and lists Phase, start, end, days and element count |
+| Cost estimating (5D) | BB AL | 🟡 | new | D213: rates by type name in `cost_rates`; Model > *Cost estimate...* bills each type's quantity (Qto or geometry, counts for doors/windows/furniture), edits rates in place and totals the cost. Not included: labour, material and equipment parts, cost over time, IFC cost export |
+| Construction sequencing (4D) | BB | ✅ | new | D411: a schedule kept as IFC tasks. *Construction sequence* has the task table and Gantt chart (links, slack, critical path, working days and holidays), a schedule made from the model, import from Microsoft Project XML and Primavera P6 XER, the building on each day in the 3D view, and a video. Not included: resources and costs on tasks, baselines and actual progress, more than one schedule, `.mpp` files |
 
 ## 16. Visualisation
 

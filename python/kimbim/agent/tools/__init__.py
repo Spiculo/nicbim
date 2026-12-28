@@ -3,6 +3,6 @@
 from . import (attributes, construction, create, documentation, drafts, elements, engineering,
                export, graphics_tools, imports, issues, keynotes, libraryqa, links, live, models,
                mullionprofiles, mullions, objects, outputs, panelpatterns, project, rebardoc,
-               roofjoin, roofopen,
+               roofjoin, roofopen, sequence,
                snapshot, spools, sysdraw, terrain, underlays, versions, visual, walkthroughs,
                walls)  # noqa: F401
