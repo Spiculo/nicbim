@@ -5,10 +5,11 @@ import json
 import pytest
 
 from kimbim import app_bridge as b
+from kimbim import rules
 
 
 def call(fn, *args):
-    return json.loads(getattr(b, fn)(*args))
+    return json.loads(getattr(rules if fn == "read_text" else b, fn)(*args))
 
 
 def ok(fn, *args):
@@ -147,8 +148,8 @@ def test_rules_are_undone_renamed_and_shared(flat, tmp_path):
     assert ok("export_rules", path)["rules"] == 2
     ok("undo")
     assert set(call("rule_list")["rules"]) == {"A", "B"}
-    ok("delete_rule", "A")
-    assert not call("delete_rule", "A")["ok"]
+    ok("change_rules", '["A"]', "delete")
+    assert not call("change_rules", '["A"]', "delete")["ok"]
     assert ok("import_rules", path)["rules"] == 2
     assert set(call("rule_list")["rules"]) == {"B", "C"}
     (tmp_path / "other.json").write_text("{}")
@@ -165,6 +166,41 @@ def test_only_errors_block_a_version(flat, tmp_path):
     assert ok("save_version", "Noted")["checks"][0]["failed"]
     save("Width", rule("building", "coverage", "lte", 50), "Width")  # no plot: recorded, not failed
     assert not ok("save_version", "Not measured")["checks"][0]["failed"]
+
+
+def test_an_agents_proposal_waits_for_approval(flat):
+    first = {**rule("rooms", "narrowest", "gte", 50, reference="Art. 1", quote="no less than 50 m"), "name": "Width"}
+    second = {**rule("rooms", {"source": "quantity", "name": "height"}, "gte", 40, reference="Art. 2", quote="40 m high"),
+              "name": "Height"}
+    assert not call("propose_rules", "Code", "", json.dumps([first, {**second, "quote": ""}]))["ok"]
+    assert call("rule_list")["rules"] == {}  # all or none
+    ok("propose_rules", "Code", "code.pdf", json.dumps([first, second]))
+    stored = call("rule_list")["rules"]
+    assert {r["set"] for r in stored.values()} == {"Code"} and all(r["proposed"] for r in stored.values())
+    assert check()["issues"] == [] and live(flat["walls"])["issues"] == []
+    ok("change_rules", '["Width"]', "enable")
+    assert {i["group"] for i in check()["issues"]} == {"Width"}
+    assert "Width: there is already" in call("propose_rules", "Code", "", json.dumps([first]))["error"]
+    ok("change_rules", '["Width", "Height"]', "disable")
+    assert check()["issues"] == [] and call("rule_list")["rules"]["Height"]["proposed"]  # off is not approved
+    ok("undo")
+    assert len(check()["issues"]) == 2
+
+
+def test_a_regulation_is_read_as_text(tmp_path):
+    import fitz
+
+    pdf = fitz.open()
+    for n in (1, 2, 3):
+        pdf.new_page().insert_text((72, 72), f"Article {n}")
+    pdf.save(tmp_path / "code.pdf")
+    r = ok("read_text", str(tmp_path / "code.pdf"), 2, 5)
+    assert r["pages"] == 3 and [t["page"] for t in r["text"]] == [2, 3] and "Article 2" in r["text"][0]["text"]
+    (tmp_path / "code.html").write_text("<style>p {}</style><p>Lado m&iacute;nimo</p>")
+    assert ok("read_text", str(tmp_path / "code.html"), 1, 1)["text"][0]["text"].strip() == "Lado mínimo"
+    (tmp_path / "bad.pdf").write_text("x")
+    assert not call("read_text", str(tmp_path / "bad.pdf"), 1, 1)["ok"]
+    assert not call("read_text", str(tmp_path / "secret.key"), 1, 1)["ok"]
 
 
 # ---------------------------------------------------------------- while drawing

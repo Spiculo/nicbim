@@ -4,13 +4,15 @@
 A rule is an entry of the ``check_rules`` project setting, by its name:
 
     {"subject": "rooms", "when": [condition...], "field": {source, name}, "op": "gte", "value": 2.5,
-     "severity": "error" | "warning", "reference": "Art. 12", "enabled": true}
+     "severity": "error" | "warning", "reference": "Art. 12", "enabled": true,
+     "set": "the regulation", "source": "its address or file", "quote": "its words", "proposed": true}
 
 ``subject`` is a kind of element (SUBJECTS), {"classes": [...]}, or "building". ``when`` has the conditions that pick the
 elements (all must hold), ``field`` is what is measured: a schedule field (schedules._field_error) or a measure of this
 module ({"source": "measure", "name": ...}). Lengths are in m, areas in m2, ratios in %.
 
-NicBim ships no limits: every value comes from the user. What can't be measured is reported ("info"), never passed.
+NicBim ships no limits: every value comes from the user. ``set`` groups the rules of one regulation. A ``proposed`` rule
+(an agent read it in a regulation, ``quote``) is not checked until the user approves it. What can't be measured is reported ("info"), never passed.
 
 ``live`` is the check while drawing: the rules and the clash sets for the elements an edit touched.
 """
@@ -117,10 +119,11 @@ def rule_error(rule) -> str | None:
         return err
     if rule.get("severity", "error") not in SEVERITIES:
         return "the severity is error or warning"
-    if not isinstance(rule.get("reference", ""), str):
-        return "the reference is text"
-    if not isinstance(rule.get("enabled", True), bool):
-        return "enabled must be true or false"
+    for key in ("reference", "set", "source", "quote"):
+        if not isinstance(rule.get(key, ""), str):
+            return f"the {key} is text"
+    if not isinstance(rule.get("enabled", True), bool) or not isinstance(rule.get("proposed", False), bool):
+        return "enabled and proposed must be true or false"
     return None
 
 
@@ -131,6 +134,10 @@ def validate(value) -> str | None:
         if (err := rule_error(rule)) is not None:
             return f"rule {name}: {err}"
     return None
+
+
+def is_active(rule: dict) -> bool:
+    return rule.get("enabled", True) and not rule.get("proposed", False)
 
 
 def _stored() -> dict:
@@ -494,7 +501,7 @@ def _run(rules: dict, only: set[int] | None = None, building: bool = True,
     issues, groups = [], []
     kinds: dict[str, list] = {}
     whole: dict | None = None
-    active = {n: r for n, r in rules.items() if r.get("enabled", True)}
+    active = {n: r for n, r in rules.items() if is_active(r)}
     measures: dict[int, dict] = {}
     done: dict[str, set] = {}
     for name, rule in active.items():
@@ -620,8 +627,7 @@ def live_check(changed_json: str = "[]", removed_json: str = "[]", near_json: st
             _live_start()
             return answer()
         checks._cancel = False
-        definitions = {n: json.dumps(d, sort_keys=True) for n, d in {**sets, **rules}.items()
-                       if d.get("enabled", True)}
+        definitions = {n: json.dumps(d, sort_keys=True) for n, d in {**sets, **rules}.items() if is_active(d)}
         _live["issues"] = before = {  # what an edited rule said is out of date
             k: i for k, i in _live["issues"].items()
             if k[0] in definitions and _live["definitions"].get(k[0]) == definitions[k[0]]}
@@ -645,7 +651,7 @@ def live_check(changed_json: str = "[]", removed_json: str = "[]", near_json: st
         if len(touched) > MAX_LIVE:
             touched = {}
         shapes.deadline = time.perf_counter() + LIVE_SLICE
-        active = [r for r in rules.values() if r.get("enabled", True)]
+        active = [r for r in rules.values() if is_active(r)]
         scope = dict(touched)
         if any(r["subject"] == "rooms" for r in active):
             scope.update(_rooms_of(touched, shapes))
@@ -724,12 +730,85 @@ def save_rule(name: str, rule_json: str, replaces: str = "") -> str:
     return costing._save({KEY: table})
 
 
-def delete_rule(name: str) -> str:
+def change_rules(names_json: str, action: str) -> str:
+    """"enable" (which approves a proposed rule), "disable" or "delete" rules, as one undo step."""
     from . import costing
 
-    if name not in _stored():
-        return B._dump({"ok": False, "error": f"there is no rule called {name}"})
-    return costing._save({KEY: {k: v for k, v in _stored().items() if k != name}})
+    table, names = dict(_stored()), json.loads(names_json)
+    for name in names:
+        if name not in table:
+            return B._dump({"ok": False, "error": f"there is no rule called {name}"})
+        if action == "delete":
+            del table[name]
+        elif action in ("enable", "disable"):
+            table[name] = {**{k: v for k, v in table[name].items() if action == "disable" or k != "proposed"},
+                           "enabled": action == "enable"}
+        else:
+            return B._dump({"ok": False, "error": f"unknown action {action}"})
+    return costing._save({KEY: table})
+
+
+def propose_rules(set_name: str, source: str, rules_json: str) -> str:
+    """Add rules read in a regulation: all of them or, with one that is wrong, none. Each needs its reference and the words
+    it comes from, and waits for the user's approval. One with the name of a rule there is replaces it if that one is
+    still a proposal."""
+    from . import costing
+
+    set_name = (set_name or "").strip()
+    entries = json.loads(rules_json)
+    if not set_name or not isinstance(entries, list) or not entries:
+        return B._dump({"ok": False, "error": "a proposal needs the regulation's name and its rules"})
+    table, wrong = dict(_stored()), []
+    for i, entry in enumerate(entries):
+        rule = dict(entry) if isinstance(entry, dict) else {}
+        name = str(rule.pop("name", "")).strip()
+        rule.update(set=set_name, source=source or "", proposed=True, enabled=True)
+        err = "it needs a name" if not name else rule_error(rule)
+        if err is None and not (rule.get("reference", "").strip() and rule.get("quote", "").strip()):
+            err = "it needs the article (reference) and its words (quote)"
+        if err is None and name in table and not table[name].get("proposed"):
+            err = "there is already a rule with this name, and it is approved"
+        if err is not None:
+            wrong.append(f"{name or i + 1}: {err}")
+        table[name] = rule
+    if wrong:
+        return B._dump({"ok": False, "error": "; ".join(wrong)})
+    return costing._save({KEY: table})
+
+
+def read_text(path: str, first: int = 1, count: int = 10) -> str:
+    """The text of a regulation: a PDF's pages, or a text or HTML file (one page). {pages, first, text: [{page, text}]}."""
+    import html
+    import re
+    from pathlib import Path
+
+    file = Path(path).expanduser()
+    if file.suffix.lower() not in (".pdf", ".txt", ".md", ".html", ".htm"):
+        return B._dump({"ok": False, "error": "the regulation must be a PDF, text, Markdown or HTML file"})
+    try:
+        if file.suffix.lower() == ".pdf":
+            import pypdfium2 as pdfium
+
+            pdf = pdfium.PdfDocument(str(file))
+            total = len(pdf)
+            chosen = range(max(1, first), min(total, max(1, first) + max(1, count) - 1) + 1)
+            text = [{"page": n, "text": pdf[n - 1].get_textpage().get_text_bounded().replace("\r\n", "\n")} for n in chosen]
+            pdf.close()
+        else:
+            whole = file.read_text(encoding="utf-8", errors="replace")
+            if file.suffix.lower() in (".html", ".htm"):
+                whole = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", whole)
+                whole = html.unescape(re.sub(r"<[^>]+>", " ", whole))
+            size = 8000
+            total = max(1, -(-len(whole) // size))
+            chosen = range(max(1, first), min(total, max(1, first) + max(1, count) - 1) + 1)
+            text = [{"page": n, "text": whole[(n - 1) * size:n * size]} for n in chosen]
+    except Exception as ex:  # noqa: BLE001 - a damaged or protected file is an answer
+        return B._dump({"ok": False, "error": f"cannot read {file.name}: {ex}"})
+    out = {"ok": True, "pages": total, "text": text}
+    if text and not any(t["text"].strip() for t in text):
+        out["note"] = "these pages have no text: they are scanned images"
+    return B._dump(out)
 
 
 def export_rules(path: str) -> str:

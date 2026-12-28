@@ -65,8 +65,10 @@ private:
     RuleLine* m_limit;
     QComboBox* m_severity;
     QLineEdit* m_reference;
+    QLineEdit* m_set;
+    QLabel* m_quote;
     QPushButton* m_ok;
-    bool m_enabled = true;
+    QJsonObject m_was; // the rule given: what the dialog does not show stays
 };
 
 } // namespace kimbim

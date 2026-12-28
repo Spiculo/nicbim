@@ -165,7 +165,7 @@ Clones get **new NicBim IDs and GlobalIds**. They never share identity with the 
 | IFC schema validation | P1 | `ifcopenshell.validate` |
 | IDS check (local, on demand) | P1 | IfcTester (IfcOpenShell, LGPL) |
 | Clash detection between selections | P2 | `ifcclash` / `IfcGeom::tree` |
-| **Rules** (D413): the *Rules* tab of the Checks panel. A rule says what elements must have (for example, rooms whose name contains "Bedroom" must have a narrowest width of at least a given value), with a severity and the article it comes from. NicBim has no built-in limits. *File* takes the rules to another project | P1 | `rules.py` |
+| **Rules** (D413): the *Rules* tab of the Checks panel. A rule says what elements must have (for example, rooms whose name contains "Bedroom" must have a narrowest width of at least a given value), with a severity and the article it comes from. NicBim has no built-in limits. *File* takes the rules to another project. An agent can read a regulation and propose its rules, with the article and its words; you approve them with a tick ([17](17-agent-tools.md#rules-from-a-regulation)) | P1 | `rules.py` |
 | **Check while drawing** (D413): after each edit, the rules and clash sets are checked for the changed elements. The status bar shows the issues; click them for the list | P1 | `rules.live_check` |
 | Local pre-commit checks (configurable rules that block or warn on "Save version") | P2 | ✅ M6 (D103): chosen checks in the Checks panel; blocking stops the save with its elements, warnings are recorded in `checks.json` with the version |
 

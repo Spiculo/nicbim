@@ -123,7 +123,9 @@ ChecksPanel* MainWindow::checksPanel()
     connect(m_checks, &ChecksPanel::saveRuleRequested, this, [this](const QString& name, const QJsonObject& rule, const QString& replaces) {
         editRules("save_rule", {name, compact(rule), replaces});
     });
-    connect(m_checks, &ChecksPanel::deleteRuleRequested, this, [this](const QString& name) { editRules("delete_rule", {name}); });
+    connect(m_checks, &ChecksPanel::rulesChangeRequested, this, [this](const QStringList& names, const QString& action) {
+        editRules("change_rules", {QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(names)).toJson(QJsonDocument::Compact)), action});
+    });
     connect(m_checks, &ChecksPanel::importRulesRequested, this, [this] {
         const QString path = QFileDialog::getOpenFileName(this, tr("Import rules"), QString(), tr("NicBim rules (*.json)"));
         if (!path.isEmpty())

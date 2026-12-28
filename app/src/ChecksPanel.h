@@ -73,7 +73,7 @@ signals:
     void saveClashSetRequested(const QString& name, const QJsonObject& set, const QString& replaces);
     void deleteClashSetRequested(const QString& name);
     void saveRuleRequested(const QString& name, const QJsonObject& rule, const QString& replaces);
-    void deleteRuleRequested(const QString& name);
+    void rulesChangeRequested(const QStringList& names, const QString& action); // "enable", "disable", "delete"
     void importRulesRequested();
     void exportRulesRequested();
     void liveToggled(bool on);
@@ -88,6 +88,7 @@ protected:
 private:
     void editClashSet(const QString& name);
     void editRule(const QString& name);
+    QStringList rulesOf(const QTreeWidgetItem* item) const; // a rule, or all of a set
     void emitPrecommit();
     QList<QTreeWidgetItem*> issueItems() const;
 
@@ -105,7 +106,7 @@ private:
     QComboBox* m_saveRules;
     QListWidget* m_idsList;
     QListWidget* m_clashList;
-    QListWidget* m_ruleList;
+    QTreeWidget* m_ruleList; // the rules, those of a regulation under its name
     QTreeWidget* m_results;
     QLabel* m_summary;
     QJsonObject m_clashSets, m_projectRules;

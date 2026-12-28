@@ -131,6 +131,21 @@ not display `image/svg+xml`.
 `sequence_snapshot` gives a picture of the building on a date of the construction schedule, and `sequence_render` a
 video of the whole schedule (it needs `ffmpeg`).
 
+## Rules from a regulation
+
+NicBim has no building code in it (D413). An agent can read one and propose its rules:
+
+1. Give the agent the regulation: a PDF, text or HTML file (`rules_read` reads it, also in the Assistant), or a web page
+   if the agent can open pages. For example: *"Read ~/normativa.pdf, chapter 3, and propose its rules for bedrooms."*
+2. The agent proposes the rules (`rules_propose`). Each one has the article and its exact words.
+3. The *Rules* tab of the Checks panel lists them under the name of the regulation as *To approve*. Double-click one to
+   see the words and change the rule. A tick approves it; a tick on the regulation approves all of its rules. A rule that
+   is not approved is never checked.
+
+*File › Export...* saves approved rules as a file that other projects can load.
+
+A scanned PDF has no text, so `rules_read` cannot read it.
+
 ## The Assistant panel
 
 *View › Panels › Assistant* docks a chat with the model. It uses the same tools and the same live session as an
@@ -318,11 +333,13 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `cost_set_prices` | `kimbim cost set-prices` | Set the prices of types and the project's currency. | yes |
 | `checks_ids_report` | `kimbim checks ids-report` | Write the report of the last IDS check as a file. |  |
 | `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see rules.list). |  |
-| `rules_delete` | `kimbim rules delete` | Delete a rule of the project. | yes |
+| `rules_delete` | `kimbim rules delete` | Delete rules of the project. | yes |
 | `rules_export` | `kimbim rules export` | Write the project's rules as a JSON file, for another project. |  |
 | `rules_fields` | `kimbim rules fields` | What a rule can ask of each subject (rooms, doors, stairs, building...): its fields, with their kind (length in m, area in m2, percent, count or text). |  |
 | `rules_import` | `kimbim rules import` | Add the rules of a file made with rules.export. | yes |
 | `rules_list` | `kimbim rules list` | The project's rules by name. |  |
+| `rules_propose` | `kimbim rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | yes |
+| `rules_read` | `kimbim rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
 | `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |

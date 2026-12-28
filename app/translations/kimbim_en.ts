@@ -627,7 +627,7 @@
     </message>
     <message>
         <location filename="../src/ChecksPanel.cpp" line="67"/>
-        <location filename="../src/ChecksPanel.cpp" line="246"/>
+        <location filename="../src/ChecksPanel.cpp" line="249"/>
         <source>IDS</source>
         <translation type="unfinished"></translation>
     </message>
@@ -643,7 +643,7 @@
     </message>
     <message>
         <location filename="../src/ChecksPanel.cpp" line="70"/>
-        <location filename="../src/ChecksPanel.cpp" line="244"/>
+        <location filename="../src/ChecksPanel.cpp" line="247"/>
         <source>Rules</source>
         <translation type="unfinished"></translation>
     </message>
@@ -718,52 +718,52 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="206"/>
+        <location filename="../src/ChecksPanel.cpp" line="208"/>
         <source>A new rule: what elements must have</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="207"/>
+        <location filename="../src/ChecksPanel.cpp" line="209"/>
         <source>Edit the selected rule</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="208"/>
+        <location filename="../src/ChecksPanel.cpp" line="210"/>
         <source>Delete the selected rule</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="209"/>
+        <location filename="../src/ChecksPanel.cpp" line="211"/>
         <source>File</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="209"/>
+        <location filename="../src/ChecksPanel.cpp" line="211"/>
         <source>Take the rules to another project</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="212"/>
+        <location filename="../src/ChecksPanel.cpp" line="214"/>
         <source>Import...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="213"/>
+        <location filename="../src/ChecksPanel.cpp" line="215"/>
         <source>Export...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="245"/>
+        <location filename="../src/ChecksPanel.cpp" line="248"/>
         <source>Clashes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="247"/>
+        <location filename="../src/ChecksPanel.cpp" line="250"/>
         <source>On save</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="248"/>
+        <location filename="../src/ChecksPanel.cpp" line="251"/>
         <source>Before saving a version</source>
         <translation type="unfinished"></translation>
     </message>
@@ -829,7 +829,7 @@
     </message>
     <message>
         <location filename="../src/ChecksPanel.cpp" line="180"/>
-        <location filename="../src/ChecksPanel.cpp" line="206"/>
+        <location filename="../src/ChecksPanel.cpp" line="208"/>
         <source>New...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -840,7 +840,7 @@
     </message>
     <message>
         <location filename="../src/ChecksPanel.cpp" line="181"/>
-        <location filename="../src/ChecksPanel.cpp" line="207"/>
+        <location filename="../src/ChecksPanel.cpp" line="209"/>
         <source>Edit...</source>
         <translation type="unfinished"></translation>
     </message>
@@ -851,7 +851,7 @@
     </message>
     <message>
         <location filename="../src/ChecksPanel.cpp" line="182"/>
-        <location filename="../src/ChecksPanel.cpp" line="208"/>
+        <location filename="../src/ChecksPanel.cpp" line="210"/>
         <source>Delete</source>
         <translation type="unfinished"></translation>
     </message>
@@ -861,77 +861,82 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="257"/>
+        <location filename="../src/ChecksPanel.cpp" line="260"/>
         <source>Issue</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="257"/>
+        <location filename="../src/ChecksPanel.cpp" line="260"/>
         <source>Elements</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="272"/>
+        <location filename="../src/ChecksPanel.cpp" line="275"/>
         <source>Pick the checks and press Run checks</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="281"/>
+        <location filename="../src/ChecksPanel.cpp" line="284"/>
         <source>Send to issues</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="283"/>
+        <location filename="../src/ChecksPanel.cpp" line="286"/>
         <source>Make a BCF issue of each finding shown, its elements selected in the viewpoint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="378"/>
+        <location filename="../src/ChecksPanel.cpp" line="381"/>
         <source>Tick at least one check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="408"/>
+        <location filename="../src/ChecksPanel.cpp" line="411"/>
         <source>itself</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="410"/>
+        <location filename="../src/ChecksPanel.cpp" line="413"/>
         <source>clearance %1 mm</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="411"/>
+        <location filename="../src/ChecksPanel.cpp" line="414"/>
         <source>hard, tolerance %1 mm</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="439"/>
+        <location filename="../src/ChecksPanel.cpp" line="442"/>
         <source>A clash set needs a name and set A</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="494"/>
+        <location filename="../src/ChecksPanel.cpp" line="479"/>
+        <source>To approve · %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/ChecksPanel.cpp" line="531"/>
         <source>%1: stopped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="495"/>
+        <location filename="../src/ChecksPanel.cpp" line="532"/>
         <source>%1: could not run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="508"/>
+        <location filename="../src/ChecksPanel.cpp" line="545"/>
         <source>%1: no issues</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="509"/>
+        <location filename="../src/ChecksPanel.cpp" line="546"/>
         <source>%1: %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/ChecksPanel.cpp" line="509"/>
+        <location filename="../src/ChecksPanel.cpp" line="546"/>
         <source>%n issue(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -939,27 +944,27 @@
         </translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="517"/>
+        <location filename="../src/ChecksPanel.cpp" line="554"/>
         <source>errors / warnings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="566"/>
+        <location filename="../src/ChecksPanel.cpp" line="603"/>
         <source>No IDS files: add one above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="568"/>
+        <location filename="../src/ChecksPanel.cpp" line="605"/>
         <source>No clash sets: add one above</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="570"/>
+        <location filename="../src/ChecksPanel.cpp" line="607"/>
         <source>No rules: add one above</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/ChecksPanel.cpp" line="572"/>
+        <location filename="../src/ChecksPanel.cpp" line="609"/>
         <source>%n more not shown</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -970,71 +975,71 @@
 <context>
     <name>kimbim::ClashSetDialog</name>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="641"/>
+        <location filename="../src/ChecksPanel.cpp" line="678"/>
         <source>Clash set</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="648"/>
-        <location filename="../src/ChecksPanel.cpp" line="716"/>
-        <location filename="../src/ChecksPanel.cpp" line="734"/>
+        <location filename="../src/ChecksPanel.cpp" line="685"/>
+        <location filename="../src/ChecksPanel.cpp" line="753"/>
+        <location filename="../src/ChecksPanel.cpp" line="771"/>
         <source>Criteria: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="650"/>
-        <location filename="../src/ChecksPanel.cpp" line="716"/>
-        <location filename="../src/ChecksPanel.cpp" line="736"/>
+        <location filename="../src/ChecksPanel.cpp" line="687"/>
+        <location filename="../src/ChecksPanel.cpp" line="753"/>
+        <location filename="../src/ChecksPanel.cpp" line="773"/>
         <source>Selection set: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="653"/>
+        <location filename="../src/ChecksPanel.cpp" line="690"/>
         <source>(set A against itself)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="656"/>
+        <location filename="../src/ChecksPanel.cpp" line="693"/>
         <source>IFC classes (comma separated), a Find &amp; Select criteria set or a selection set</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="658"/>
+        <location filename="../src/ChecksPanel.cpp" line="695"/>
         <source>Hard clash</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="659"/>
+        <location filename="../src/ChecksPanel.cpp" line="696"/>
         <source>Clearance</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="668"/>
+        <location filename="../src/ChecksPanel.cpp" line="705"/>
         <source>Name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="669"/>
+        <location filename="../src/ChecksPanel.cpp" line="706"/>
         <source>Set A:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="670"/>
+        <location filename="../src/ChecksPanel.cpp" line="707"/>
         <source>Set B:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="671"/>
+        <location filename="../src/ChecksPanel.cpp" line="708"/>
         <source>Check:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="672"/>
+        <location filename="../src/ChecksPanel.cpp" line="709"/>
         <source>Tolerance / clearance:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/ChecksPanel.cpp" line="677"/>
+        <location filename="../src/ChecksPanel.cpp" line="714"/>
         <source>Hard clash: the elements intersect deeper than the tolerance. Clearance: they are closer than the distance.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -4257,7 +4262,7 @@ License: GPL-3.0-or-later</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="14773"/>
-        <location filename="../src/Checks.cpp" line="139"/>
+        <location filename="../src/Checks.cpp" line="141"/>
         <location filename="../src/CostEstimate.cpp" line="90"/>
         <source>Exported %1</source>
         <translation type="unfinished"></translation>
@@ -14682,8 +14687,8 @@ Large sheets can take a minute.</source>
     <message>
         <location filename="../src/MainWindow.cpp" line="6725"/>
         <location filename="../src/Checks.cpp" line="63"/>
-        <location filename="../src/Checks.cpp" line="141"/>
-        <location filename="../src/Checks.cpp" line="239"/>
+        <location filename="../src/Checks.cpp" line="143"/>
+        <location filename="../src/Checks.cpp" line="241"/>
         <location filename="../tests/test_main_window.cpp" line="1799"/>
         <source>Rules</source>
         <translation type="unfinished"></translation>
@@ -16755,7 +16760,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/Checks.cpp" line="76"/>
-        <location filename="../src/Checks.cpp" line="179"/>
+        <location filename="../src/Checks.cpp" line="181"/>
         <source>Checks</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16799,57 +16804,57 @@ Large models can take a few minutes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="128"/>
+        <location filename="../src/Checks.cpp" line="130"/>
         <source>Import rules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="128"/>
-        <location filename="../src/Checks.cpp" line="134"/>
+        <location filename="../src/Checks.cpp" line="130"/>
+        <location filename="../src/Checks.cpp" line="136"/>
         <source>NicBim rules (*.json)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="133"/>
+        <location filename="../src/Checks.cpp" line="135"/>
         <source>Export rules</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="170"/>
+        <location filename="../src/Checks.cpp" line="172"/>
         <source>Open a model first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="178"/>
+        <location filename="../src/Checks.cpp" line="180"/>
         <source>Checking...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="15251"/>
-        <location filename="../src/Checks.cpp" line="178"/>
+        <location filename="../src/Checks.cpp" line="180"/>
         <location filename="../src/Walkthrough.cpp" line="408"/>
         <location filename="../src/ConstructionSequence.cpp" line="497"/>
         <source>Cancel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="193"/>
+        <location filename="../src/Checks.cpp" line="195"/>
         <source>Checking: %1 (%2 of %3)...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="209"/>
+        <location filename="../src/Checks.cpp" line="211"/>
         <source>no answer</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="225"/>
+        <location filename="../src/Checks.cpp" line="227"/>
         <source>Stopped after %1 s</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/Checks.cpp" line="226"/>
-        <location filename="../src/Checks.cpp" line="337"/>
+        <location filename="../src/Checks.cpp" line="228"/>
+        <location filename="../src/Checks.cpp" line="339"/>
         <source>%n issue(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16857,7 +16862,7 @@ Large models can take a few minutes.</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/Checks.cpp" line="227"/>
+        <location filename="../src/Checks.cpp" line="229"/>
         <source>%n error(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16865,52 +16870,52 @@ Large models can take a few minutes.</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="227"/>
+        <location filename="../src/Checks.cpp" line="229"/>
         <source>%1 s</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="229"/>
+        <location filename="../src/Checks.cpp" line="231"/>
         <source>Checks: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="335"/>
+        <location filename="../src/Checks.cpp" line="337"/>
         <source>Your changes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="344"/>
+        <location filename="../src/Checks.cpp" line="346"/>
         <source>Could not read the version&apos;s checks: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="349"/>
+        <location filename="../src/Checks.cpp" line="351"/>
         <source>Checks recorded with the version</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="353"/>
+        <location filename="../src/Checks.cpp" line="355"/>
         <source>No checks were recorded with this version.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="358"/>
+        <location filename="../src/Checks.cpp" line="360"/>
         <source>Check</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="358"/>
+        <location filename="../src/Checks.cpp" line="360"/>
         <source>Result</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="364"/>
+        <location filename="../src/Checks.cpp" line="366"/>
         <source>Could not run: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/Checks.cpp" line="365"/>
+        <location filename="../src/Checks.cpp" line="367"/>
         <source>%1 — %n issue(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16918,22 +16923,22 @@ Large models can take a few minutes.</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="366"/>
+        <location filename="../src/Checks.cpp" line="368"/>
         <source>Blocking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="366"/>
+        <location filename="../src/Checks.cpp" line="368"/>
         <source>Warning</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="405"/>
+        <location filename="../src/Checks.cpp" line="407"/>
         <source>Could not add the IDS file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/Checks.cpp" line="414"/>
+        <location filename="../src/Checks.cpp" line="416"/>
         <source>IDS file %1 added to the project (%n specification(s))</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16941,12 +16946,12 @@ Large models can take a few minutes.</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="426"/>
+        <location filename="../src/Checks.cpp" line="428"/>
         <source>Could not link the IDS file: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/Checks.cpp" line="433"/>
+        <location filename="../src/Checks.cpp" line="435"/>
         <source>IDS file %1 linked from %2 (%n specification(s))</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16954,17 +16959,17 @@ Large models can take a few minutes.</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="453"/>
+        <location filename="../src/Checks.cpp" line="455"/>
         <source>IDS report saved: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="454"/>
+        <location filename="../src/Checks.cpp" line="456"/>
         <source>Could not save the IDS report: %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/Checks.cpp" line="469"/>
+        <location filename="../src/Checks.cpp" line="471"/>
         <source>Clash set %1 saved in the project</source>
         <translation type="unfinished"></translation>
     </message>
@@ -21344,197 +21349,197 @@ Large models can take a few minutes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="249"/>
+        <location filename="../src/RuleDialog.cpp" line="251"/>
         <source>Rule</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="263"/>
+        <location filename="../src/RuleDialog.cpp" line="265"/>
         <source>Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="264"/>
+        <location filename="../src/RuleDialog.cpp" line="266"/>
         <source>Warning</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="266"/>
-        <source>Regulation and article</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/RuleDialog.cpp" line="273"/>
+        <location filename="../src/RuleDialog.cpp" line="280"/>
         <source>Name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="274"/>
+        <location filename="../src/RuleDialog.cpp" line="281"/>
         <source>Elements:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="275"/>
+        <location filename="../src/RuleDialog.cpp" line="282"/>
         <source>Only when:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="276"/>
+        <location filename="../src/RuleDialog.cpp" line="283"/>
         <source>Must have:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="277"/>
+        <location filename="../src/RuleDialog.cpp" line="284"/>
         <source>Severity:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="278"/>
-        <source>Reference:</source>
+        <location filename="../src/RuleDialog.cpp" line="285"/>
+        <source>Regulation:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="301"/>
+        <location filename="../src/RuleDialog.cpp" line="286"/>
+        <source>Article:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="310"/>
         <source>Rooms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="301"/>
+        <location filename="../src/RuleDialog.cpp" line="310"/>
         <source>Doors</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="301"/>
+        <location filename="../src/RuleDialog.cpp" line="310"/>
         <source>Windows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="302"/>
+        <location filename="../src/RuleDialog.cpp" line="311"/>
         <source>Stairs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="302"/>
+        <location filename="../src/RuleDialog.cpp" line="311"/>
         <source>Ramps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="303"/>
+        <location filename="../src/RuleDialog.cpp" line="312"/>
         <source>Railings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="303"/>
+        <location filename="../src/RuleDialog.cpp" line="312"/>
         <source>Walls</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="304"/>
+        <location filename="../src/RuleDialog.cpp" line="313"/>
         <source>Slabs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="304"/>
+        <location filename="../src/RuleDialog.cpp" line="313"/>
         <source>Columns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="305"/>
+        <location filename="../src/RuleDialog.cpp" line="314"/>
         <source>Beams</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="305"/>
+        <location filename="../src/RuleDialog.cpp" line="314"/>
         <source>Roofs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="306"/>
+        <location filename="../src/RuleDialog.cpp" line="315"/>
         <source>Whole building</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="318"/>
+        <location filename="../src/RuleDialog.cpp" line="327"/>
         <source>Narrowest width</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="319"/>
+        <location filename="../src/RuleDialog.cpp" line="328"/>
         <source>Area of windows to the outside</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="320"/>
+        <location filename="../src/RuleDialog.cpp" line="329"/>
         <source>Windows to the outside / floor area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="321"/>
+        <location filename="../src/RuleDialog.cpp" line="330"/>
         <source>Area of windows and doors to the outside</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="322"/>
+        <location filename="../src/RuleDialog.cpp" line="331"/>
         <source>Windows and doors to the outside / floor area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="323"/>
+        <location filename="../src/RuleDialog.cpp" line="332"/>
         <source>Riser</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="323"/>
+        <location filename="../src/RuleDialog.cpp" line="332"/>
         <source>Tread</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="324"/>
+        <location filename="../src/RuleDialog.cpp" line="333"/>
         <source>2 risers + tread</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="325"/>
+        <location filename="../src/RuleDialog.cpp" line="334"/>
         <source>Plot area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="325"/>
+        <location filename="../src/RuleDialog.cpp" line="334"/>
         <source>Building footprint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="326"/>
+        <location filename="../src/RuleDialog.cpp" line="335"/>
         <source>Footprint / plot area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="327"/>
+        <location filename="../src/RuleDialog.cpp" line="336"/>
         <source>Floor area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="327"/>
+        <location filename="../src/RuleDialog.cpp" line="336"/>
         <source>Floor area / plot area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="328"/>
+        <location filename="../src/RuleDialog.cpp" line="337"/>
         <source>Height above the project&apos;s zero</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="329"/>
+        <location filename="../src/RuleDialog.cpp" line="338"/>
         <source>Storeys</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="330"/>
+        <location filename="../src/RuleDialog.cpp" line="339"/>
         <source>Distance to the plot boundary</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="395"/>
+        <location filename="../src/RuleDialog.cpp" line="404"/>
         <source>Remove the condition</source>
         <translation type="unfinished"></translation>
     </message>

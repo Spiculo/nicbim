@@ -76,7 +76,7 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     , m_saveRules(new QComboBox(this))
     , m_idsList(new QListWidget(this))
     , m_clashList(new QListWidget(this))
-    , m_ruleList(new QListWidget(this))
+    , m_ruleList(new QTreeWidget(this))
     , m_results(new QTreeWidget(this))
     , m_summary(new QLabel(this))
 {
@@ -203,6 +203,8 @@ ChecksPanel::ChecksPanel(QWidget* parent)
 
     // Rules (D413): a tick turns one off without deleting it.
     m_ruleList->setObjectName(QStringLiteral("projectRules"));
+    m_ruleList->setHeaderHidden(true);
+    m_ruleList->setUniformRowHeights(true);
     QToolButton* newRule = button(tr("New..."), tr("A new rule: what elements must have"), "newRule");
     QToolButton* editRuleButton = button(tr("Edit..."), tr("Edit the selected rule"), "editRule");
     QToolButton* deleteRule = button(tr("Delete"), tr("Delete the selected rule"), "deleteRule");
@@ -214,21 +216,22 @@ ChecksPanel::ChecksPanel(QWidget* parent)
     fileRules->setMenu(fileMenu);
     connect(newRule, &QToolButton::clicked, this, [this] { editRule(QString()); });
     connect(editRuleButton, &QToolButton::clicked, this, [this] {
-        if (QListWidgetItem* i = m_ruleList->currentItem())
-            editRule(i->data(Qt::UserRole).toString());
+        if (const QTreeWidgetItem* i = m_ruleList->currentItem(); i && i->childCount() == 0)
+            editRule(i->data(0, Qt::UserRole).toString());
     });
-    connect(m_ruleList, &QListWidget::itemDoubleClicked, this,
-        [this](QListWidgetItem* i) { editRule(i->data(Qt::UserRole).toString()); });
-    connect(m_ruleList, &QListWidget::itemChanged, this, [this](QListWidgetItem* i) {
-        const QString name = i->data(Qt::UserRole).toString();
-        QJsonObject rule = m_projectRules.value(name).toObject();
-        rule.insert("enabled", i->checkState() == Qt::Checked);
+    connect(m_ruleList, &QTreeWidget::itemDoubleClicked, this, [this](QTreeWidgetItem* i) {
+        if (i->childCount() == 0)
+            editRule(i->data(0, Qt::UserRole).toString());
+    });
+    connect(m_ruleList, &QTreeWidget::itemChanged, this, [this](QTreeWidgetItem* i) {
+        const QStringList names = rulesOf(i);
+        const QString action = i->checkState(0) == Qt::Checked ? QStringLiteral("enable") : QStringLiteral("disable");
         // Queued: the answer fills this list again.
-        QMetaObject::invokeMethod(this, [this, name, rule] { emit saveRuleRequested(name, rule, name); }, Qt::QueuedConnection);
+        QMetaObject::invokeMethod(this, [this, names, action] { emit rulesChangeRequested(names, action); }, Qt::QueuedConnection);
     });
     connect(deleteRule, &QToolButton::clicked, this, [this] {
-        if (QListWidgetItem* i = m_ruleList->currentItem())
-            emit deleteRuleRequested(i->data(Qt::UserRole).toString());
+        if (const QTreeWidgetItem* i = m_ruleList->currentItem())
+            emit rulesChangeRequested(rulesOf(i), QStringLiteral("delete"));
     });
     auto* rules = new QWidget(this);
     auto* rulesLayout = new QVBoxLayout(rules);
@@ -442,25 +445,59 @@ void ChecksPanel::editClashSet(const QString& name)
     emit saveClashSetRequested(dialog.name(), dialog.set(), name);
 }
 
+QStringList ChecksPanel::rulesOf(const QTreeWidgetItem* item) const
+{
+    if (item->childCount() == 0)
+        return {item->data(0, Qt::UserRole).toString()};
+    QStringList out;
+    for (int i = 0; i < item->childCount(); ++i)
+        out << item->child(i)->data(0, Qt::UserRole).toString();
+    return out;
+}
+
 void ChecksPanel::setRules(const QJsonObject& rules)
 {
-    if (rules == m_projectRules && m_ruleList->count() == rules.size())
-        return;
-    const QString current = m_ruleList->currentItem() ? m_ruleList->currentItem()->data(Qt::UserRole).toString() : QString();
-    m_projectRules = rules;
     const QSignalBlocker block(m_ruleList);
+    const QString current = m_ruleList->currentItem() ? m_ruleList->currentItem()->data(0, Qt::UserRole).toString() : QString();
+    QSet<QString> closed;
+    for (int i = 0; i < m_ruleList->topLevelItemCount(); ++i)
+        if (const QTreeWidgetItem* t = m_ruleList->topLevelItem(i); t->childCount() > 0 && !t->isExpanded())
+            closed << t->text(0);
+    m_projectRules = rules;
     m_ruleList->clear();
+    QHash<QString, QTreeWidgetItem*> sets;
     for (auto it = rules.begin(); it != rules.end(); ++it) {
         const QJsonObject rule = it.value().toObject();
-        const QString text = RuleDialog::ruleText(rule, m_ruleSubjects), reference = rule.value("reference").toString();
-        auto* item = new QListWidgetItem(QStringLiteral("%1: %2").arg(it.key(), text), m_ruleList);
-        item->setData(Qt::UserRole, it.key());
-        item->setFlags(item->flags() | Qt::ItemIsUserCheckable);
-        item->setCheckState(rule.value("enabled").toBool(true) ? Qt::Checked : Qt::Unchecked);
-        item->setToolTip(reference.isEmpty() ? item->text() : item->text() + QLatin1Char('\n') + reference);
-        if (it.key() == current)
-            m_ruleList->setCurrentItem(item);
+        const QString set = rule.value("set").toString();
+        if (!set.isEmpty() && !sets.contains(set)) {
+            sets.insert(set, new QTreeWidgetItem(m_ruleList, {set}));
+            sets.value(set)->setToolTip(0, rule.value("source").toString());
+        }
+        auto* item = set.isEmpty() ? new QTreeWidgetItem(m_ruleList) : new QTreeWidgetItem(sets.value(set));
+        const bool proposed = rule.value("proposed").toBool();
+        const QString text = QStringLiteral("%1: %2").arg(it.key(), RuleDialog::ruleText(rule, m_ruleSubjects));
+        item->setText(0, proposed ? tr("To approve · %1").arg(text) : text);
+        QStringList tip{text};
+        for (const char* key : {"reference", "quote"})
+            if (const QString t = rule.value(QLatin1String(key)).toString(); !t.isEmpty())
+                tip << t;
+        item->setToolTip(0, tip.join(QLatin1Char('\n')));
+        item->setData(0, Qt::UserRole, it.key());
+        item->setCheckState(0, rule.value("enabled").toBool(true) && !proposed ? Qt::Checked : Qt::Unchecked);
+        QFont font = item->font(0);
+        font.setItalic(proposed);
+        item->setFont(0, font);
     }
+    for (QTreeWidgetItem* set : std::as_const(sets)) {
+        int on = 0;
+        for (int i = 0; i < set->childCount(); ++i)
+            on += set->child(i)->checkState(0) == Qt::Checked;
+        set->setCheckState(0, on == 0 ? Qt::Unchecked : on == set->childCount() ? Qt::Checked : Qt::PartiallyChecked);
+        set->setExpanded(!closed.contains(set->text(0)));
+    }
+    for (QTreeWidgetItemIterator it(m_ruleList); *it && !current.isEmpty(); ++it)
+        if ((*it)->data(0, Qt::UserRole).toString() == current)
+            m_ruleList->setCurrentItem(*it);
 }
 
 void ChecksPanel::setLive(bool on)

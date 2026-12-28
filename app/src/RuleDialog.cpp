@@ -244,6 +244,8 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     , m_limit(new RuleLine(this))
     , m_severity(new QComboBox(this))
     , m_reference(new QLineEdit(this))
+    , m_set(new QLineEdit(this))
+    , m_quote(new QLabel(this))
 {
     setObjectName(QStringLiteral("ruleDialog"));
     setWindowTitle(tr("Rule"));
@@ -263,7 +265,12 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     m_severity->addItem(tr("Error"), QStringLiteral("error"));
     m_severity->addItem(tr("Warning"), QStringLiteral("warning"));
     m_reference->setObjectName(QStringLiteral("ruleReference"));
-    m_reference->setPlaceholderText(tr("Regulation and article"));
+    m_set->setObjectName(QStringLiteral("ruleSet"));
+    m_quote->setObjectName(QStringLiteral("ruleQuote"));
+    m_quote->setTextFormat(Qt::PlainText);
+    m_quote->setWordWrap(true);
+    m_quote->setTextInteractionFlags(Qt::TextSelectableByMouse);
+    m_quote->hide();
 
     auto* when = new QVBoxLayout;
     when->addLayout(m_conditions);
@@ -275,7 +282,9 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     form->addRow(tr("Only when:"), when);
     form->addRow(tr("Must have:"), m_limit);
     form->addRow(tr("Severity:"), m_severity);
-    form->addRow(tr("Reference:"), m_reference);
+    form->addRow(tr("Regulation:"), m_set);
+    form->addRow(tr("Article:"), m_reference);
+    form->addRow(QString(), m_quote);
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     m_ok = buttons->button(QDialogButtonBox::Ok);
     connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
@@ -423,7 +432,10 @@ void RuleDialog::setRule(const QString& name, const QJsonObject& rule)
     m_limit->setLine(rule);
     m_severity->setCurrentIndex(std::max(0, m_severity->findData(rule.value("severity").toString())));
     m_reference->setText(rule.value("reference").toString());
-    m_enabled = rule.value("enabled").toBool(true);
+    m_set->setText(rule.value("set").toString());
+    m_quote->setText(rule.value("quote").toString());
+    m_quote->setVisible(!m_quote->text().isEmpty());
+    m_was = rule;
     validate();
 }
 
@@ -449,7 +461,12 @@ QJsonObject RuleDialog::rule() const
     out.insert("when", when);
     out.insert("severity", m_severity->currentData().toString());
     out.insert("reference", m_reference->text().trimmed());
-    out.insert("enabled", m_enabled);
+    out.insert("enabled", m_was.value("enabled").toBool(true));
+    if (const QString set = m_set->text().trimmed(); !set.isEmpty())
+        out.insert("set", set);
+    for (const char* key : {"source", "quote", "proposed"})
+        if (m_was.contains(QLatin1String(key)))
+            out.insert(QLatin1String(key), m_was.value(QLatin1String(key)));
     return out;
 }
 

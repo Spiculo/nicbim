@@ -1778,7 +1778,7 @@ _EXPORTS = {
         "set_show_on",
         "visible_on",
     ),
-    "rules": ("rule_choices", "rule_list", "save_rule", "delete_rule", "export_rules", "import_rules", "live_check"),  # D413
+    "rules": ("rule_choices", "rule_list", "save_rule", "change_rules", "propose_rules", "export_rules", "import_rules", "live_check"),  # D413
     "checks": (
         "_write_sample_house",
         "cancel_checks",

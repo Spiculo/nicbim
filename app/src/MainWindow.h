@@ -651,7 +651,7 @@ public:
     bool saveClashSet(const QString& name, const QJsonObject& set, const QString& replaces = QString());
     bool deleteClashSet(const QString& name);
     // D413: project rules (rules.py), and the check of what an edit touched, a moment after it.
-    bool editRules(const char* fn, const QStringList& args); // "save_rule", "delete_rule", "import_rules"
+    bool editRules(const char* fn, const QStringList& args); // "save_rule", "change_rules", "import_rules"
     void checkLive();                                       // now, without the wait
     int liveIssueCount() const { return int(m_liveIssues.size()); }
     void showIssue(const QStringList& guids);

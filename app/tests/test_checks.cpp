@@ -6,7 +6,6 @@
 #include <QFile>
 #include <QGuiApplication>
 #include <QLineEdit>
-#include <QListWidget>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -178,14 +177,14 @@ private slots:
         QVERIFY(done.wait(60000));
         kimbim::ChecksPanel* panel = w.checksPanel();
         auto* live = w.findChild<QToolButton*>(QStringLiteral("liveIssues"));
-        auto* list = panel->findChild<QListWidget*>(QStringLiteral("projectRules"));
+        auto* list = panel->findChild<QTreeWidget*>(QStringLiteral("projectRules"));
         QVERIFY(live && list && live->isHidden());
 
         const QJsonObject width{{"source", "quantity"}, {"name", "width"}};
         const QJsonObject doors{{"subject", "doors"}, {"field", width}, {"op", "gte"}, {"value", 1.2}, {"reference", "Art. 7"}};
         emit panel->saveRuleRequested(QStringLiteral("Doors"), doors, QString());
         QCOMPARE(panel->ruleNames(), QStringList{QStringLiteral("Doors")});
-        QCOMPARE(list->item(0)->text(), QStringLiteral("Doors: Doors · Width at least %1 m").arg(QLocale().toString(1.2)));
+        QCOMPARE(list->topLevelItem(0)->text(0), QStringLiteral("Doors: Doors · Width at least %1 m").arg(QLocale().toString(1.2)));
         QVERIFY(w.runChecks({QStringLiteral("rules")}));
         QVERIFY(panel->issueCount() >= 2);
         QVERIFY(panel->issueText(0).contains(QStringLiteral("Art. 7")));
@@ -207,14 +206,34 @@ private slots:
         }
 
         // The tick turns the rule off; its finding goes with the next check, and the list on show follows.
-        list->item(0)->setCheckState(Qt::Unchecked);
+        list->topLevelItem(0)->setCheckState(0, Qt::Unchecked);
         QTRY_VERIFY(!w.projectSettings().value("check_rules").toObject().value("Doors").toObject().value("enabled").toBool(true));
         QTRY_COMPARE_WITH_TIMEOUT(w.liveIssueCount(), 0, 10000);
         QVERIFY(live->isHidden());
         QCOMPARE(panel->issueCount(), 0);
         w.findChild<QAction*>(QStringLiteral("actionUndo"))->trigger();
-        QCOMPARE(list->item(0)->checkState(), Qt::Checked);
-        emit panel->deleteRuleRequested(QStringLiteral("Doors"));
+        QCOMPARE(list->topLevelItem(0)->checkState(0), Qt::Checked);
+        // Rules an agent read in a regulation wait under its name; a tick approves one, or all of them.
+        const QJsonObject proposed{{"name", "Front doors"}, {"subject", "doors"}, {"field", width}, {"op", "gte"}, {"value", 1},
+            {"reference", "Art. 8"}, {"quote", "El ancho no será menor de 1 metro."}};
+        QJsonObject other = proposed;
+        other["name"] = "All doors";
+        QVERIFY(w.editRules("propose_rules", {QStringLiteral("Code"), QStringLiteral("code.pdf"),
+            QString::fromUtf8(QJsonDocument(QJsonArray{proposed, other}).toJson(QJsonDocument::Compact))}));
+        QCOMPARE(list->topLevelItemCount(), 2);
+        QTreeWidgetItem* set = list->topLevelItem(0)->childCount() ? list->topLevelItem(0) : list->topLevelItem(1);
+        QCOMPARE(set->text(0), QStringLiteral("Code"));
+        QCOMPARE(set->checkState(0), Qt::Unchecked);
+        QVERIFY(set->child(0)->toolTip(0).contains(QStringLiteral("menor de 1 metro")));
+        if (qEnvironmentVariableIsSet("SHOT"))
+            panel->grab().save(qEnvironmentVariable("SHOT") + QStringLiteral("/proposed.png"));
+        set->child(0)->setCheckState(0, Qt::Checked);
+        QTRY_VERIFY(!w.projectSettings().value("check_rules").toObject().value("All doors").toObject().contains("proposed"));
+        set = list->topLevelItem(0)->childCount() ? list->topLevelItem(0) : list->topLevelItem(1);
+        QCOMPARE(set->checkState(0), Qt::PartiallyChecked);
+        set->setCheckState(0, Qt::Checked);
+        QTRY_VERIFY(!w.projectSettings().value("check_rules").toObject().value("Front doors").toObject().contains("proposed"));
+        emit panel->rulesChangeRequested(panel->ruleNames(), QStringLiteral("delete"));
         QVERIFY(panel->ruleNames().isEmpty());
     }
 
@@ -228,7 +247,8 @@ private slots:
         QVERIFY(d.rule().isEmpty()); // no limit yet
         const QJsonObject name{{"field", QJsonObject{{"source", "attribute"}, {"name", "LongName"}}}, {"op", "contains"}, {"value", "Bed"}};
         QJsonObject rule{{"subject", "rooms"}, {"when", QJsonArray{name}}, {"field", QJsonObject{{"source", "measure"}, {"name", "narrowest"}}},
-            {"op", "gte"}, {"value", 2.5}, {"severity", "warning"}, {"reference", "Art. 5"}, {"enabled", false}};
+            {"op", "gte"}, {"value", 2.5}, {"severity", "warning"}, {"reference", "Art. 5"}, {"enabled", false},
+            {"set", "Code"}, {"source", "code.pdf"}, {"quote", "2,5 metros"}, {"proposed", true}};
         d.setRule(QStringLiteral("Bedrooms"), rule);
         QCOMPARE(d.rule(), rule);
         QCOMPARE(d.name(), QStringLiteral("Bedrooms"));
