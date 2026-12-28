@@ -3012,6 +3012,27 @@ ES = {
     "Construction s&equence": "S&ecuencia constructiva",
     "Tasks, dates and links, and the building on each day (4D)":
         "Tareas, fechas y vínculos, y el edificio en cada día (4D)",
+    # D412: the cost estimate
+    "Quantity": "Cantidad", "Unit": "Unidad", "Cost": "Costo",
+    "Labour": "Mano de obra", "Equipment": "Equipos", "Other": "Otros", "pcs": "u",
+    "No construction task has elements with a price": "Ninguna tarea de la obra tiene elementos con precio",
+    "Not in the schedule: %1": "Fuera del cronograma: %1",
+    "Cost: %1": "Costo: %1", "Up to here: %1": "Hasta aquí: %1",
+    "Select the elements of these types": "Seleccionar los elementos de estos tipos",
+    "Not measured": "Sin medir",
+    "Select the elements that have no quantity in the unit of their price":
+        "Seleccionar los elementos que no tienen cantidad en la unidad de su precio",
+    "Export IFC...": "Exportar IFC...",
+    "A copy of the model with the bill in it": "Una copia del modelo con el presupuesto",
+    "Currency:": "Moneda:", "Three letters: UYU, USD, EUR...": "Tres letras: UYU, USD, EUR...",
+    "Months": "Meses", "Weeks": "Semanas", "Unit price": "Precio unitario",
+    "%n element(s) not measured in %1": ("%n elemento sin medir en %1", "%n elementos sin medir en %1"),
+    "%n type(s) without a price": ("%n tipo sin precio", "%n tipos sin precio"),
+    "%n element(s) not measured": ("%n elemento sin medir", "%n elementos sin medir"),
+    "Export the cost estimate": "Exportar el presupuesto",
+    "Cost &estimate": "&Presupuesto",
+    "The bill of quantities, its prices and the cost over the schedule (5D)":
+        "Los cómputos, sus precios y el costo en el tiempo (5D)",
 }
 
 # Words that mean something else in another context ("Back" is the view cube's "Posterior"): by

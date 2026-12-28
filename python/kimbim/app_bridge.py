@@ -1596,7 +1596,7 @@ _EXPORTS = {
     "plugins": ("load_plugins", "plugins_folder", "plugins_state", "install_plugin", "plugin_registry",
                 "set_plugin_enabled", "uninstall_plugin", "verify_plugins"),
     "policy": ("policy_refresh", "policy_state"),  # D399
-    "costing": ("cost_estimate", "set_cost_rates"),
+    "costing": ("cost_estimate", "set_cost_rates", "set_cost_currency", "cost_over_time", "export_cost_ifc"),  # D213, D412
     "sequencing": ("construction_schedule", "save_construction_task", "delete_construction_tasks",
                    "assign_construction_task", "unassign_construction_task", "set_construction_calendar",
                    "construction_unscheduled", "generate_construction_schedule", "import_construction_schedule",

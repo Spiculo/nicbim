@@ -73,6 +73,7 @@ class LibraryPanel;
 class ObjectSettingsDialog;
 class ChecksPanel;
 class ConstructionPanel;
+class CostPanel;
 class ConsolePanel;
 class AssistantPanel;
 class ProposalBar;
@@ -287,6 +288,8 @@ public:
     void stopConstruction(); // the whole model again
     QDate constructionDate() const { return m_constructionDate; } // invalid: not simulating
     bool renderConstruction(const QString& out, double seconds, int fps, const QSize& size); // a video
+    CostPanel* costPanel(); // D412: Model > Cost estimate, created and docked on first use
+    bool exportCost(const QString& path); // a copy of the model with the bill in it
     void walkthroughDialog(); // D249: camera path through the model, previewed and rendered to a video (Walkthrough.cpp)
     void showWalkthroughCamera(const QJsonObject& camera); // {eye, target, up, fov} in metres
     void setSectionBox(const Bnd_Box& bounds); // D217/D250: six cut planes around `bounds`; void removes the box
@@ -997,6 +1000,11 @@ private:
     QStringList m_selection;
     UndoHistoryPanel* m_undoPanel = nullptr;
     QPointer<QAction> m_lastCommand;
+    // D412: the cost estimate (CostEstimate.cpp)
+    void editCost(const char* fn, const QString& argument);
+    void refreshCost(bool now = false);
+    CostPanel* m_cost = nullptr;
+    double m_costSeconds = 0;
     // D411: the construction schedule (ConstructionSequence.cpp)
     QJsonObject editConstruction(const char* fn, const QStringList& args);
     void refreshConstruction();

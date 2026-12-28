@@ -102,7 +102,8 @@ DEFAULTS = {
     "sheet_sets": {},  # D172: named sheet subsets for batch publishing {name: [numbers]}
     "drafting_blocks": {},  # D196: reusable 2D blocks by name {shapes: [{kind, points, extra, pen}]}
     "guide_lines": [],  # D202: permanent construction guide lines {id, x1, y1, x2, y2}
-    "cost_rates": {},  # D213: cost estimate rates by type name {rate, unit}
+    "cost_rates": {},  # D213, D412: prices by type name {rate, unit, labour, material, equipment}
+    "currency": "",  # D412: ISO 4217 code of the prices ("" = not chosen)
     "construction_phases": [],  # D214: 4D phases {id, name, start, end}
     "energy_settings": {"wall_u": 0.25, "roof_u": 0.20, "floor_u": 0.25, "window_u": 1.40,
                         "glazing_transmittance": 0.70, "air_changes": 0.50,
@@ -616,6 +617,14 @@ def _error(key: str, value) -> str | None:
                     and isinstance(entry.get("rate"), (int, float)) and not isinstance(entry.get("rate"), bool)
                     and entry["rate"] >= 0 and entry.get("unit") in ("m3", "m2", "m", "pcs")):
                 return "a cost rate needs a type name, a non-negative rate and a unit"
+            for part in ("labour", "material", "equipment"):  # D412
+                v = entry.get(part, 0)
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
+                    return f"the {part} of a cost rate is a non-negative number"
+    if key == "currency":  # D412
+        if not (isinstance(value, str) and (value == "" or (len(value) == 3 and value.isascii() and value.isalpha()
+                                                            and value.isupper()))):
+            return "the currency is a three-letter code such as UYU, USD or EUR"
     if key == "construction_phases":  # D214
         import datetime as _dt
 

@@ -81,6 +81,7 @@ qt_add_library(kimbim_core STATIC
     src/Engineering.cpp
     src/Walkthrough.cpp
     src/ConstructionPanel.cpp src/ConstructionPanel.h src/ConstructionSequence.cpp
+    src/CostPanel.cpp src/CostPanel.h src/CostEstimate.cpp
     src/Units.cpp src/Units.h
     src/NodeGraph.cpp src/NodeGraph.h
 )
@@ -137,6 +138,7 @@ kimbim_test(test_library)
 kimbim_test(test_checks)
 kimbim_test(test_console)
 kimbim_test(test_construction)
+kimbim_test(test_cost)
 kimbim_test(test_properties_panel)
 kimbim_test(test_levels_bar)
 kimbim_test(test_snapper)

@@ -312,6 +312,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `sequence_unassign` | `kimbim sequence unassign` | Take elements out of a task, or out of every task. | yes |
 | `sequence_unscheduled` | `kimbim sequence unscheduled` | The new elements that no task builds. |  |
 | `sequence_update` | `kimbim sequence update` | Change a task of the construction schedule; the tasks that wait for it follow. | yes |
+| `cost_estimate` | `kimbim cost estimate` | The bill of quantities: a row for each type with its quantity, price for one unit (labour, material, equipment, other) and cost, and the totals. |  |
+| `cost_export` | `kimbim cost export` | Write a copy of the model with the bill in it as an IfcCostSchedule: an item for each type with its quantity, price and elements. |  |
+| `cost_over_time` | `kimbim cost over-time` | The cost of the works in each period of the construction schedule, and the sum up to it. |  |
+| `cost_set_prices` | `kimbim cost set-prices` | Set the prices of types and the project's currency. | yes |
 | `checks_ids_report` | `kimbim checks ids-report` | Write the report of the last IDS check as a file. |  |
 | `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model (duplicates, rooms, zero-length walls...). |  |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
