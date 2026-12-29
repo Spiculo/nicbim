@@ -16,6 +16,7 @@ result to select its elements.
 | Schema validation | Errors against the IFC schema. *EXPRESS rules* adds the schema's rules and is slower |
 | IDS | Elements that do not meet the information requirements in your IDS files |
 | Clash detection | Elements that intersect, or that are closer than a distance |
+| Rules | Elements that do not meet the rules of your project |
 | Model checks | Duplicates, rooms without a name or number, walls with no length, elements without a level, doors and windows without a host, and MEP network problems |
 
 ### IDS
@@ -31,6 +32,19 @@ second group empty to check the first one against itself.
 
 - **Hard clash**: the elements intersect by more than the tolerance.
 - **Clearance**: the elements are closer than the distance.
+
+### Rules
+
+NicBim has no building code in it. You add the limits of your project in the *Rules* tab of the *Checks* panel.
+
+- A rule says what elements must have. For example, rooms whose name contains "Bedroom" must have an area of at
+  least 9 m².
+- A rule is an error or a warning. It can name the article it comes from.
+- *File* takes the rules to another project.
+- An AI agent can read a regulation and propose its rules. Approve each one before NicBim uses it.
+
+*Check while drawing* checks the elements that you change. The status bar shows the number of issues. Click it
+for the list.
 
 ## Before you save a version
 

@@ -422,6 +422,7 @@ void MainWindow::buildEngineeringMenu()
                 m_viewport->setElementColors({});
                 return;
             }
+            stopConstruction(); // D411: it colours the elements too
             const QJsonObject r = bridge("utilisation_colours");
             QHash<QString, QColor> map;
             const QJsonObject c = r.value("colours").toObject();

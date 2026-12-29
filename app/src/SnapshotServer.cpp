@@ -315,6 +315,7 @@ private:
         }
         for (const QString& g : readGuids(req.value("highlight")))
             colours.insert(g, kHighlight);
+        const QStringList hide = readGuids(req.value("hide"));
         const QStringList frame = readGuids(req.value("frame"));
         const bool isolate = req.value("isolate").toBool(false);
         const QJsonValue cut = req.value("cut");
@@ -371,6 +372,8 @@ private:
                 v->view()->FitAll(box, 0.05, false);
             }
         }
+        if (!hide.isEmpty()) // after the fit: the camera is the same whatever is hidden (D411: a day of the works)
+            v->setHidden(hide, true);
         v->view()->ZFitAll();
         const QImage image = style == QLatin1String("pathtrace")
             ? v->renderPhoto(size.width(), size.height(), 4, true)

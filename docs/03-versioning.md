@@ -175,6 +175,39 @@ Missing → deleted           88
 
 Heuristic matches require confirmation. The import then becomes an ordinary commit, and its diff is a normal Compare.
 
+This import **replaces** the model with the returned file. Drawings, sheets and other NicBim data that the other program
+did not keep are lost in the new version. To keep them, merge the file in the app.
+
+### A returned IFC file in the app
+
+*File › Merge a returned IFC...* (D414, `kimbim.exchange`) merges the changes of the file into the open model:
+
+1. Export the whole model with *File › Export IFC...* and give the file to the other person. The app remembers this file.
+2. Later, choose the file that came back. The app compares it with the sent file and with the open model.
+3. Tick the changes to accept and choose *Apply*. They are one undo step.
+
+**How elements are recognised.** First by GlobalId. Then by the same shape in the same place, by `Tag`, by a near element
+with the same name or size, and by a name and size that only one element has. A file with another origin, rotation, unit
+or IFC version is converted first.
+
+**Changes:** moved, other shape, other level, properties, renamed, new properties, new elements, missing in the file.
+
+| Not ticked at the start | Reason |
+|---|---|
+| *Changed here too* | Both sides changed it since the file was sent. Applying it replaces your change |
+| Missing in the file, without the sent file or when a third of the elements is missing | The file can be a part of the model |
+| New properties | Other programs write many of their own |
+| Renamed, without the sent file | The program can have its own names. Names such as `Basic Wall:Generic 200:345678` are ignored |
+
+**Not a change:** corners of joined walls that the other program cuts in another way, and differences under 2 mm.
+
+**Straight walls of NicBim** are redrawn with the new ends and height. They keep their layers, joins, doors and windows.
+Other elements take the shape from the file, so they can lose their parameters. Elements made of parts, such as stairs
+and curtain walls, are listed but cannot be applied: change them by hand.
+
+If the other program can keep the original GlobalIds, ask for that. If the file comes back with other ids, elements are
+found by their shape and place.
+
 ## Object history ("blame")
 
 For any object or property, walk the commits that changed its record. Each step is cheap because the path is known (`objects/<aa>/<bb>/<id>.json`). The index (`.kimbim/index.db`) caches object → commits for speed.

@@ -1367,7 +1367,7 @@ void MainWindow::groupModelMenu()
                 "actionOpeningSize", "actionSkylight", "actionCornerWindow", "actionCurtainWallSettings",
                 "actionGridSystem", "actionShaft", "actionBeamSystem", "actionLintels", "actionSills", "actionReveals", "actionWallHandrail"}},
         {tr("&Finishes"), "modelMenuFinishes", {"actionFloorFinish", "actionSkirting", "actionWallFinish"}},
-        {tr("&Massing and form"), "modelMenuMassing", {"actionMassingBox", "actionPushPull", "actionVisualScripts", "actionVisualGraph"}},
+        {tr("&Massing and form"), "modelMenuMassing", {"actionMassingBox", "actionGenerateBuilding", "actionPushPull", "actionVisualScripts", "actionVisualGraph"}},
         {tr("&Site"), "modelMenuSite", {"actionTerrain", "actionTerrainPoints", "actionBuildingPad", "actionKerb", "actionRoadMarking", "actionPlantingArea"}},
         {tr("&Annotation and 2D"), "modelMenuAnnotation",
             {"actionTagAll", "actionInteriorElevations", "actionAreaLabel", "actionDetailOnly", "actionDetailOnlyClear", "actionAutoDimension", "actionOverallDimension", "actionGridDimension", "actionKeynotes",

@@ -30,7 +30,7 @@ SETTINGS = {
                  "layer_combinations", "purposes", "renovation_filters", "renovation_styles", "tag_styles"),
     "sheets": ("title_block_templates",),
     "types": ("wall_profiles", "mep_families"),
-    "rules": ("precommit_checks", "ids_files", "clash_sets", "check_tolerance", "check_clearance",
+    "rules": ("precommit_checks", "ids_files", "clash_sets", "check_rules", "check_tolerance", "check_clearance",
               "check_ignore_joined", "check_partial_duplicates", "stair_rules", "agent_changes", "agent_scripts"),
 }
 AREAS = tuple(SETTINGS)
@@ -44,7 +44,7 @@ MODES = ("changes", "all")
 # Settings that are tables of named entries: compared entry by entry.
 TABLES = {"pen_sets", "line_types", "fill_patterns", "element_styles", "visibility_sets", "override_sets",
           "layer_combinations", "purposes", "renovation_filters", "renovation_styles", "tag_styles",
-          "title_block_templates", "wall_profiles", "mep_families", "ids_files", "clash_sets"}
+          "title_block_templates", "wall_profiles", "mep_families", "ids_files", "clash_sets", "check_rules"}
 TOLERANCE = 1e-6
 MAX_ITEMS = 200  # per area in the answer; the counts are always complete
 

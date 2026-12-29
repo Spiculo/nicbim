@@ -71,6 +71,18 @@ Select two or more elements. The first one is the target.
 *Model › Massing and form › Massing box…* makes a simple volume with floor-area totals. *Push/pull…*
 moves a face of a massing box or a mesh. You can then make walls, slabs and roofs from its faces.
 
+## Generate a building
+
+*Model › Massing and form › Generate building…* makes options for a house or a small apartment building.
+
+1. Enter the rooms with their areas, the plot, the setbacks and the limits. If the site has a boundary, NicBim uses it.
+2. Press *Generate*. Each option shows its plan, area, height, cost and issues with the
+   [rules](checks-and-issues.md#rules) of the project.
+3. Choose an option and press *Create*.
+
+The building has normal walls, slabs, stairs, rooms, doors, windows and a roof. You can edit them or undo them in one
+step. The plans are rectangles.
+
 ## Undo
 
 **Ctrl+Z** undoes and **Ctrl+Y** or **Ctrl+Shift+Z** repeats. The *Undo history* panel lists the steps.

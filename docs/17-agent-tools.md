@@ -134,6 +134,40 @@ come from the same drawing generator as the *Drawings* tab. The first 3D picture
 longer while the renderer starts. An SVG snapshot is returned as text, not as an image, because many MCP clients do
 not display `image/svg+xml`.
 
+`sequence_snapshot` gives a picture of the building on a date of the construction schedule, and `sequence_render` a
+video of the whole schedule (it needs `ffmpeg`).
+
+## Rules from a regulation
+
+NicBim has no building code in it (D413). An agent can read one and propose its rules:
+
+1. Give the agent the regulation: a PDF, text or HTML file (`rules_read` reads it, also in the Assistant), or a web page
+   if the agent can open pages. For example: *"Read ~/normativa.pdf, chapter 3, and propose its rules for bedrooms."*
+2. The agent proposes the rules (`rules_propose`). Each one has the article and its exact words.
+3. The *Rules* tab of the Checks panel lists them under the name of the regulation as *To approve*. Double-click one to
+   see the words and change the rule. A tick approves it; a tick on the regulation approves all of its rules. A rule that
+   is not approved is never checked.
+
+*File › Export...* saves approved rules as a file that other projects can load.
+
+A scanned PDF has no text, so `rules_read` cannot read it.
+
+The Montevideo rules for dwellings are ready as a file to load: [rules](rules/README.md).
+
+## A returned IFC file
+
+`exchange_review` compares an IFC file from Revit, Archicad or another program with the model and lists the changes, each
+with an id. Give it the file that was sent too (`sent`): then it knows who made a change. `exchange_apply` merges the
+changes with the given ids, or all that are safe to accept, as one undo step. See
+[03](03-versioning.md#a-returned-ifc-file-in-the-app).
+
+## A generated building
+
+`generator_options` makes options for a house or a small apartment building from a brief: a room list, the plot and its
+limits. NicBim calculates the plans; the agent only fills in the brief. `generator_limits` gives the plot of the site and the
+limits of the project's rules. Show the options to the user, then call `generator_create` with the same brief and the id of
+the chosen one. It is one undo step.
+
 ## The Assistant panel
 
 *View › Panels › Assistant* docks a chat with the model. It uses the same tools and the same live session as an
@@ -304,8 +338,37 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `schedules_get` | `kimbim schedules get` | Compute a schedule: its columns, rows (with the GlobalIds each row stands for), totals and count. |  |
 | `schedules_list` | `kimbim schedules list` | List the schedules (door, window, wall... tables) with the classes and fields of each. |  |
 | `schedules_save` | `kimbim schedules save` | Create or change a schedule definition (stored in the project settings). | yes |
+| `sequence_add` | `kimbim sequence add` | Add a task to the construction schedule. | yes |
+| `sequence_assign` | `kimbim sequence assign` | Give elements to a task. | yes |
+| `sequence_calendar` | `kimbim sequence calendar` | Set the weekdays people work and the holidays. | yes |
+| `sequence_delete` | `kimbim sequence delete` | Delete tasks and the tasks inside them. | yes |
+| `sequence_generate` | `kimbim sequence generate` | Make a schedule from the model: a task for each trade on each level, linked in building order, with its elements. | yes |
+| `sequence_import` | `kimbim sequence import` | Import a schedule from Microsoft Project (XML) or Primavera P6 (XER). | yes |
+| `sequence_list` | `kimbim sequence list` | List the construction schedule: every task with its number, dates, working days, links, slack, whether it is on the critical path and its elements, and the work calendar. |  |
+| `sequence_render` | `kimbim sequence render` | Render the construction schedule into a video, from its first day to the finished building. |  |
+| `sequence_snapshot` | `kimbim sequence snapshot` | A 3D picture of the building as it stands on a date: what is not built yet is hidden, and what is being built, demolished, up for a while or worked on has a colour. |  |
+| `sequence_unassign` | `kimbim sequence unassign` | Take elements out of a task, or out of every task. | yes |
+| `sequence_unscheduled` | `kimbim sequence unscheduled` | The new elements that no task builds. |  |
+| `sequence_update` | `kimbim sequence update` | Change a task of the construction schedule; the tasks that wait for it follow. | yes |
+| `cost_estimate` | `kimbim cost estimate` | The bill of quantities: a row for each type with its quantity, price for one unit (labour, material, equipment, other) and cost, and the totals. |  |
+| `cost_export` | `kimbim cost export` | Write a copy of the model with the bill in it as an IfcCostSchedule: an item for each type with its quantity, price and elements. |  |
+| `cost_over_time` | `kimbim cost over-time` | The cost of the works in each period of the construction schedule, and the sum up to it. |  |
+| `cost_set_prices` | `kimbim cost set-prices` | Set the prices of types and the project's currency. | yes |
 | `checks_ids_report` | `kimbim checks ids-report` | Write the report of the last IDS check as a file. |  |
-| `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model (duplicates, rooms, zero-length walls...). |  |
+| `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see rules.list). |  |
+| `rules_delete` | `kimbim rules delete` | Delete rules of the project. | yes |
+| `rules_export` | `kimbim rules export` | Write the project's rules as a JSON file, for another project. |  |
+| `rules_fields` | `kimbim rules fields` | What a rule can ask of each subject (rooms, doors, stairs, building...): its fields, with their kind (length in m, area in m2, percent, count or text). |  |
+| `rules_import` | `kimbim rules import` | Add the rules of a file made with rules.export. | yes |
+| `rules_list` | `kimbim rules list` | The project's rules by name. |  |
+| `rules_propose` | `kimbim rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | yes |
+| `rules_read` | `kimbim rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
+| `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
+| `exchange_apply` | `kimbim exchange apply` | Merge changes of a returned IFC file into the model, as one undo step. | yes |
+| `exchange_review` | `kimbim exchange review` | Compare an IFC file that comes back from another program with the model: moved, other shape, properties, new and missing elements. |  |
+| `generator_create` | `kimbim generator create` | Build an option as normal, editable elements in one undo step: walls, slabs, stairs, rooms, doors, windows, a roof. | yes |
+| `generator_limits` | `kimbim generator limits` | What a building generated here must follow: the plot of the site and the limits of the project's rules, with the defaults of a brief and the wall and slab types. |  |
+| `generator_options` | `kimbim generator options` | Make options for a house or a small apartment building from a room list and the plot: size, room areas, coverage, height, cost and rule issues of each. |  |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |
 | `levels_edit` | `kimbim levels edit` | Rename a level or move it to a new elevation. | yes |

@@ -66,6 +66,6 @@ D400 to D406 removed the limits that were listed here before. These remain:
 
 | Gap | Note |
 |---|---|
-| Building code checks (exits, accessibility, fire) | Needs a rule set for each country. IDS checks and clash detection exist |
+| Building code checks (exits, accessibility, fire) | Rules with the user's own limits exist (D413). Checks of escape routes are not built. IDS checks and clash detection exist |
 | Comfort and daylight | Needs weather data and a validated engine, such as EnergyPlus or Radiance, as a separate program |
 | Dimension and geometry constraints in sketches | Gate G3 (D387): SolveSpace `libslvs` is recommended |

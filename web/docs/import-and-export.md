@@ -33,6 +33,17 @@ annotations, spaces and openings. You can also rename properties, one per line:
 Pset_WallCommon.FireRating=FireResistance
 ```
 
+### Merge a file that comes back
+
+*File › Merge a returned IFC…* compares a file from Revit, Archicad or another program with the open model.
+
+1. Choose the file that came back. Choose the file that you sent too, if you have it. Then NicBim lists only what the
+   other program changed.
+2. Tick the changes to accept. NicBim marks an element that changed on both sides.
+3. Press *Apply*. The changes are one undo step. Your drawings and sheets stay.
+
+### Import a newer export as a version
+
 To bring a newer export from another program into a project, use the command line. NicBim matches the
 objects to the ones it already has, so their history continues:
 

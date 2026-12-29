@@ -37,8 +37,10 @@ These documents guide development. They come from the original spec (`../doc.md`
 | 31 | [Render Quality](31-render-quality.md) | Proposed: why pictures are limited on macOS, a Cycles render path, materials, lamps, export faults, and when a GPU server helps |
 | 32 | [Tools that are not built yet](32-deferred-tools.md) | CFD, automatic routing and the limits of the December 2026 tools |
 | 33 | [Organization Policy](33-organization-policy.md) | Protected areas, one policy for each organization, approval on NicGit, warnings in the app, and no limits without a policy |
+| 34 | [Pending work](34-pending.md) | What is not done, and who it waits for |
 | — | [Decision Log](decisions.md) | Every architectural decision and its status |
 | — | [Open Questions](open-questions.md) | What is still undecided |
+| — | [Rule files](rules/README.md) | Building rules to load in a project: Montevideo dwellings |
 | — | [Glossary](glossary.md) | BIM / IFC / VCS terms |
 
 ## Status labels used in these docs

@@ -344,6 +344,7 @@ public:
     bool showsOverlay(const Handle(AIS_InteractiveObject)& obj, const Handle(V3d_View)& view) const;
     Handle(AIS_InteractiveObject) gridObject() const { return m_grid; }
     Bnd_Box boundsOf(const QStringList& guids) const; // all visible elements when empty
+    QStringList elementsNear(const QStringList& guids, double gap) const; // D413: whose box is within `gap` (m) of theirs
     // The box of these elements' meshes (the building's), less the far outliers of a georeferenced
     // site: what a drawing frames. Void if none of them is shown.
     Bnd_Box buildingBounds(const QStringList& guids) const;

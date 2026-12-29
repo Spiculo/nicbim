@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QDate>
 #include <QPointer>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -71,6 +72,8 @@ class FindSelectPanel;
 class LibraryPanel;
 class ObjectSettingsDialog;
 class ChecksPanel;
+class ConstructionPanel;
+class CostPanel;
 class ConsolePanel;
 class AssistantPanel;
 class ProposalBar;
@@ -280,6 +283,16 @@ public:
     void applySun();
     void sunDialog();
     void sunAnimationDialog(); // D198: render frames as the sun moves over a time range
+    ConstructionPanel* constructionPanel(); // D411: Model > Construction sequence, created and docked on first use
+    bool generateConstruction(const QDate& start, bool replace); // a schedule from the model's elements
+    bool importConstruction(const QString& path); // Microsoft Project XML, Primavera XER
+    void showConstructionDate(const QDate& date); // the building as it stands that day
+    void playConstruction(bool on);
+    void stopConstruction(); // the whole model again
+    QDate constructionDate() const { return m_constructionDate; } // invalid: not simulating
+    bool renderConstruction(const QString& out, double seconds, int fps, const QSize& size); // a video
+    CostPanel* costPanel(); // D412: Model > Cost estimate, created and docked on first use
+    bool exportCost(const QString& path); // a copy of the model with the bill in it
     void walkthroughDialog(); // D249: camera path through the model, previewed and rendered to a video (Walkthrough.cpp)
     void showWalkthroughCamera(const QJsonObject& camera); // {eye, target, up, fov} in metres
     void setSectionBox(const Bnd_Box& bounds); // D217/D250: six cut planes around `bounds`; void removes the box
@@ -646,6 +659,18 @@ public:
     bool exportIdsReport(const QString& path);
     bool saveClashSet(const QString& name, const QJsonObject& set, const QString& replaces = QString());
     bool deleteClashSet(const QString& name);
+    // D415: the building generator (Generator.cpp)
+    void generateBuildingDialog();
+    bool createBuilding(const QJsonObject& brief, int option);
+    // D414: an IFC file comes back from another program: its changes, then the chosen ones (Exchange.cpp)
+    QJsonObject reviewReturned(const QString& path, const QString& sent = QString());
+    bool reviewReturnedFile(const QString& path); // with the dialog
+    bool applyReturned(const QJsonArray& ids);
+    void rememberSentFile(const QString& path); // the last whole export: what a returned file is compared with
+    // D413: project rules (rules.py), and the check of what an edit touched, a moment after it.
+    bool editRules(const char* fn, const QStringList& args); // "save_rule", "change_rules", "import_rules"
+    void checkLive();                                       // now, without the wait
+    int liveIssueCount() const { return int(m_liveIssues.size()); }
     void showIssue(const QStringList& guids);
     // M6: the pre-commit check results recorded with a version, in a dialog.
     void showVersionChecks(const QString& rev);
@@ -810,6 +835,8 @@ private:
     bool commitVersion(const QString& message);
     void saveAsFolderDialog();
     void exportIfcDialog();
+    void reviewReturnedDialog(); // D414
+    QString sentFileKey();
     void newProjectDialog();
     void saveAsTemplateDialog();
     void changeSchemaDialog();
@@ -1003,6 +1030,38 @@ private:
     QStringList m_selection;
     UndoHistoryPanel* m_undoPanel = nullptr;
     QPointer<QAction> m_lastCommand;
+    // D413: the check while drawing (Checks.cpp)
+    void noteLiveEdit(const QJsonObject& geometry);
+    void showLiveIssues();
+    void updateLiveIssues(const QString& newest);
+    QTimer* m_liveTimer = nullptr;
+    QSet<QString> m_liveChanged, m_liveRemoved;
+    QJsonArray m_liveIssues;
+    double m_liveSeconds = 0;
+    bool m_liveShown = false; // the panel's results are these
+    // D412: the cost estimate (CostEstimate.cpp)
+    void editCost(const char* fn, const QString& argument);
+    void refreshCost(bool now = false);
+    CostPanel* m_cost = nullptr;
+    double m_costSeconds = 0;
+    // D411: the construction schedule (ConstructionSequence.cpp)
+    QJsonObject editConstruction(const char* fn, const QStringList& args);
+    void refreshConstruction();
+    bool loadConstructionTimeline();
+    void applyConstruction();
+    void constructionTick();
+    void generateConstructionDialog();
+    void constructionCalendarDialog();
+    void constructionVideoDialog();
+    ConstructionPanel* m_construction = nullptr;
+    QTimer* m_constructionTimer = nullptr;
+    QElapsedTimer m_constructionClock;
+    QDate m_constructionDate, m_constructionPlayFrom, m_constructionStart, m_constructionFinish;
+    double m_constructionSpeed = 0;
+    QVector<QPair<QDate, QHash<QString, QString>>> m_constructionSteps; // what changes on each date
+    int m_constructionApplied = -1;
+    QHash<QString, QString> m_constructionState; // GlobalId -> its state on the day shown
+    QSet<QString> m_layerHiddenNow, m_layerLockedNow; // without the simulation
     QPointer<QDialog> m_walkthroughDialog; // D249: the one modeless Walkthrough dialog
     QAction* m_repeatLast = nullptr;
     QAction* m_objectSnaps = nullptr;

@@ -132,7 +132,8 @@ def test_prices_go_to_the_rows_and_a_summary(house):
 
 def test_a_rate_measures_in_its_own_unit(house):
     def quantity(unit):
-        rows = call("cost_estimate", json.dumps({"Exterior 300": unit}))["rows"]
+        assert call("set_cost_rates", json.dumps([{"type": "Exterior 300", "unit": unit, "rate": 1}]))["ok"]
+        rows = call("cost_estimate")["rows"]
         return next(r for r in rows if r["type"] == "Exterior 300")["quantity"]
 
     assert (quantity("m3"), quantity("m2"), quantity("m"), quantity("pcs")) == pytest.approx((25.2, 84, 28, 4))

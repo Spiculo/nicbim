@@ -4,6 +4,7 @@
 #include "QolTools.h"
 #include "Tracker.h"
 #include "Units.h"
+#include "ConstructionPanel.h"
 #include "DockLayout.h"
 #include "ShortcutsDialog.h"
 #include <DockManager.h>
@@ -291,6 +292,7 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
         }
     });
     connect(m_status, &StatusStrip::agentDisconnectRequested, this, &MainWindow::stopAgentLive);
+    connect(m_status, &StatusStrip::liveIssuesRequested, this, &MainWindow::showLiveIssues); // D413
     m_agentPoll = new QTimer(this);
     m_agentPoll->setInterval(150);
     connect(m_agentPoll, &QTimer::timeout, this, &MainWindow::pollAgentLive);
@@ -661,6 +663,9 @@ void MainWindow::resizeEvent(QResizeEvent* event)
 
 MainWindow::~MainWindow()
 {
+    stopConstruction();
+    if (m_construction)
+        m_construction->disconnect(this); // hidden with the window, after its 3D view has gone
     stopAgentLive(); // the live discovery entry must go with the window
     bridge("discard_journal"); // D235: an orderly end is no crash: the operation log goes (a timed copy stays)
     for (QThread* t : std::as_const(m_drawingThreads))
@@ -715,6 +720,10 @@ void MainWindow::buildMenus()
     exportIfc->setObjectName(QStringLiteral("actionExportIfc"));
     exportIfc->setToolTip(tr("Export the model, a selection, a level or some classes to an IFC file"));
     connect(exportIfc, &QAction::triggered, this, &MainWindow::exportIfcDialog);
+    QAction* reviewIfc = file->addAction(tr("Merge a returned &IFC...")); // D414
+    reviewIfc->setObjectName(QStringLiteral("actionReviewIfc"));
+    reviewIfc->setToolTip(tr("Review the changes that Revit, Archicad or another program made in an exported IFC"));
+    connect(reviewIfc, &QAction::triggered, this, &MainWindow::reviewReturnedDialog);
     QAction* changeSchema = file->addAction(tr("Change IFC &schema...")); // D241: IFC2X3 / IFC4 / IFC4X3
     changeSchema->setObjectName(QStringLiteral("actionChangeSchema"));
     changeSchema->setToolTip(tr("Convert the model to IFC4 or IFC4X3 (in a project, as a version of its own)"));
@@ -3492,6 +3501,7 @@ bool MainWindow::newProject()
 
 void MainWindow::resetForNewModel()
 {
+    stopConstruction();
     stopAgentLive();
     closePlanTabs(); // the old model's levels
     m_viewport->clear();
@@ -3510,6 +3520,8 @@ void MainWindow::resetForNewModel()
     refreshAnnotations();
     refreshDrawings();
     refreshSheets();
+    refreshConstruction();
+    refreshCost(true);
     m_status->showMessage(tr("New project"));
 }
 
@@ -4058,6 +4070,10 @@ void MainWindow::buildModelingToolbar()
     toggleParts->setObjectName(QStringLiteral("actionToggleParts"));
     toggleParts->setToolTip(tr("Show the parts or the original body of the selected divided elements"));
     connect(toggleParts, &QAction::triggered, this, &MainWindow::togglePartsCommand);
+    QAction* generate = model->addAction(tr("&Generate building...")); // D415
+    generate->setObjectName(QStringLiteral("actionGenerateBuilding"));
+    generate->setToolTip(tr("Houses and apartment buildings from a room list and the limits of the plot"));
+    connect(generate, &QAction::triggered, this, &MainWindow::generateBuildingDialog);
     QAction* massingBox = model->addAction(tr("Massing &box...")); // D201
     massingBox->setObjectName(QStringLiteral("actionMassingBox"));
     massingBox->setToolTip(tr("A conceptual massing box on the active level, with floor-area totals"));
@@ -4242,198 +4258,14 @@ void MainWindow::buildModelingToolbar()
         setSelection(inserted);
         m_status->showMessage(tr("Corner window added"));
     });
-    QAction* costEstimate = model->addAction(tr("Cost &estimate...")); // D213
+    QAction* costEstimate = model->addAction(tr("Cost &estimate")); // D213, D412
     costEstimate->setObjectName(QStringLiteral("actionCostEstimate"));
-    costEstimate->setToolTip(tr("Set rates by type and see the bill of quantities and total"));
-    connect(costEstimate, &QAction::triggered, this, [this] {
-        const QJsonObject estimate = bridge("cost_estimate");
-        if (!estimate.value("ok").toBool()) {
-            showError(tr("Cost estimate"), estimate.value("error").toString());
-            return;
-        }
-        QDialog dialog(this);
-        dialog.setWindowTitle(tr("Cost estimate"));
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* table = new QTableWidget(&dialog);
-        table->setColumnCount(5);
-        table->setHorizontalHeaderLabels({tr("Type"), tr("Unit"), tr("Quantity"), tr("Rate"), tr("Cost")});
-        const QJsonArray rows = estimate.value("rows").toArray();
-        table->setRowCount(rows.size());
-        for (int i = 0; i < rows.size(); ++i) {
-            const QJsonObject r = rows.at(i).toObject();
-            auto* typeItem = new QTableWidgetItem(r.value("type").toString());
-            typeItem->setFlags(typeItem->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 0, typeItem);
-            auto* unitBox = new QComboBox; // D400: what the price is for
-            for (const char* unit : {"m3", "m2", "m", "pcs"})
-                unitBox->addItem(QString::fromLatin1(unit));
-            unitBox->setCurrentText(r.value("unit").toString());
-            table->setCellWidget(i, 1, unitBox);
-            auto* qty = new QTableWidgetItem(QString::number(r.value("quantity").toDouble(), 'f', 3));
-            qty->setFlags(qty->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 2, qty);
-            table->setItem(i, 3, new QTableWidgetItem(QString::number(r.value("rate").toDouble(), 'f', 2)));
-            auto* costItem = new QTableWidgetItem(QString::number(r.value("cost").toDouble(), 'f', 2));
-            costItem->setFlags(costItem->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 4, costItem);
-        }
-        table->resizeColumnsToContents();
-        layout->addWidget(table);
-        auto* total = new QLabel(&dialog);
-        layout->addWidget(total);
-        const auto unitOf = [table](int row) { return qobject_cast<QComboBox*>(table->cellWidget(row, 1))->currentText(); };
-        const auto recalculate = [table, total] {
-            double sum = 0.0;
-            const QSignalBlocker block(table);
-            for (int i = 0; i < table->rowCount(); ++i) {
-                const double cost = table->item(i, 2)->text().toDouble() * table->item(i, 3)->text().toDouble();
-                table->item(i, 4)->setText(QString::number(cost, 'f', 2));
-                sum += cost;
-            }
-            total->setText(tr("Total: %1").arg(QString::number(sum, 'f', 2)));
-        };
-        recalculate();
-        connect(table, &QTableWidget::itemChanged, &dialog, [recalculate](QTableWidgetItem* item) {
-            if (item->column() == 3)
-                recalculate();
-        });
-        for (int i = 0; i < rows.size(); ++i)
-            connect(qobject_cast<QComboBox*>(table->cellWidget(i, 1)), &QComboBox::currentTextChanged, &dialog,
-                [this, table, i, recalculate](const QString& unit) { // measured again in the new unit
-                    const QString type = table->item(i, 0)->text();
-                    const QString units = QString::fromUtf8(QJsonDocument(QJsonObject{{type, unit}}).toJson(QJsonDocument::Compact));
-                    double quantity = 0.0;
-                    for (const auto& v : bridge("cost_estimate", {units}).value("rows").toArray())
-                        if (v.toObject().value("type").toString() == type)
-                            quantity += v.toObject().value("quantity").toDouble();
-                    table->item(i, 2)->setText(QString::number(quantity, 'f', 3));
-                    recalculate();
-                });
-        auto* costButtons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-        layout->addWidget(costButtons);
-        connect(costButtons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        connect(costButtons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        if (dialog.exec() != QDialog::Accepted)
-            return;
-        QJsonArray changes;
-        for (int i = 0; i < table->rowCount(); ++i) {
-            changes.append(QJsonObject{{"type", table->item(i, 0)->text()},
-                {"rate", table->item(i, 3)->text().toDouble()}, {"unit", unitOf(i)}});
-        }
-        const QJsonObject r = bridge("set_cost_rates",
-            {QString::fromUtf8(QJsonDocument(changes).toJson(QJsonDocument::Compact))});
-        if (!r.value("ok").toBool()) {
-            showError(tr("Cost estimate"), r.value("error").toString());
-            return;
-        }
-        m_status->showMessage(tr("Cost rates saved"));
-    });
-    QAction* sequence = model->addAction(tr("Construction s&equence...")); // D214
+    costEstimate->setToolTip(tr("The bill of quantities, its prices and the cost over the schedule (5D)"));
+    connect(costEstimate, &QAction::triggered, this, [this] { costPanel(); });
+    QAction* sequence = model->addAction(tr("Construction s&equence")); // D411
     sequence->setObjectName(QStringLiteral("actionConstructionSequence"));
-    sequence->setToolTip(tr("Dated phases and the elements assigned to them (4D)"));
-    connect(sequence, &QAction::triggered, this, [this] {
-        QDialog dialog(this);
-        dialog.setWindowTitle(tr("Construction sequence"));
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* table = new QTableWidget(&dialog);
-        table->setColumnCount(5);
-        table->setHorizontalHeaderLabels({tr("Phase"), tr("Start"), tr("End"), tr("Days"), tr("Elements")});
-        table->setSelectionBehavior(QAbstractItemView::SelectRows);
-        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        layout->addWidget(table);
-        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-        auto* add = buttons->addButton(tr("Add..."), QDialogButtonBox::ActionRole);
-        auto* edit = buttons->addButton(tr("Edit..."), QDialogButtonBox::ActionRole);
-        auto* del = buttons->addButton(tr("Delete"), QDialogButtonBox::ActionRole);
-        auto* assign = buttons->addButton(tr("Assign selection"), QDialogButtonBox::ActionRole);
-        layout->addWidget(buttons);
-        QJsonArray phases;
-        auto show = [&] {
-            phases = bridge("phases").value("phases").toArray();
-            table->setRowCount(phases.size());
-            for (int i = 0; i < phases.size(); ++i) {
-                const QJsonObject p = phases.at(i).toObject();
-                table->setItem(i, 0, new QTableWidgetItem(p.value("name").toString()));
-                table->setItem(i, 1, new QTableWidgetItem(p.value("start").toString()));
-                table->setItem(i, 2, new QTableWidgetItem(p.value("end").toString()));
-                const QDate start = QDate::fromString(p.value("start").toString(), Qt::ISODate);
-                const QDate end = QDate::fromString(p.value("end").toString(), Qt::ISODate);
-                table->setItem(i, 3, new QTableWidgetItem(QString::number(start.daysTo(end) + 1)));
-                table->setItem(i, 4, new QTableWidgetItem(QString::number(p.value("count").toInt())));
-            }
-            table->resizeColumnsToContents();
-        };
-        auto editPhase = [&](bool isNew) {
-            const int row = table->currentRow();
-            if (!isNew && (row < 0 || row >= phases.size()))
-                return;
-            const QJsonObject current = isNew ? QJsonObject() : phases.at(row).toObject();
-            QDialog phaseDialog(&dialog);
-            phaseDialog.setWindowTitle(isNew ? tr("Add phase") : tr("Edit phase"));
-            auto* form = new QFormLayout(&phaseDialog);
-            auto* name = new QLineEdit(current.value("name").toString(), &phaseDialog);
-            auto* start = new QDateEdit(QDate::fromString(current.value("start").toString(), Qt::ISODate), &phaseDialog);
-            auto* end = new QDateEdit(QDate::fromString(current.value("end").toString(), Qt::ISODate), &phaseDialog);
-            if (isNew) {
-                start->setDate(QDate::currentDate());
-                end->setDate(QDate::currentDate().addDays(7));
-            }
-            for (QDateEdit* d : {start, end}) {
-                d->setCalendarPopup(true);
-                d->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-            }
-            form->addRow(tr("Name:"), name);
-            form->addRow(tr("Start:"), start);
-            form->addRow(tr("End:"), end);
-            auto* okButtons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &phaseDialog);
-            form->addRow(okButtons);
-            connect(okButtons, &QDialogButtonBox::accepted, &phaseDialog, &QDialog::accept);
-            connect(okButtons, &QDialogButtonBox::rejected, &phaseDialog, &QDialog::reject);
-            if (phaseDialog.exec() != QDialog::Accepted)
-                return;
-            const QJsonObject r = bridge("save_phase", {name->text(), start->date().toString(Qt::ISODate),
-                end->date().toString(Qt::ISODate), QString(), current.value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Phase"), r.value("error").toString());
-                return;
-            }
-            show();
-        };
-        connect(add, &QPushButton::clicked, &dialog, [&] { editPhase(true); });
-        connect(edit, &QPushButton::clicked, &dialog, [&] { editPhase(false); });
-        connect(del, &QPushButton::clicked, &dialog, [&] {
-            const int row = table->currentRow();
-            if (row < 0 || row >= phases.size())
-                return;
-            const QJsonObject r = bridge("delete_phase", {phases.at(row).toObject().value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Delete phase"), r.value("error").toString());
-                return;
-            }
-            afterEdit(r);
-            show();
-        });
-        connect(assign, &QPushButton::clicked, &dialog, [&] {
-            const int row = table->currentRow();
-            if (row < 0 || row >= phases.size())
-                return;
-            if (m_selection.isEmpty()) {
-                m_status->showMessage(tr("Select the elements first"));
-                return;
-            }
-            const QJsonObject r = bridge("assign_phase", {jsonList(m_selection),
-                phases.at(row).toObject().value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Assign phase"), r.value("error").toString());
-                return;
-            }
-            afterEdit(r);
-            show();
-        });
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        show();
-        dialog.exec();
-    });
+    sequence->setToolTip(tr("Tasks, dates and links, and the building on each day (4D)"));
+    connect(sequence, &QAction::triggered, this, [this] { constructionPanel(); });
     model->addSeparator();
     QAction* tagAllAction = model->addAction(tr("Tag &all untagged")); // D87
     tagAllAction->setObjectName(QStringLiteral("actionTagAll"));
@@ -7113,6 +6945,7 @@ bool MainWindow::compareWith(const QString& revA, const QString& revB)
         m_status->showMessage(tr("Could not compare: %1").arg(r.value("error").toString()));
         return false;
     }
+    stopConstruction(); // D411: it colours the elements too
     QHash<QString, QColor> colors;
     for (const auto& v : r.value("added").toArray())
         colors.insert(v.toObject().value("guid").toString(), HistoryPanel::addedColor());
@@ -7585,7 +7418,12 @@ void MainWindow::refreshLayerState()
             m_instanceMembers[it.key()] << g.toString();
         }
     hidden.unite(phaseHidden()); // D234: the phase filter hides like a layer (Show all keeps it)
-    m_viewport->setLayerState(hidden, locked);
+    m_layerHiddenNow = hidden;
+    m_layerLockedNow = locked;
+    if (m_constructionDate.isValid())
+        applyConstruction(); // D411: the day of the works the view shows
+    else
+        m_viewport->setLayerState(hidden, locked);
     m_layersPanel->setLayers(listing, state.value("active").toString(), m_hiddenLayers, m_lockedLayers);
     m_status->setLayers(members.keys(), state.value("active").toString(), m_hiddenLayers);
     QStringList names;
@@ -11325,6 +11163,8 @@ void MainWindow::exportIfcDialog()
         showError(tr("Export IFC"), r.value("error").toString());
         return;
     }
+    if (scope->currentData().toString() == QLatin1String("all"))
+        rememberSentFile(path->text().trimmed()); // D414
     m_status->showMessage(tr("IFC exported: %n product(s)", nullptr, r.value("products").toInt()));
 }
 
@@ -14439,6 +14279,9 @@ void MainWindow::afterEdit(const QJsonObject& result)
     QMetaObject::invokeMethod(this, &MainWindow::refreshProperties, Qt::QueuedConnection);
     if (m_schedules)
         m_schedules->modelChanged();
+    refreshConstruction(); // D411
+    refreshCost(); // D412
+    noteLiveEdit(result.value("geometry").toObject()); // D413
     if (!m_traceMode.isEmpty() && m_traceTimer) // D98: the traced plan follows the model, after a pause
         m_traceTimer->start();
     refreshUndoHistory(); // names a new step and lists the steps

@@ -313,8 +313,9 @@ def schedules_export(session, schedule, out, merge=False):
     "checks": {"type": "array", "items": {"type": "string", "enum": list(C.CHECKS)}, "minItems": 1},
     "options": {"type": "object", "description": "Options per check, {check: {...}} (clash: mode, clearance...)."}}})
 def checks_run(session, checks, options=None):
-    """Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model
-    (duplicates, rooms, zero-length walls...). Returns the issues of each."""
+    """Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model
+    (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see
+    rules.list). Returns the issues of each."""
     out = []
     for name in checks:
         r = bridge(C.run_check, name, json.dumps((options or {}).get(name) or {}))

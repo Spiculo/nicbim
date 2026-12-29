@@ -2940,13 +2940,21 @@ void Viewport::applyColors(const Handle(ElementBatch)& batch) const
 
 void Viewport::setElementColors(const QHash<QString, QColor>& colors)
 {
+    std::set<int> touched; // only batches with a changed colour: playing the works (D411) colours a few each day
+    const auto note = [&](const QString& guid) {
+        if (const auto it = m_scene->locate.constFind(guid); it != m_scene->locate.constEnd())
+            touched.insert(it->batch);
+    };
+    for (auto it = m_scene->colors.constBegin(); it != m_scene->colors.constEnd(); ++it)
+        if (const auto now = colors.constFind(it.key()); now == colors.constEnd() || *now != *it)
+            note(it.key());
+    for (auto it = colors.constBegin(); it != colors.constEnd(); ++it)
+        if (!m_scene->colors.contains(it.key()))
+            note(it.key());
     m_scene->colors = colors;
-    std::vector<int> touched;
-    for (size_t b = 0; b < m_scene->batches.size(); ++b) {
-        applyColors(m_scene->batches[b]);
-        touched.push_back(int(b));
-    }
-    redisplay(touched);
+    for (const int b : touched)
+        applyColors(m_scene->batches[size_t(b)]);
+    redisplay({touched.begin(), touched.end()});
 }
 
 bool Viewport::applyLayerState(const Handle(ElementBatch)& batch) const
@@ -3439,6 +3447,32 @@ Bnd_Box Viewport::boundsOf(const QStringList& guids) const
             box.Add(m_scene->batches[size_t(it->batch)]->elementBounds(it->index));
     }
     return box;
+}
+
+QStringList Viewport::elementsNear(const QStringList& guids, double gap) const
+{
+    std::vector<Bnd_Box> boxes;
+    Bnd_Box all;
+    for (const QString& g : guids) {
+        const auto it = m_scene->locate.constFind(g);
+        if (it == m_scene->locate.constEnd())
+            continue;
+        Bnd_Box b = m_scene->batches[size_t(it->batch)]->elementBounds(it->index);
+        if (b.IsVoid())
+            continue;
+        b.Enlarge(gap);
+        all.Add(b);
+        boxes.push_back(b);
+    }
+    QStringList out;
+    if (boxes.empty())
+        return out;
+    for (auto it = m_scene->locate.constBegin(); it != m_scene->locate.constEnd(); ++it) {
+        const Bnd_Box b = m_scene->batches[size_t(it->batch)]->elementBounds(it->index);
+        if (!b.IsVoid() && !all.IsOut(b) && std::any_of(boxes.begin(), boxes.end(), [&b](const Bnd_Box& x) { return !x.IsOut(b); }))
+            out << it.key();
+    }
+    return out;
 }
 
 Bnd_Box Viewport::buildingBounds(const QStringList& guids) const

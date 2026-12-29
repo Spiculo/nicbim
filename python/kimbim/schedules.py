@@ -966,21 +966,19 @@ def collect_elements(elements, fields, ctx: _Ctx | None = None, geometry: bool =
     `geometry` false leaves out what only a tessellated shape could tell (D391: large selections)."""
     ctx = ctx or _Ctx()
     money = [f for f in fields if field_key(f) in ("quantity:price", "quantity:cost", "info:price_unit")]
-    if money:  # D400: they come from the quantities the rates are for, before the formulas see them
+    if money:  # D400, D412: the cost estimate's, before the formulas see them
         from . import costing
 
+        prices = costing.prices(elements)
         rest = [f for f in fields if f not in money]
-        extra = [f for f in costing.FIELDS if field_key(f) not in {field_key(x) for x in rest}]
         formulas = [f for f in rest if f.get("source") == "formula"]
-        records = collect_elements(elements, [f for f in rest if f not in formulas] + extra, ctx, geometry)
+        records = collect_elements(elements, [f for f in rest if f not in formulas], ctx, geometry)
         for e, rec in zip(elements, records):
-            unit, price, amount = costing.priced(e, rec["values"], ctx.type_of(e))
+            unit, price, amount = prices.get(e.id(), (None, None, None))
             rec["values"].update({"info:price_unit": unit, "quantity:price": price,
                                   "quantity:cost": None if price is None or amount is None else price * amount})
             for f in formulas:
                 rec["values"][field_key(f)] = _formula_value(f.get("name"), rec["values"])
-            for f in extra:
-                rec["values"].pop(field_key(f), None)
         return records
     _values_cache.clear()
     wanted_q = {f["name"] for f in fields if f.get("source") == "quantity"} - {"count"}

@@ -86,6 +86,14 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `void delete` | Remove a void and restore the wall. | Yes |
 | `void list` | Every void, or the voids of one wall. |  |
 
+## Generated buildings
+
+| Command | What it does | Changes the model |
+|---|---|---|
+| `generator create` | Build an option as normal, editable elements in one undo step: walls, slabs, stairs, rooms, doors, windows, a roof. | Yes |
+| `generator limits` | What a building generated here must follow: the plot of the site and the limits of the project's rules, with the defaults of a brief and the wall and slab types. |  |
+| `generator options` | Make options for a house or a small apartment building from a room list and the plot: size, room areas, coverage, height, cost and rule issues of each. |  |
+
 ## Edit elements
 
 | Command | What it does | Changes the model |
@@ -484,6 +492,27 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `keys list` | Every key schedule with its keys and property values. |  |
 | `keys save` | Save a key schedule: named keys that assign shared property values. | Yes |
 
+## Cost and construction sequence
+
+| Command | What it does | Changes the model |
+|---|---|---|
+| `cost estimate` | The bill of quantities: a row for each type with its quantity, price for one unit (labour, material, equipment, other) and cost, and the totals. |  |
+| `cost export` | Write a copy of the model with the bill in it as an IfcCostSchedule: an item for each type with its quantity, price and elements. |  |
+| `cost over-time` | The cost of the works in each period of the construction schedule, and the sum up to it. |  |
+| `cost set-prices` | Set the prices of types and the project's currency. | Yes |
+| `sequence add` | Add a task to the construction schedule. | Yes |
+| `sequence assign` | Give elements to a task. | Yes |
+| `sequence calendar` | Set the weekdays people work and the holidays. | Yes |
+| `sequence delete` | Delete tasks and the tasks inside them. | Yes |
+| `sequence generate` | Make a schedule from the model: a task for each trade on each level, linked in building order, with its elements. | Yes |
+| `sequence import` | Import a schedule from Microsoft Project (XML) or Primavera P6 (XER). | Yes |
+| `sequence list` | List the construction schedule: every task with its number, dates, working days, links, slack, whether it is on the critical path and its elements, and the work calendar. |  |
+| `sequence render` | Render the construction schedule into a video, from its first day to the finished building. |  |
+| `sequence snapshot` | A 3D picture of the building as it stands on a date: what is not built yet is hidden, and what is being built, demolished, up for a while or worked on has a colour. |  |
+| `sequence unassign` | Take elements out of a task, or out of every task. | Yes |
+| `sequence unscheduled` | The new elements that no task builds. |  |
+| `sequence update` | Change a task of the construction schedule; the tasks that wait for it follow. | Yes |
+
 ## Graphics and materials
 
 | Command | What it does | Changes the model |
@@ -549,6 +578,8 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `export options` | List what an IFC export can include: scopes, product classes with counts, levels and defaults. |  |
 | `export saf` | Export the columns, beams and members as SAF JSON for structural analysis. |  |
 | `export validate-cobie` | Check a COBie workbook's required sheets, columns and keys. |  |
+| `exchange apply` | Merge changes of a returned IFC file into the model, as one undo step. | Yes |
+| `exchange review` | Compare an IFC file that comes back from another program with the model: moved, other shape, properties, new and missing elements. |  |
 | `links add` | Link an IFC file as a read-only reference on a level (default the first), with a placement. | Yes |
 | `links explode` | Turn a linked model into editable copies: every source product becomes a normal element tagged with its source identity; the read-only proxy is removed. | Yes |
 | `links list` | List the linked models: GlobalId, name, path, source element count, triangles, transform and update time. |  |
@@ -571,7 +602,15 @@ See [Command line](command-line.md) for the common options and for the commands 
 | Command | What it does | Changes the model |
 |---|---|---|
 | `checks ids-report` | Write the report of the last IDS check as a file. |  |
-| `checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model (duplicates, rooms, zero-length walls...). |  |
+| `checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see rules.list). |  |
+| `rules delete` | Delete rules of the project. | Yes |
+| `rules export` | Write the project's rules as a JSON file, for another project. |  |
+| `rules fields` | What a rule can ask of each subject (rooms, doors, stairs, building...): its fields, with their kind (length in m, area in m2, percent, count or text). |  |
+| `rules import` | Add the rules of a file made with rules.export. | Yes |
+| `rules list` | The project's rules by name. |  |
+| `rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | Yes |
+| `rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
+| `rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | Yes |
 | `issues comment` | Add a comment to an issue. | Yes |
 | `issues create` | Create a BCF issue with a viewpoint (camera, selected elements) and optional comments. | Yes |
 | `issues export-bcf` | Export the project's issues as a BCF 2.1 .bcfzip for another BIM tool. |  |

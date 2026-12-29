@@ -90,6 +90,14 @@ StatusStrip::StatusStrip(QWidget* parent)
     row->addWidget(m_agentOff);
     m_agent->hide();
     m_agentOff->hide();
+    m_live = new QToolButton(this);
+    m_live->setObjectName(QStringLiteral("liveIssues"));
+    m_live->setAutoRaise(true);
+    m_live->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_live->setIcon(style()->standardIcon(QStyle::SP_MessageBoxWarning));
+    connect(m_live, &QToolButton::clicked, this, &StatusStrip::liveIssuesRequested);
+    row->addWidget(m_live);
+    m_live->hide();
     m_message = new QLabel(this);
     m_message->setObjectName(QStringLiteral("statusMessage"));
     m_message->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -185,6 +193,14 @@ void StatusStrip::setAgentStatus(const QString& text, bool connected)
     m_agent->setText(text);
     m_agent->setVisible(!text.isEmpty());
     m_agentOff->setVisible(connected);
+}
+
+void StatusStrip::setLiveIssues(int count, const QString& newest, const QString& details)
+{
+    const QString text = newest.isEmpty() ? QString::number(count) : QStringLiteral("%1 · %2").arg(count).arg(newest);
+    m_live->setText(m_live->fontMetrics().elidedText(text, Qt::ElideRight, 420));
+    m_live->setToolTip(details);
+    m_live->setVisible(count > 0);
 }
 
 void StatusStrip::setPen(int number, const QColor& color, double weight)

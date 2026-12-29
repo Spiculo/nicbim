@@ -48,6 +48,8 @@ public:
 
     // Side areas: panels on the right (tabbed), the tool palette on the left.
     ads::CDockWidget* addPanel(const QString& key, const QString& title, QWidget* widget);
+    // Under the center views, for a panel that needs width (D411). It hides like the others.
+    ads::CDockWidget* addBottom(const QString& key, const QString& title, QWidget* widget);
     ads::CDockWidget* addLeft(const QString& key, const QString& title, QWidget* widget);
     void dockLeft(); // D407: the tools back to the left edge, from wherever they are
     // D90: panel tabs show their icon (:/icons/panel-<key>.svg) and, only when current, their title; the
@@ -94,6 +96,7 @@ private:
     int m_leftWidth = 40, m_rightWidth = 280;
     QStringList m_views;
     QStringList m_panelKeys;
+    QStringList m_bottomKeys;
     QSet<QString> m_pinned; // D92: panels that stay visible as permanent tabs
     QPointer<QMenu> m_panelsMenu;
     QString m_current;

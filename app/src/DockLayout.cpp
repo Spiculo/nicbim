@@ -259,6 +259,21 @@ ads::CDockWidget* DockLayout::addPanel(const QString& key, const QString& title,
     return dock;
 }
 
+ads::CDockWidget* DockLayout::addBottom(const QString& key, const QString& title, QWidget* widget)
+{
+    ads::CDockWidget* dock = makeDock(key, title, widget);
+    dock->setFeature(ads::CDockWidget::CustomCloseHandling, false);
+    if (QFile::exists(QStringLiteral(":/icons/panel-%1.svg").arg(key)))
+        dock->setIcon(themedIcon(QStringLiteral("panel-") + key));
+    m_bottomKeys << key;
+    ads::CDockAreaWidget* area = m_manager->addDockWidget(ads::BottomDockWidgetArea, dock, m_center);
+    const QList<int> sizes = m_manager->splitterSizes(area);
+    if (sizes.size() == 2)
+        m_manager->setSplitterSizes(area, {(sizes[0] + sizes[1]) * 62 / 100, (sizes[0] + sizes[1]) * 38 / 100});
+    styleArea(area);
+    return dock;
+}
+
 ads::CDockWidget* DockLayout::addLeft(const QString& key, const QString& title, QWidget* widget)
 {
     ads::CDockWidget* dock = makeDock(key, title, widget);
@@ -469,7 +484,12 @@ void DockLayout::setSideWidths(int left, int right)
         return;
     emit sideWidthsChanged(left, right);
     // The root splitter holds the center and, wherever the user docked them, the tools and the panels.
+    const QWidget* middle = m_center;
     auto* splitter = qobject_cast<QSplitter*>(m_center->parentWidget());
+    if (splitter && splitter->orientation() == Qt::Vertical) { // a panel is under the views (D411): one splitter further out
+        middle = splitter;
+        splitter = qobject_cast<QSplitter*>(splitter->parentWidget());
+    }
     if (!splitter || splitter->orientation() != Qt::Horizontal)
         return;
     const QWidget* tools = m_leftDock ? m_leftDock->dockAreaWidget() : nullptr;
@@ -482,7 +502,7 @@ void DockLayout::setSideWidths(int left, int right)
     int others = 0, center = -1;
     for (int i = 0; i < sizes.size(); ++i) {
         const QWidget* w = splitter->widget(i);
-        if (w == m_center.data())
+        if (w == middle)
             center = i;
         else
             others += sizes[i] = w == tools ? left : w == m_panels.data() ? right : sizes.at(i);
@@ -548,7 +568,8 @@ void DockLayout::dropStaleViews()
         if (!dock)
             continue;
         const QString key = dock->objectName();
-        if (key == QLatin1String("3d") || dock == m_leftDock || m_panelKeys.contains(key) || m_views.contains(key))
+        if (key == QLatin1String("3d") || dock == m_leftDock || m_panelKeys.contains(key) || m_bottomKeys.contains(key)
+            || m_views.contains(key))
             continue;
         m_manager->removeDockWidget(dock);
         dock->deleteLater();
