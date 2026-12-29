@@ -43,7 +43,6 @@ public:
     QPointer<QOpenGLContext> offGl;      // the offscreen GL context every view renders with
     QPointer<QOffscreenSurface> offSurface;
     Handle(OpenGl_Context) offContext;   // the driver's one OCCT state over it
-    Handle(V3d_View) m_mainView;
 #endif
     void removeView(const Handle(V3d_View)& view); // emits viewsChanged()
     void changed();                                // emits redrawRequested(): every view repaints
@@ -90,6 +89,7 @@ private:
     Handle(V3d_Viewer) m_viewer;
     Handle(AIS_InteractiveContext) m_context;
     Handle(V3d_DirectionalLight) m_sun;
+    Handle(V3d_View) m_mainView; // the first view created; macOS renders the others through it
     bool m_shadows = false;
 };
 

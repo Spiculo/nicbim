@@ -11,6 +11,17 @@ pub struct SessionInfo {
     pub project: String,
     pub option: String,
     pub base_commit: String,
+    /// `auto` (send and apply as edits happen) or `manual` (hold, push/pull, with locks).
+    #[serde(default = "default_mode")]
+    pub mode: String,
+}
+
+pub fn default_mode() -> String {
+    "auto".to_string()
+}
+
+pub fn default_locked() -> bool {
+    true
 }
 
 /// A durable checkpoint written by a client to the session branch.
@@ -82,6 +93,12 @@ pub enum ClientMessage {
     Presence {
         presence: Presence,
     },
+    /// Ephemeral soft lock on objects the sender is editing (manual mode).
+    Lock {
+        guids: Vec<String>,
+        #[serde(default = "default_locked")]
+        locked: bool,
+    },
     Ack {
         seq: u64,
     },
@@ -113,6 +130,12 @@ pub enum ServerMessage {
     Presence {
         peer: PeerId,
         presence: Presence,
+    },
+    /// Ephemeral soft lock announcement; no sequence number and never replayed.
+    Lock {
+        peer: PeerId,
+        guids: Vec<String>,
+        locked: bool,
     },
     PeerJoined {
         peer: PeerId,

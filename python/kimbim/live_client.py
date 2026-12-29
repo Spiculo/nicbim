@@ -33,12 +33,17 @@ def ws_url(base_url: str) -> str:
 
 
 def create_session(base_url: str, token: str, project: str, option: str, base_commit: str,
-                   timeout: float = 10.0) -> dict:
-    """Create a session on the relay and return session id, join token and WebSocket URL."""
+                   mode: str = "auto", timeout: float = 10.0) -> dict:
+    """Create a session on the relay and return session id, join token and WebSocket URL.
+
+    `mode` is `auto` (send and apply edits as they happen) or `manual` (hold both directions and lock
+    edited objects until Push/Pull).
+    """
     base = (base_url or "").strip().rstrip("/")
     if not base:
         raise LiveClientError("the live server address is empty")
-    body = json.dumps({"project": project, "option": option, "base_commit": base_commit}).encode("utf-8")
+    body = json.dumps({"project": project, "option": option, "base_commit": base_commit,
+                       "mode": mode}).encode("utf-8")
     request = urllib.request.Request(
         f"{base}/sessions",
         data=body,
@@ -159,6 +164,10 @@ class LiveConnection:
 
     def send_presence(self, selection=(), cursor=None, camera=None) -> None:
         self._out.put(self.session.presence(selection, cursor, camera))
+
+    def send_lock(self, guids, locked: bool = True) -> None:
+        """Announce or release an ephemeral soft lock on object GlobalIds."""
+        self._out.put(self.session.lock_message(guids, locked))
 
     def send_checkpoint(self, commit: str, seq: int | None = None) -> None:
         self._out.put(self.session.checkpoint_message(commit, seq))

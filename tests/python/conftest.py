@@ -11,7 +11,10 @@ import pytest
 
 from kimbim.testing import build_model  # noqa: F401  (re-exported for test modules)
 
-LIVE_BINARY = Path(__file__).resolve().parents[2] / "target" / "debug" / "kimbim-live"
+# Cargo writes kimbim-live.exe on Windows; without the suffix every relay test skipped.
+LIVE_BINARY = Path(__file__).resolve().parents[2] / "target" / "debug" / (
+    "kimbim-live.exe" if os.name == "nt" else "kimbim-live"
+)
 
 
 def free_port() -> int:

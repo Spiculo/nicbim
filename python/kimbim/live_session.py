@@ -61,8 +61,10 @@ class LiveSession:
         if welcome.get("session") != self.session:
             raise LiveSessionError("welcome is for another session")
         info = welcome.get("info") or {}
-        if info and self.info and info != self.info:
-            raise LiveSessionError("welcome describes another option or base commit")
+        if info and self.info:
+            for key in ("project", "option", "base_commit"):
+                if str(info.get(key, "")) != str(self.info.get(key, "")):
+                    raise LiveSessionError("welcome describes another option or base commit")
         self.info = info or self.info
         self.peers = list(welcome.get("peers") or [self.peer])
         self.checkpoint = welcome.get("checkpoint")
@@ -92,6 +94,10 @@ class LiveSession:
         if kind == "presence":
             return [Event("presence", author=str(message.get("peer") or ""),
                           data=dict(message.get("presence") or {}))]
+        if kind == "lock":
+            return [Event("lock", author=str(message.get("peer") or ""),
+                          data={"guids": list(message.get("guids") or []),
+                                "locked": bool(message.get("locked", True))})]
         if kind == "peer_joined":
             peer = str(message.get("peer") or "")
             if peer and peer not in self.peers:
@@ -135,6 +141,9 @@ class LiveSession:
         self.records, conflicts = live.apply_operation(self.records, op)
         self.conflicts.extend(conflicts)
         return op
+
+    def lock_message(self, guids, locked: bool = True) -> dict:
+        return {"v": 0, "type": "lock", "guids": list(guids or ()), "locked": bool(locked)}
 
     def presence(self, selection=(), cursor=None, camera=None) -> dict:
         return {
