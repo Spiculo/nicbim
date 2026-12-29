@@ -22,8 +22,10 @@ See [Command line](command-line.md) for the common options and for the commands 
 
 | Command | What it does | Changes the model |
 |---|---|---|
+| `project get-info` | The project information the title blocks show: number, name, client, address and the like. |  |
 | `project info` | Describe the open project: name, schema, levels, element counts per kind, the current option and whether there are unsaved changes. |  |
 | `project open-partial` | Open an IFC with only selected levels, zones and disciplines. |  |
+| `project set-info` | Set the project information the title blocks show (number, name, client, address); empty strings clear. | Yes |
 | `project set-settings` | Change project settings (units, decimals, display options...) as one undo step. | Yes |
 | `project settings` | Read the project settings (units, decimals, display options...), all or just the named keys. |  |
 | `versions create-option` | Create a design option from the current version and switch to it. | Yes |
@@ -356,6 +358,8 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `terrain spot-level` | A spot level cross and elevation label on a site plan. | Yes |
 | `terrain subregions` | The terrain's subregions with area, elevation range and cut/fill. |  |
 | `site contours` | Contour polylines of a terrain at a fixed elevation interval. |  |
+| `site get` | Where the project is: the site's latitude, longitude, elevation and address, and its map conversion (CRS, eastings, northings, height, rotation) and true north. |  |
+| `site locate` | Place the project on the map: sets the site's latitude/longitude/elevation and address, an IFC map conversion from the project origin to projected coordinates (eastings/northings computed for the CRS) and true north. | Yes |
 | `site plan` | A site-plan worksheet with contours, property lines and a north arrow. | Yes |
 | `parcel clear-site-boundary` | Remove the IfcSite footprint boundary. | Yes |
 | `parcel create` | A closed property line on the site. | Yes |
@@ -467,6 +471,7 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `fonts list` | The project's font roles (body, heading and its own), the family each one prints with, and the font files kept with the project with their family and style. |  |
 | `fonts remove` | Stop keeping a font file with the project (older versions keep it). | Yes |
 | `fonts set` | Choose the families the project prints with: body (notes, dimensions, tags, tables, title block), heading (drawing titles, the project name, sheet titles, legend and table titles) and any own role. | Yes |
+| `deliver package` | Write the delivery package: the drawing set as one PDF and per sheet, DXF sheets, the IFC model (georeferenced when the project is on the map), schedules as CSV and a transmittal listing the contents, the version it describes and open issues; optionally zipped. |  |
 | `legend create` | A free-form legend view (a worksheet) that can be placed on sheets. | Yes |
 | `legend list` | Every legend view with its worksheet and drawing. |  |
 | `legend place` | Place a legend view's drawing on a sheet. | Yes |

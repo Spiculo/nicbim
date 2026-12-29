@@ -42,7 +42,7 @@ SECTIONS: list[tuple[str, list[str]]] = [
     ("Site", ["terrain", "site", "parcel"]),
     ("2D drawing and sketches", ["draft", "sketch", "worksheets", "modellines", "symbolic"]),
     ("Annotation", ["annotation", "keynotes", "matchline"]),
-    ("Drawings and sheets", ["drawings", "sheets", "fonts", "legend", "viewfilters", "scope"]),
+    ("Drawings and sheets", ["drawings", "sheets", "fonts", "deliver", "legend", "viewfilters", "scope"]),
     ("Schedules", ["schedules", "keys"]),
     ("Cost and construction sequence", ["cost", "sequence"]),
     ("Graphics and materials", ["graphics", "materials", "attributes", "classifications"]),

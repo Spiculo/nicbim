@@ -199,8 +199,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 <!-- tools:start -->
 | Tool (MCP) | Command line | What it does | Changes the model |
 |---|---|---|---|
+| `project_get_info` | `kimbim project get-info` | The project information the title blocks show: number, name, client, address and the like. |  |
 | `project_info` | `kimbim project info` | Describe the open project: name, schema, levels, element counts per kind, the current option and whether there are unsaved changes. |  |
 | `project_open_partial` | `kimbim project open-partial` | Open an IFC with only selected levels, zones and disciplines. |  |
+| `project_set_info` | `kimbim project set-info` | Set the project information the title blocks show (number, name, client, address); empty strings clear. | yes |
 | `project_set_settings` | `kimbim project set-settings` | Change project settings (units, decimals, display options...) as one undo step. | yes |
 | `project_settings` | `kimbim project settings` | Read the project settings (units, decimals, display options...), all or just the named keys. |  |
 | `versions_create_option` | `kimbim versions create-option` | Create a design option from the current version and switch to it. | yes |
@@ -429,6 +431,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `curtain_mullion_family_info` | `kimbim curtain mullion-family-info` | The mullion family and profile wall thickness of a curtain wall. |  |
 | `curtain_pattern` | `kimbim curtain pattern` | Apply a repeating panel pattern to a curtain wall. | yes |
 | `curtain_patterns` | `kimbim curtain patterns` | The available panel patterns and their options. |  |
+| `deliver_package` | `kimbim deliver package` | Write the delivery package: the drawing set as one PDF and per sheet, DXF sheets, the IFC model (georeferenced when the project is on the map), schedules as CSV and a transmittal listing the contents, the version it describes and open issues; optionally zipped. |  |
 | `draft_add` | `kimbim draft add` | Draw a line, polyline, arc, circle, rectangle, fill or spline on a level. | yes |
 | `draft_apply_fill` | `kimbim draft apply-fill` | Put a building material on the walls behind a fill of an elevation, so the 3D model and the quantities have it. | yes |
 | `draft_convert` | `kimbim draft convert` | Convert selected 2D lines to walls, or selected closed loops to a slab or a flat roof. | yes |
@@ -643,6 +646,8 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `scope_list` | `kimbim scope list` | Every scope box with its id, name and corners. |  |
 | `scope_selection_bounds` | `kimbim scope selection-bounds` | The world bounding box of selected elements, ready for scope.create. | yes |
 | `site_contours` | `kimbim site contours` | Contour polylines of a terrain at a fixed elevation interval. |  |
+| `site_get` | `kimbim site get` | Where the project is: the site's latitude, longitude, elevation and address, and its map conversion (CRS, eastings, northings, height, rotation) and true north. |  |
+| `site_locate` | `kimbim site locate` | Place the project on the map: sets the site's latitude/longitude/elevation and address, an IFC map conversion from the project origin to projected coordinates (eastings/northings computed for the CRS) and true north. | yes |
 | `site_plan` | `kimbim site plan` | A site-plan worksheet with contours, property lines and a north arrow. | yes |
 | `sketch_convert` | `kimbim sketch convert` | Convert a sketch's lines to walls, or its closed loops to a slab or a flat roof. | yes |
 | `sketch_create` | `kimbim sketch create` | Create a sketch worksheet at a height or on a plane: draw with the 2D tools, then convert. | yes |

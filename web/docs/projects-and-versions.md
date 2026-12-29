@@ -22,7 +22,14 @@ pixi run kimbim project new my-house
 ```
 
 `project new` creates the folder with one level, plans and elevations, and saves the first version.
-Without a path it uses the current folder. To make an existing folder a project:
+Without a path it uses the current folder. A path that ends in `.nic` makes one file. You can also give the levels and
+the place on the map:
+
+```bash
+pixi run kimbim project new my-house.nic --level "Ground floor=0" --level "First floor=3" --lat -34.9145 --lon -56.164
+```
+
+To make an existing folder a project:
 
 ```bash
 pixi run kimbim project init my-house

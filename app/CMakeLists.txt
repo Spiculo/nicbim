@@ -58,6 +58,7 @@ qt_add_library(kimbim_core STATIC
     src/ExchangeDialog.cpp src/ExchangeDialog.h src/Exchange.cpp
     src/GeneratorDialog.cpp src/GeneratorDialog.h src/Generator.cpp
     src/AssistantPanel.cpp src/AssistantPanel.h src/AgentAppSettings.cpp src/DrawingDraft.cpp src/QuantitySheets.cpp
+    src/StudioPanel.cpp src/StudioPanel.h
     src/TitleBar.cpp src/TitleBar.h
     src/ShortcutsDialog.cpp src/ShortcutsDialog.h
     src/Graphics.cpp src/Graphics.h

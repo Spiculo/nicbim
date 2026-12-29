@@ -26,6 +26,29 @@ that you chose. The agent can request more data from the model.
 
 Conversations are kept in a list. You can rename, fork, archive and delete them.
 
+## Studio agents
+
+A studio agent works for a long time on one brief, for example a complete house with its sheets. You can work in the
+same model at the same time.
+
+1. Open *View › Panels › Studio*.
+2. Write what to design, where and for whom. Press *Start*.
+3. Send messages while it works. *As a small task* gives the message to a helper, and the agent continues its plan.
+4. Answer its questions in the same box. *Pause* and *Stop* act on the selected agent. *Restart* continues a stopped
+   agent from its plan and notes.
+
+It uses the provider, the model and the key of the Assistant. A long session can cost much more than a short question.
+
+The project setting `agent_changes` decides where its work goes. With `option`, all of it goes into one design option.
+With `agent_decides`, it works in the model that you have open.
+
+The same agents work from the command line:
+
+```bash
+pixi run kimbim --project my-house studio start "A two-storey house with a patio" --title "Patio house"
+pixi run kimbim --project my-house studio list
+```
+
 ## Connect another agent
 
 NicBim works with programs that support MCP, and with agents that run commands.

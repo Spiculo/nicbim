@@ -22,7 +22,7 @@ from ... import sheets as SH
 from ... import underlays as U
 from .. import messages
 from ..catalogue import AgentError, bridge, tool
-from ..render import app_binary
+from ..render import app_binary, app_env
 from .common import level_guid, point
 
 _OUT = {"type": "string", "description": "Path of the file to write."}
@@ -243,7 +243,7 @@ def _pdf(number: str, out: str) -> None:
             if source is not None:
                 store.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, store / name)
-        env = {**os.environ, "KIMBIM_DATA_DIR": str(data)}
+        env = {**app_env(), "KIMBIM_DATA_DIR": str(data)}
         try:
             done = subprocess.run([str(app), "--export-sheet", number, "--settings", str(settings), ifc, out],
                                   capture_output=True, text=True, timeout=300, env=env)
