@@ -7,7 +7,8 @@ What is not done, and who it waits for. Remove a row when it is done. Undecided 
 
 | Item | What is needed |
 |------|----------------|
-| Continuous integration | GitHub Actions is turned off for this repository since a payment limit stopped it in October. Until it is on again, the tests run only on the computer of the developer, on macOS: Windows and Linux are not tested |
+| Continuous integration | The owner turned the *CI* workflow off to save quota. The tests run on the computer of the developer, on macOS. Windows can be tested on the owner's Windows computer; Linux is not tested |
+| Archicad connection | Review [the draft spec](superpowers/specs/2026-12-29-archicad-connection-design.md) and its six decisions. Then a Windows computer with Archicad, Tapir and a copy of a project |
 | Website | Set the AWS variables of the *Site* workflow (`web/README.md`). Without them it fails on each push to `main` that changes `web/` |
 | Studio agents (D423) | A long session with a real provider key. The tests use a scripted provider |
 | Live sessions (D428 to D431) | A session between two computers with the merged version |
