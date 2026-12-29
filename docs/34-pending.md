@@ -7,7 +7,8 @@ What is not done, and who it waits for. Remove a row when it is done. Undecided 
 
 | Item | What is needed |
 |------|----------------|
-| Use the merged branch | `integration/2026-12` has all the work of December and every open branch (D411 to D431). Decide when it goes to `main` and to GitHub |
+| Continuous integration | GitHub Actions is turned off for this repository since a payment limit stopped it in October. Until it is on again, the tests run only on the computer of the developer, on macOS: Windows and Linux are not tested |
+| Website | Set the AWS variables of the *Site* workflow (`web/README.md`). Without them it fails on each push to `main` that changes `web/` |
 | Studio agents (D423) | A long session with a real provider key. The tests use a scripted provider |
 | Live sessions (D428 to D431) | A session between two computers with the merged version |
 | IFC round trip with current programs (D414) | One recent IFC export from Revit and one from Archicad. Best: a NicBim file that was opened, changed and exported again in each program |

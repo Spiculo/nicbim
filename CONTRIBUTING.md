@@ -38,6 +38,9 @@ pixi run live-test                 # build the relay and run the Python/WebSocke
 - **SPDX header** on every source file: `SPDX-License-Identifier: GPL-3.0-or-later` within the first 5 lines (`pixi run check-spdx`).
 - **DCO sign-off.** Every commit carries `Signed-off-by: Your Name <email>` (use `git commit -s`). It certifies the [Developer Certificate of Origin](https://developercertificate.org/): you have the right to submit the work under the project license. There is no CLA.
 - **Decisions** that change the architecture are recorded in [docs/decisions.md](docs/decisions.md) before they are implemented.
+- **Backwards compatibility is not a goal before the first release** (D432). Change formats, settings, commands, tool names and APIs
+  directly. Do not add migrations, aliases, fallbacks for old files or deprecated options. Update every caller, test and document in
+  the same change. This is about NicBim's own data: IFC files of other programs must still open and save correctly.
 - **New dependencies** must have a compatible license ([docs/06](docs/06-reuse-and-licensing.md#compatibility-rules-for-new-dependencies)) and be added to [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Layout
