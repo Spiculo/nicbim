@@ -850,6 +850,13 @@ private:
     void restartRecoveryTimer();
     void saveLayerStates();
     void openProjectDialog();
+    void startLiveSessionDialog();
+    void joinLiveSessionDialog();
+    void pushLiveChanges();
+    void pullLiveChanges();
+    void liveStatusDialog();
+    void liveCheckpointDialog();
+    void stopLiveSession();
     void newOptionDialog();
     void milestoneDialog();
     void newRevisionDialog(); // D171: a revision record sheets can carry
@@ -969,6 +976,9 @@ private:
     void stopAgentLive();
     void pollAgentLive();
     void pollLiveCollab();
+    void applyLivePeers(const QJsonObject& live);
+    bool m_liveColored = false; // the view has a live session's colours; other colours are not its to clear
+    bool m_liveNoted = false; // the status bar has its message
     void applyAgentResult(const QJsonObject& result);
     // D390 (AgentAppSettings.cpp): shortcuts and preferences for the agent, each change confirmed by the user.
     QJsonObject agentAppRequest(const QString& tool, const QJsonObject& args);

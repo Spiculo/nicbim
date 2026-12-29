@@ -65,6 +65,8 @@ def test_live_project_writes_a_model_and_a_checkpoint_commit(live_folder, tmp_pa
     assert cid
     assert project.project.repo.current_branch() == "live/session-1"
     assert project.project.log("live/session-1", 1)[0].message.strip() == "Live wall"
+    # A second checkpoint of the same state is the existing commit, not an error.
+    assert project.checkpoint("live/session-1", "Again", author=("Tester", "test@example.com")) == cid
     # The app's own checkout is still on its option.
     from kimbim.project import Project
 

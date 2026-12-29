@@ -4,9 +4,9 @@
 **Goal:** show two NicBim desktop instances, on two machines on the same LAN, editing the same design option
 through the ordered live relay, with a checkpoint commit on a session branch.
 
-**Demo state:** local development only. The relay uses `LIVE_DEV_TOKEN` and plain HTTP/WebSocket on the LAN;
-there is no NicGit auth, no TLS, no direct P2P, and remote operations reload the IFC instead of applying records
-incrementally.
+**Demo state:** a secure single-studio LAN deployment. The relay uses a bearer token (`LIVE_TOKEN` or a
+`LIVE_TOKEN_FILE`) and optional TLS (`LIVE_TLS_CERT`/`LIVE_TLS_KEY`); clients verify with `LIVE_CA_FILE`.
+There is no NicGit introspection or direct P2P yet; rooted edits apply in place, while adds/deletes reload.
 
 **Spec:** [docs/23](../../23-live-collab.md). **Wire contract:** [protocol/live-v0.md](../../../protocol/live-v0.md).
 
@@ -135,15 +135,18 @@ base commit stale.
 Windows PowerShell:
 
 ```powershell
-$env:LIVE_DEV_TOKEN = "demo"
+$env:LIVE_TOKEN = "use-a-long-random-token"
 $env:LIVE_ADDR = "0.0.0.0:8095"
 pixi run live
 ```
 
+For HTTPS/WSS, add `LIVE_TLS_CERT` and `LIVE_TLS_KEY`. A studio can keep the token in
+`LIVE_TOKEN_FILE` (mode 0600) instead of the environment. `LIVE_DEV_TOKEN` still works for old scripts.
+
 macOS, if the Mac is the relay host:
 
 ```bash
-LIVE_DEV_TOKEN=demo LIVE_ADDR=0.0.0.0:8095 pixi run live
+LIVE_TOKEN="use-a-long-random-token" LIVE_ADDR=0.0.0.0:8095 pixi run live
 ```
 
 Expected: `kimbim-live listening on http://0.0.0.0:8095`. `0.0.0.0` means "all interfaces"; it is not an address
@@ -172,14 +175,17 @@ From B, verify the relay before starting the apps:
 
 ```bash
 curl http://RELAY_IP:8095/health
+# with TLS: curl --cacert studio-ca.pem https://RELAY_IP:8095/health
 ```
 
 Expected: `{"ok":true,"service":"kimbim-live","version":"0.1.0"}`. In PowerShell use `curl.exe`, not the
 `Invoke-WebRequest` alias. If this fails, fix the address, the firewall or the network before going further.
 
-Security: this is a development relay. The token and the model payloads travel unencrypted over the LAN, and anyone
-who can reach `8095` and knows the token can create a session. Use a trusted network, do not port-forward it, and
-keep `LIVE_ADDR` on `127.0.0.1` when you are not testing across machines.
+Security: use a long random token (or `LIVE_TOKEN_FILE` with mode 0600) and TLS
+(`LIVE_TLS_CERT`/`LIVE_TLS_KEY`) for anything beyond a trusted LAN. Anyone who can reach the port and
+knows the token can create a session; do not port-forward a plain HTTP relay. Keep `LIVE_ADDR` on
+`127.0.0.1` when you are not testing across machines. Clients trust a studio CA with
+`LIVE_CA_FILE`; `LIVE_INSECURE=1` is only for a local certificate test.
 
 ## Start the apps
 
@@ -216,14 +222,15 @@ default data directory, and setting a different one made the CLI miss the live h
 Start on A and join on B (replace the session id and token with A's output):
 
 ```powershell
-# Windows A
+# Windows A: the relay token comes from the environment, not the command line
 $env:KIMBIM_DATA_DIR = "C:\live-data-win"
+$env:LIVE_TOKEN = "use-a-long-random-token"   # or $env:LIVE_TOKEN_FILE = "C:\path\token"
 pixi run kimbim --project C:\live-demo\casa-patio live start `
-  --server http://192.168.1.121:8095 --token demo --json
+  --server https://192.168.1.121:8095 --json
 
-# Windows B (or the Mac; omit KIMBIM_DATA_DIR on macOS)
+# Windows B (or the Mac; omit KIMBIM_DATA_DIR on macOS). The join token is A's `join_token`.
 pixi run kimbim --project C:\live-demo\casa-patio live join `
-  --server http://192.168.1.121:8095 --session-id SESSION --token JOIN_TOKEN --json
+  --server https://192.168.1.121:8095 --session-id SESSION --token JOIN_TOKEN --json
 
 pixi run kimbim --project C:\live-demo\casa-patio live status --json
 ```
@@ -255,7 +262,8 @@ print(B.live_collab_start("http://RELAY_IP:8095", "demo"))
 ```
 
 Expected JSON: `ok: true`, `active: true`, `session`, `join_token`, `option`, `base_commit`, `peer`.
-The second argument is the `LIVE_DEV_TOKEN`; it must be the same string the relay was started with.
+The second argument is the relay token (`LIVE_TOKEN`, `LIVE_DEV_TOKEN` or the contents of
+`LIVE_TOKEN_FILE`); it must be the same string the relay was started with.
 
 - [ ] Copy `session` and `join_token` to B.
 
@@ -433,12 +441,13 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 - The relay is a development service with one shared token, no TLS and no auth; trust the LAN.
 - The session lives in the relay's memory. A dropped socket is not resumed, and restarting the relay ends the
   session even though the checkpoint commit survives in Git.
-- Remote operations reload the IFC; this is not yet an incremental apply.
-- Undo after a remote reload is not preserved.
+- Rooted edits, added/removed objects and shared-node changes apply in place when the resulting model verifies
+  against the session; a mismatch reloads the IFC.
+- In-place edits keep undo and the camera; a reload resets undo (the selection is restored).
 - Same-record edits are last-writer-wins per record, not a field-level merge; the overwritten side reports the conflict.
 - An agent write through the CLI may add a `Before agent` version on `main`; the live checkpoint itself does not
   write `main`.
-- There is no presence, cursor or soft lock UI yet.
+- Peer selections are tinted in the viewport and locked objects are amber; there is no cursor or pointer UI yet.
 - Checkpoints are written on demand by `live.checkpoint`; there is no periodic checkpoint timer in v0.
 - There is no direct P2P or CRDT yet.
 
@@ -459,7 +468,10 @@ automated test `test_a_concurrent_same_record_edit_converges_on_the_server_order
 
 1. Add a small live-session dialog (server, token, create, join, status, stop, checkpoint).
 2. Measure the reload path on the sample house and on a 10k/100k model, over the LAN.
-3. Build incremental record apply and preserve undo/camera.
-4. Add presence and soft locks; decide whether same-record conflicts need a field-level merge.
-5. Replace `LIVE_DEV_TOKEN` with NicGit auth and TLS, and support self-hosting.
+3. ~~Build incremental record apply and preserve undo/camera.~~ Done for rooted edits; added/removed objects and
+   shared-node changes still reload.
+4. ~~Add presence and soft locks~~ Peer selections and hard locks are drawn; a cursor/pointer UI and a decision on
+   field-level merges remain.
+5. ~~Replace `LIVE_DEV_TOKEN` with a secure token and TLS~~ A token file, constant-time check and
+   HTTPS/WSS are in; NicGit introspection and project membership remain.
 6. Add iroh direct P2P with relay fallback.

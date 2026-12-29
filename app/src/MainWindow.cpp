@@ -1964,6 +1964,32 @@ void MainWindow::buildMenus()
     help->addSeparator();
     QAction* about = help->addAction(tr("&About NicBim"));
     connect(about, &QAction::triggered, this, &MainWindow::showAbout);
+
+    QMenu* live = view->addMenu(tr("&Live session"));
+    live->setObjectName(QStringLiteral("liveSessionMenu"));
+    QAction* liveStart = live->addAction(tr("&Start live session..."));
+    liveStart->setObjectName(QStringLiteral("actionLiveStart"));
+    connect(liveStart, &QAction::triggered, this, &MainWindow::startLiveSessionDialog);
+    QAction* liveJoin = live->addAction(tr("&Join live session..."));
+    liveJoin->setObjectName(QStringLiteral("actionLiveJoin"));
+    connect(liveJoin, &QAction::triggered, this, &MainWindow::joinLiveSessionDialog);
+    live->addSeparator();
+    QAction* livePush = live->addAction(tr("&Push my changes"));
+    livePush->setObjectName(QStringLiteral("actionLivePush"));
+    connect(livePush, &QAction::triggered, this, &MainWindow::pushLiveChanges);
+    QAction* livePull = live->addAction(tr("P&ull their changes"));
+    livePull->setObjectName(QStringLiteral("actionLivePull"));
+    connect(livePull, &QAction::triggered, this, &MainWindow::pullLiveChanges);
+    QAction* liveStatus = live->addAction(tr("Live &status..."));
+    liveStatus->setObjectName(QStringLiteral("actionLiveStatus"));
+    connect(liveStatus, &QAction::triggered, this, &MainWindow::liveStatusDialog);
+    live->addSeparator();
+    QAction* liveCheckpoint = live->addAction(tr("Live &checkpoint..."));
+    liveCheckpoint->setObjectName(QStringLiteral("actionLiveCheckpoint"));
+    connect(liveCheckpoint, &QAction::triggered, this, &MainWindow::liveCheckpointDialog);
+    QAction* liveStop = live->addAction(tr("S&top live session"));
+    liveStop->setObjectName(QStringLiteral("actionLiveStop"));
+    connect(liveStop, &QAction::triggered, this, &MainWindow::stopLiveSession);
 }
 
 void MainWindow::buildDocks()
@@ -14491,6 +14517,7 @@ void MainWindow::pollLiveCollab()
     if (running)
         return;
     running = true;
+    bridge("live_presence", {jsonList(m_selection)}); // only the runtime's change check sends it
     const QJsonObject result = bridge("live_collab_pending");
     running = false;
     if (!result.value("ok").toBool()) {
@@ -14499,7 +14526,19 @@ void MainWindow::pollLiveCollab()
             m_status->showMessage(tr("Live session: %1").arg(error));
         return;
     }
+    if (!result.value("active").toBool()) {
+        applyLivePeers(QJsonObject{}); // the session stopped: drop the peer colours
+        return;
+    }
     const QJsonObject ui = result.value("ui").toObject();
+    if (ui.contains("live_peers"))
+        applyLivePeers(ui.value("live_peers").toObject());
+    const QJsonObject liveEdit = ui.value("live_edit").toObject();
+    if (!liveEdit.isEmpty()) {
+        afterEdit(liveEdit); // in place: the camera, selection and undo stack stay
+        m_status->showMessage(tr("Live change applied"));
+        return;
+    }
     const QString reload = ui.value("reload").toString();
     if (reload.isEmpty())
         return;

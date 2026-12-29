@@ -39,6 +39,23 @@ By default, a pull stops when your option and the remote both have new versions.
 *Preferences › Git and sync* sets the default behaviour. It can also fetch when a project opens or every
 few minutes, and push after each saved version.
 
+## Work together at the same time
+
+A live session shows the changes of each person to the others while they work. All of you need the same project, the
+same design option and the same last version. One computer runs the relay program, `kimbim-live`, which is in the source
+code of NicBim.
+
+1. Choose *View › Live session › Start live session…*. Type the address and the token of the relay.
+2. Choose the mode. *Automatic* sends each change at once. *Manual* keeps your changes until you choose *Push my
+   changes*, and locks the objects that you edited for the others.
+3. Send the session id and the join token to the other person, who chooses *Join live session…*.
+4. Choose *Live checkpoint…* to save the work of the session as a version in a branch.
+
+The selection of each person has a colour. Objects that another person locked are amber, and you cannot edit them. If
+the connection stops, your model stays as it is.
+
+Use an `https` address when the relay is not on your own network.
+
 ## On the command line
 
 ```bash

@@ -176,7 +176,10 @@ private slots:
         w.showConstructionDate(kStart);
         const int first = v->visibleElementCount();
         QVERIFY(first < all);
-        QVERIFY(v->coloredCount() > 0);
+        const int coloured = v->coloredCount();
+        QVERIFY(coloured > 0);
+        QTest::qWait(500); // D429: the live session's timer runs, with no session: the colours stay
+        QCOMPARE(v->coloredCount(), coloured);
         QCOMPARE(w.findChild<QDateEdit*>(QStringLiteral("constructionDate"))->date(), kStart);
         const QDate finish = QDate::fromString(p->schedule().value("finish").toString(), Qt::ISODate);
         w.showConstructionDate(kStart.addDays(kStart.daysTo(finish) / 2));
