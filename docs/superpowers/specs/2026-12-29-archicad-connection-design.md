@@ -128,7 +128,7 @@ Each phase can be used by itself, and ends with its test on the Windows computer
 
 | Phase | What | It passes when |
 |---|---|---|
-| 0. Facts | A read-only script reports versions, times and answers. Separate write tests run on a copy | All **[test]** points and the list below have an answer |
+| 0. Facts | A read-only script (`tools/archicad_probe.py`) reports versions, times and answers. Separate write tests run on a copy | All **[test]** points and the list below have an answer |
 | 1. See | Connect, open, reservations, *Refresh*. Writes nothing | A real project opens. Reservations match Archicad for 50 elements |
 | 2. Data | Reserve, release, room names, properties, *Apply*, *Send*, *Receive* | Two people change the same project, and no value is lost |
 | 3. Geometry | Walls, slabs, roofs, columns, beams, doors, windows, rooms | 100 mixed changes arrive exact, and one undo in Archicad takes a batch back |
@@ -151,7 +151,7 @@ Each phase can be used by itself, and ends with its test on the Windows computer
 - Windows, with Archicad and Tapir.
 - A **copy** of a real project, shared as a Teamwork project with a test name. Never a live project.
 - A second Teamwork user, for locks and conflicts.
-- NicBim from its source code (`pixi run app-build`). The same computer can run the Windows tests of NicBim, so no GitHub
+- NicBim from its source code. The steps are in [36](../../36-windows-and-archicad.md). The same computer can run the Windows tests of NicBim, so no GitHub
   Actions are needed for them.
 
 ## Risks
