@@ -37,7 +37,8 @@ def _info(folder: pathlib.Path, base: str) -> None:
 
     source = documents._doc["source"] or B._path
     (folder / "info.json").write_text(json.dumps({"source": source, "mode": documents._doc["mode"],
-                                                  "time": time.time(), "journal": True, "base": base}))
+                                                  "time": time.time(), "journal": True, "base": base}),
+                                      encoding="utf-8")
 
 
 def start(base: str = "") -> None:

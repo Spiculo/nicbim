@@ -78,7 +78,7 @@ def error() -> str:
 
 def _run(args: list[str], out: pathlib.Path) -> pathlib.Path:
     env = {**os.environ, "LC_ALL": "C"}
-    result = subprocess.run(args, capture_output=True, text=True, env=env)
+    result = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
     if result.returncode != 0 or not out.is_file():
         message = (result.stderr or result.stdout or "the converter failed").strip().splitlines()
         raise RuntimeError(message[-1] if message else "the converter failed")

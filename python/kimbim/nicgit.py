@@ -15,6 +15,7 @@ import json
 import mimetypes
 import os
 import pathlib
+import platform
 import subprocess
 import sys
 import urllib.error
@@ -467,7 +468,8 @@ def cmd_render(ns) -> int:
         if ns.view:
             args += ["--view", ns.view]
         started = time.perf_counter()
-        done = subprocess.run(args, capture_output=True, text=True, timeout=ns.timeout)
+        done = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=ns.timeout)
         seconds = time.perf_counter() - started
         if done.returncode != 0 or not target.is_file():
             detail = (done.stderr or done.stdout).strip()
@@ -494,7 +496,7 @@ def cmd_render(ns) -> int:
             title = f"{title} ({m['camera']})"
         meta = {"rev": option_ref(rev), "option": ns.option or proj.current_branch(), "title": title,
                 "style": ns.style, "width": int(size.split(",")[0]), "height": int(size.split(",")[1]),
-                "seconds": m["seconds"], "device": gpu_name(), "renderer": "nicbim-occt", "machine": os.uname().nodename,
+                "seconds": m["seconds"], "device": gpu_name(), "renderer": "nicbim-occt", "machine": platform.node(),
                 "recipe": {"camera": m["camera"], "style": ns.style, "size": size}, "source": "nicbim-cli"}
         body, ctype = multipart({"meta": json.dumps(meta)}, "file", m["path"].name, content, "image/png")
         status, data, _ = request(base, "POST", _project_path(proj, owner, name) + "/renders", token, raw=body, content_type=ctype)
@@ -512,7 +514,8 @@ def cmd_render(ns) -> int:
 def gpu_name() -> str:
     if sys.platform == "darwin":
         try:
-            done = subprocess.run(["system_profiler", "SPDisplaysDataType", "-json"], capture_output=True, text=True, timeout=20)
+            done = subprocess.run(["system_profiler", "SPDisplaysDataType", "-json"], capture_output=True,
+                                  text=True, encoding="utf-8", timeout=20)
             data = json.loads(done.stdout or "{}")
             for item in data.get("SPDisplaysDataType", []):
                 if item.get("sppci_model"):

@@ -137,7 +137,8 @@ def _describe(key: str, blob: bytes) -> tuple[str, str | None]:
 
 def _git_config(key: str) -> str | None:
     try:
-        out = subprocess.run(["git", "config", "--get", key], capture_output=True, text=True, env=G.clean_env())
+        out = subprocess.run(["git", "config", "--get", key], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", env=G.clean_env())
     except OSError:
         return None
     return out.stdout.strip() or None

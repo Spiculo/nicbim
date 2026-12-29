@@ -127,7 +127,7 @@ def sign(exe: str, certificate: str, *, password: str | None = None,
         target = str(exe_path) + ".signed"
         command = sign_command(str(exe_path), str(cert_path), password=_password(password),
                                timestamp=timestamp, tool=tool, platform=kind, out=target)
-    process = run(command, capture_output=True, text=True)
+    process = run(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if getattr(process, "returncode", 1) != 0:
         raise OSError((getattr(process, "stderr", "") or getattr(process, "stdout", "") or "signing failed").strip())
     if target:
@@ -140,7 +140,7 @@ def verify(exe: str, *, tool: str | None = None, platform: str | None = None, ru
     if not pathlib.Path(exe).is_file():
         raise ValueError(f"the executable does not exist: {exe}")
     command = verify_command(exe, tool=tool, platform=platform)
-    process = (runner or subprocess.run)(command, capture_output=True, text=True)
+    process = (runner or subprocess.run)(command, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if getattr(process, "returncode", 1) != 0:
         raise OSError((getattr(process, "stderr", "") or getattr(process, "stdout", "") or "verify failed").strip())
     return {"ok": True, "exe": exe, "display": describe(command)}

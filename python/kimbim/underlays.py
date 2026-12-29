@@ -509,14 +509,14 @@ def render_pdf(name: str, page: int, dpi: int) -> dict:
         out = _cache_dir() / f"{name}.p{page}.{dpi}.bgrx"
         meta = out.with_suffix(".json")
         if out.is_file() and meta.is_file():
-            return {**json.loads(meta.read_text()), "path": str(out)}
+            return {**json.loads(meta.read_text(encoding="utf-8")), "path": str(out)}
         bitmap = pg.render(scale=dpi / 72, prefer_bgrx=True, fill_color=(255, 255, 255, 255))
         info = {"width": int(bitmap.width), "height": int(bitmap.height), "stride": int(bitmap.stride), "dpi": dpi,
                 "channels": int(bitmap.n_channels)}
         if info["channels"] != 4:
             raise ValueError("unexpected PDF bitmap format")
         out.write_bytes(bytes(bitmap.buffer))
-        meta.write_text(json.dumps(info))
+        meta.write_text(json.dumps(info), encoding="utf-8")
         return {**info, "path": str(out)}
     finally:
         pdf.close()

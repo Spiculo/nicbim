@@ -107,9 +107,10 @@ def process_started(pid: int) -> str:
             finally:
                 kernel32.CloseHandle(handle)
         if sys.platform == "darwin":  # macOS has no /proc; ps lstart is the same token for both calls
-            out = subprocess.run(["ps", "-p", str(pid), "-o", "lstart="], capture_output=True, text=True, timeout=5)
+            out = subprocess.run(["ps", "-p", str(pid), "-o", "lstart="], capture_output=True, text=True,
+                                 encoding="utf-8", timeout=5)
             return out.stdout.strip() if out.returncode == 0 else ""
-        stat = Path(f"/proc/{pid}/stat").read_text()
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
         return stat.rsplit(")", 1)[1].split()[19]  # field 22, starttime
     except (OSError, IndexError, ValueError, AttributeError, subprocess.SubprocessError):
         return ""

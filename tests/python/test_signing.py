@@ -38,7 +38,7 @@ def test_sign_with_a_fake_runner(tmp_path):
     exe, cert = files(tmp_path)
     seen = []
 
-    def runner(command, capture_output=True, text=True):
+    def runner(command, capture_output=True, text=True, **_):
         seen.append(command)
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
@@ -50,7 +50,7 @@ def test_sign_with_a_fake_runner(tmp_path):
 def test_linux_sign_replaces_the_executable(tmp_path):
     exe, cert = files(tmp_path)
 
-    def runner(command, capture_output=True, text=True):
+    def runner(command, capture_output=True, text=True, **_):
         target = command[command.index("-out") + 1]
         with open(target, "wb") as f:
             f.write(b"signed")
@@ -67,7 +67,7 @@ def test_missing_files_and_failure_are_reported(tmp_path):
     with pytest.raises(ValueError, match="certificate"):
         signing.sign(str(exe), str(tmp_path / "missing.pfx"), platform="windows")
 
-    def failed(command, capture_output=True, text=True):
+    def failed(command, capture_output=True, text=True, **_):
         return SimpleNamespace(returncode=1, stdout="", stderr="bad certificate")
 
     with pytest.raises(OSError, match="bad certificate"):
@@ -80,7 +80,7 @@ def test_verify_command_and_fake_runner(tmp_path):
     assert signing.verify_command(str(exe), platform="windows")[1] == "verify"
     seen = []
 
-    def runner(command, capture_output=True, text=True):
+    def runner(command, capture_output=True, text=True, **_):
         seen.append(command)
         return SimpleNamespace(returncode=0, stdout="", stderr="")
 
