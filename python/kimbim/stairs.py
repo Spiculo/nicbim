@@ -71,7 +71,7 @@ RAIL = 0.05           # top rail section
 POST = 0.05           # post section
 BALUSTER = 0.02       # baluster section
 POST_SPACING = 1.2    # at most this far apart
-BALUSTER_SPACING = 0.12
+BALUSTER_GAP = 0.1    # at most this much free between two of them
 INSET = 0.05          # railing axis inside the stair edge
 
 
@@ -489,12 +489,12 @@ def side_paths(lay: dict, inset: float = INSET) -> dict:
 
 
 def railing_parts(path, height: float, post_spacing: float = POST_SPACING,
-                  baluster_spacing: float = BALUSTER_SPACING, guardrail: bool = False) -> dict:
+                  baluster_gap: float = BALUSTER_GAP, guardrail: bool = False) -> dict:
     """Posts, rails and balusters of a railing along a 3D path (metres): posts at every corner and at
     most `post_spacing` apart, the top rail `height` above the path (and a mid guardrail when asked),
-    balusters between."""
+    balusters evenly between two posts. `gap`: the widest free space, seen from above (D433)."""
     pts = [np.array(p, dtype=float) for p in path]
-    posts, rails, balusters = [], [], []
+    posts, rails, balusters, gap = [], [], [], 0.0
     for i in range(len(pts) - 1):
         a, b = pts[i], pts[i + 1]
         run = float(np.linalg.norm(b[:2] - a[:2]))
@@ -506,15 +506,17 @@ def railing_parts(path, height: float, post_spacing: float = POST_SPACING,
         k = max(1, math.ceil(run / post_spacing - 1e-9))
         for j in range(k + (1 if i == len(pts) - 2 else 0)):
             posts.append(a + (b - a) * j / k)
-        m = int(run // baluster_spacing)
-        for j in range(1, m):
-            t = j / m
-            if any(abs(t - q / k) * run < (POST + BALUSTER) for q in range(k + 1)):
-                continue  # not on a post
-            balusters.append(a + (b - a) * t)
+        free = run / k - POST
+        n = max(0, math.ceil((free - baluster_gap) / (BALUSTER + baluster_gap) - 1e-9))
+        space = max(0.0, (free - n * BALUSTER) / (n + 1))
+        gap = max(gap, space)
+        for j in range(k):
+            for q in range(n):
+                along = run * j / k + POST / 2 + (q + 1) * space + (q + 0.5) * BALUSTER
+                balusters.append(a + (b - a) * along / run)
     if len(pts) >= 2 and not posts:
         posts.append(pts[0])
-    return {"posts": posts, "rails": rails, "balusters": balusters}
+    return {"posts": posts, "rails": rails, "balusters": balusters, "gap": gap}
 
 
 # ---------------------------------------------------------------- IFC helpers
@@ -1255,7 +1257,7 @@ def _rebuild_railing(railing) -> bool:
                               options["terminator"])
     A._replace_body(railing, rep)
     _pset_edit(f, railing, "Pset_RailingCommon", {"Height": height / _s()})
-    _pset_edit(f, railing, RAILING_PSET, {"Posts": len(bits["posts"])})
+    _pset_edit(f, railing, RAILING_PSET, {"Posts": len(bits["posts"]), "Gap": round(bits["gap"], 6)})
     return True
 
 

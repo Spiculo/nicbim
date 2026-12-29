@@ -5,7 +5,7 @@ panel, *File › Import...*. Each rule has its article, its words and the addres
 
 ## Montevideo: dwellings
 
-[`uy-montevideo-vivienda.json`](uy-montevideo-vivienda.json) has 31 rules from the Digesto Departamental, Volumen XV,
+[`uy-montevideo-vivienda.json`](uy-montevideo-vivienda.json) has 33 rules from the Digesto Departamental, Volumen XV,
 Título II, Capítulo I "De la higiene de la vivienda". The owner approved the values on 2026-12-28.
 
 **The text comes from archived copies of the official pages** (December 2024 to July 2026), because the live site was not
@@ -29,15 +29,17 @@ A room without a name is not checked.
 A rule is a warning when the regulation has an exception that NicBim cannot see: interior kitchens, single-room dwellings,
 split bathrooms, secondary stairs, short corridors, railings on the sloped part of a stair.
 
+### One room in each dwelling
+
+*Una habitación de 10 m² con un lado de 2,50 m* (D.3315 A) needs one such room in each dwelling. Put the rooms of each
+apartment in a dwelling (*Model › Rooms and finishes › Dwelling...*). A project without dwellings is one dwelling.
+
 ### Off at the start
 
 Three stair rules are for collective housing. Tick those that apply.
 
 ### Not in the file
 
-- **One room of at least 10 m² with a side of 2.50 m** (D.3315 A). A rule asks the same of every room it picks, so it cannot
-  ask for one room in each dwelling. Check this by hand.
-- **Gaps in railings** of at most 14 cm (D.3372). NicBim does not measure them.
 - The part of a window that opens, covered patios and patio sizes, ducts, the step formula and ramps.
 - The minimum areas of the national law (Ley 13.728, art. 18).
 
@@ -45,4 +47,6 @@ Three stair rules are for collective housing. Tick those that apply.
 
 - The minimum dwelling area is compared with the floor area of the whole building, so it is exact only for one dwelling.
 - The area of a window or door is that of its whole frame. The regulation asks for the free area.
+- The gap of a railing is the widest space between its posts and balusters, seen from above. It is known for the railings
+  that NicBim makes. For a railing of another program the check says that it could not be measured.
 - The side of a room is the widest circle that fits. In an L-shaped corridor it can be more than the narrowest part.

@@ -13,6 +13,10 @@ _FIELD = {"type": "object", "required": ["source", "name"], "properties": {
     "pset": {"type": "string", "description": "A property's property set."}}}
 _VALUE = {"description": "The limit: m, m2, m3 or % for a measured field, else text or true/false."}
 _OP = {"type": "string", "enum": list(R.OPS)}
+_COUNT = {"type": "object", "required": ["op", "value", "per"], "description": "How many of the elements must meet the rule, "
+          "when not all of them must: at least one room of 10 m2 in each dwelling (rooms.dwelling).",
+          "properties": {"op": {"type": "string", "enum": list(R.COUNT_OPS)}, "value": {"type": "integer", "minimum": 0},
+                         "per": {"type": "string", "enum": list(R.PER)}}}
 
 
 @tool("rules.fields", {"properties": {}})
@@ -45,7 +49,7 @@ def rules_read(session, path, first=1, count=10):
     "rules": {"type": "array", "minItems": 1, "items": {
         "type": "object", "required": ["name", "subject", "field", "op", "reference", "quote"], "properties": {
             "name": {"type": "string"}, "subject": {"description": "As in rules.set."}, "field": _FIELD, "op": _OP,
-            "value": _VALUE, "when": {"type": "array", "items": {"type": "object"}},
+            "value": _VALUE, "when": {"type": "array", "items": {"type": "object"}}, "count": _COUNT,
             "severity": {"type": "string", "enum": list(R.SEVERITIES)},
             "reference": {"type": "string", "description": "The article."},
             "quote": {"type": "string", "description": "The article's exact words, with the limit in them."}}}}}}, writes=True)
@@ -64,16 +68,19 @@ def rules_propose(session, set, rules, source=""):
     "field": {**_FIELD, "description": "What is measured or read."}, "op": _OP, "value": _VALUE,
     "when": {"type": "array", "description": "Conditions that pick the elements; all must hold.", "items": {
         "type": "object", "required": ["field", "op"], "properties": {"field": _FIELD, "op": _OP, "value": _VALUE}}},
+    "count": _COUNT,
     "severity": {"type": "string", "enum": list(R.SEVERITIES), "description": "Default error."},
     "reference": {"type": "string", "description": "The article or document the limit comes from."},
     "enabled": {"type": "boolean"}}}, writes=True)
-def rules_set(session, name, subject, field, op, value=None, when=(), severity="error", reference="", enabled=True):
-    """Add or replace a rule: every element of the subject (that meets `when`) must have field op value. Use limits the
+def rules_set(session, name, subject, field, op, value=None, when=(), count=None, severity="error", reference="", enabled=True):
+    """Add or replace a rule: every element of the subject (that meets `when`) must have field op value, or `count` of them. Use limits the
     user gave or an official text they approved: don't write a limit from memory."""
     rule = {"subject": subject, "when": list(when), "field": field, "op": op, "severity": severity,
             "reference": reference, "enabled": enabled}
     if value is not None:
         rule["value"] = value
+    if count is not None:
+        rule["count"] = count
     rule = {**{k: v for k, v in R._stored().get(name.strip(), {}).items() if k in ("set", "source", "quote")}, **rule}
     bridge(R.save_rule, name, json.dumps(rule), name)
     return {"name": name, "rule": R._stored()[name.strip()]}

@@ -13,6 +13,7 @@
 #include <QLocale>
 #include <QPushButton>
 #include <QSignalBlocker>
+#include <QSpinBox>
 #include <QToolButton>
 #include <QVBoxLayout>
 
@@ -85,6 +86,22 @@ QString kindOf(const QJsonObject& field, const QJsonArray& fields)
         if (f.toObject().value("field").toObject() == field)
             return f.toObject().value("kind").toString();
     return {};
+}
+
+QString perText(const QString& per)
+{
+    if (per == QLatin1String("dwelling"))
+        return RuleDialog::tr("in each dwelling");
+    return per == QLatin1String("level") ? RuleDialog::tr("on each level") : RuleDialog::tr("in the building");
+}
+
+QString countText(const QString& op)
+{
+    if (op == QLatin1String("gte"))
+        return RuleDialog::tr("At least");
+    if (op == QLatin1String("lte"))
+        return RuleDialog::tr("At most");
+    return op == QLatin1String("eq") ? RuleDialog::tr("Exactly") : RuleDialog::tr("All of them");
 }
 
 QJsonArray fieldsOf(const QJsonValue& subject, const QJsonArray& subjects)
@@ -242,6 +259,9 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     , m_conditions(new QVBoxLayout)
     , m_addCondition(new QPushButton(tr("Add condition"), this))
     , m_limit(new RuleLine(this))
+    , m_countOp(new QComboBox(this))
+    , m_count(new QSpinBox(this))
+    , m_per(new QComboBox(this))
     , m_severity(new QComboBox(this))
     , m_reference(new QLineEdit(this))
     , m_set(new QLineEdit(this))
@@ -261,6 +281,13 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     m_addCondition->setObjectName(QStringLiteral("ruleAddCondition"));
     m_addCondition->setAutoDefault(false);
     m_conditions->setContentsMargins(0, 0, 0, 0);
+    m_countOp->setObjectName(QStringLiteral("ruleCountOp"));
+    for (const char* op : {"", "gte", "lte", "eq"})
+        m_countOp->addItem(countText(QLatin1String(op)), QString::fromLatin1(op));
+    m_count->setObjectName(QStringLiteral("ruleCount"));
+    m_count->setRange(0, 9999);
+    m_count->setValue(1);
+    m_per->setObjectName(QStringLiteral("rulePer"));
     m_severity->setObjectName(QStringLiteral("ruleSeverity"));
     m_severity->addItem(tr("Error"), QStringLiteral("error"));
     m_severity->addItem(tr("Warning"), QStringLiteral("warning"));
@@ -281,6 +308,12 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     form->addRow(tr("Elements:"), m_subject);
     form->addRow(tr("Only when:"), when);
     form->addRow(tr("Must have:"), m_limit);
+    auto* howMany = new QHBoxLayout;
+    howMany->addWidget(m_countOp);
+    howMany->addWidget(m_count);
+    howMany->addWidget(m_per);
+    howMany->addStretch(1);
+    form->addRow(tr("How many:"), howMany);
     form->addRow(tr("Severity:"), m_severity);
     form->addRow(tr("Regulation:"), m_set);
     form->addRow(tr("Article:"), m_reference);
@@ -296,6 +329,7 @@ RuleDialog::RuleDialog(const QJsonArray& subjects, const QStringList& classes, Q
     connect(m_subject, &QComboBox::currentTextChanged, this, &RuleDialog::subjectChanged);
     connect(m_name, &QLineEdit::textChanged, this, &RuleDialog::validate);
     connect(m_limit, &RuleLine::changed, this, &RuleDialog::validate);
+    connect(m_countOp, &QComboBox::currentIndexChanged, this, &RuleDialog::countChanged);
     connect(m_addCondition, &QPushButton::clicked, this, [this] {
         addCondition();
         validate();
@@ -329,6 +363,7 @@ QString RuleDialog::labelText(const QString& english)
         {QStringLiteral("Windows to the outside / floor area"), tr("Windows to the outside / floor area")},
         {QStringLiteral("Area of windows and doors to the outside"), tr("Area of windows and doors to the outside")},
         {QStringLiteral("Windows and doors to the outside / floor area"), tr("Windows and doors to the outside / floor area")},
+        {QStringLiteral("Widest gap"), tr("Widest gap")},
         {QStringLiteral("Riser"), tr("Riser")}, {QStringLiteral("Tread"), tr("Tread")},
         {QStringLiteral("2 risers + tread"), tr("2 risers + tread")},
         {QStringLiteral("Plot area"), tr("Plot area")}, {QStringLiteral("Building footprint"), tr("Building footprint")},
@@ -354,7 +389,10 @@ QString RuleDialog::ruleText(const QJsonObject& rule, const QJsonArray& subjects
     QStringList when;
     for (const auto& c : rule.value("when").toArray())
         when << line(c.toObject());
-    const QString who = subjectText(rule.value("subject"));
+    QString who = subjectText(rule.value("subject"));
+    if (const QJsonObject count = rule.value("count").toObject(); !count.isEmpty())
+        who += QStringLiteral(", %1 %2 %3").arg(countText(count.value("op").toString()).toLower(),
+            QString::number(count.value("value").toInt()), perText(count.value("per").toString()));
     return QStringLiteral("%1 · %2").arg(when.isEmpty() ? who : QStringLiteral("%1 (%2)").arg(who, when.join(QStringLiteral(", "))), line(rule));
 }
 
@@ -389,7 +427,24 @@ void RuleDialog::subjectChanged()
     for (RuleLine* line : std::as_const(m_when))
         line->setFields(f);
     m_addCondition->setEnabled(!building);
+    const QString per = m_per->currentData().toString();
+    m_per->clear();
+    for (const char* p : {"building", "level", "dwelling"})
+        if (qstrcmp(p, "dwelling") != 0 || subject().toString() == QLatin1String("rooms"))
+            m_per->addItem(perText(QLatin1String(p)), QString::fromLatin1(p));
+    m_per->setCurrentIndex(std::max(0, m_per->findData(per)));
+    if (building)
+        m_countOp->setCurrentIndex(0);
+    m_countOp->setEnabled(!building);
+    countChanged();
     validate();
+}
+
+void RuleDialog::countChanged()
+{
+    const bool counts = m_countOp->currentIndex() > 0;
+    m_count->setEnabled(counts);
+    m_per->setEnabled(counts);
 }
 
 RuleLine* RuleDialog::addCondition()
@@ -430,6 +485,12 @@ void RuleDialog::setRule(const QString& name, const QJsonObject& rule)
     for (const auto& c : rule.value("when").toArray())
         addCondition()->setLine(c.toObject());
     m_limit->setLine(rule);
+    const QJsonObject count = rule.value("count").toObject();
+    m_countOp->setCurrentIndex(std::max(0, m_countOp->findData(count.value("op").toString())));
+    if (!count.isEmpty()) {
+        m_count->setValue(count.value("value").toInt());
+        m_per->setCurrentIndex(std::max(0, m_per->findData(count.value("per").toString())));
+    }
     m_severity->setCurrentIndex(std::max(0, m_severity->findData(rule.value("severity").toString())));
     m_reference->setText(rule.value("reference").toString());
     m_set->setText(rule.value("set").toString());
@@ -459,6 +520,8 @@ QJsonObject RuleDialog::rule() const
     }
     out.insert("subject", s);
     out.insert("when", when);
+    if (const QString op = m_countOp->currentData().toString(); !op.isEmpty())
+        out.insert("count", QJsonObject{{"op", op}, {"value", m_count->value()}, {"per", m_per->currentData().toString()}});
     out.insert("severity", m_severity->currentData().toString());
     out.insert("reference", m_reference->text().trimmed());
     out.insert("enabled", m_was.value("enabled").toBool(true));

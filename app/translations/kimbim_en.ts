@@ -6901,7 +6901,7 @@ License: GPL-3.0-or-later</source>
     <message>
         <location filename="../src/MainWindow.cpp" line="3873"/>
         <location filename="../src/QolTools.cpp" line="496"/>
-        <location filename="../src/QolTools.cpp" line="1354"/>
+        <location filename="../src/QolTools.cpp" line="1382"/>
         <location filename="../src/Engineering.cpp" line="176"/>
         <source>&amp;Model</source>
         <translation type="unfinished"></translation>
@@ -7348,29 +7348,29 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1733"/>
+        <location filename="../src/QolTools.cpp" line="1761"/>
         <source>No 2D blocks yet: save one with Create 2D block</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1738"/>
-        <location filename="../src/QolTools.cpp" line="1747"/>
-        <location filename="../src/QolTools.cpp" line="1750"/>
+        <location filename="../src/QolTools.cpp" line="1766"/>
+        <location filename="../src/QolTools.cpp" line="1775"/>
+        <location filename="../src/QolTools.cpp" line="1778"/>
         <source>Insert 2D block</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1738"/>
+        <location filename="../src/QolTools.cpp" line="1766"/>
         <source>Block:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1741"/>
+        <location filename="../src/QolTools.cpp" line="1769"/>
         <source>Insert 2D block &quot;%1&quot;: click where it goes (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1758"/>
+        <location filename="../src/QolTools.cpp" line="1786"/>
         <source>2D block &quot;%1&quot; inserted</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7385,19 +7385,19 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1700"/>
-        <location filename="../src/QolTools.cpp" line="1715"/>
-        <location filename="../src/QolTools.cpp" line="1718"/>
+        <location filename="../src/QolTools.cpp" line="1728"/>
+        <location filename="../src/QolTools.cpp" line="1743"/>
+        <location filename="../src/QolTools.cpp" line="1746"/>
         <source>Massing box</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1783"/>
+        <location filename="../src/QolTools.cpp" line="1811"/>
         <source>Depth:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1713"/>
+        <location filename="../src/QolTools.cpp" line="1741"/>
         <source>Massing</source>
         <translation type="unfinished"></translation>
     </message>
@@ -7553,197 +7553,207 @@ License: GPL-3.0-or-later</source>
     </message>
     <message>
         <location filename="../src/QolTools.cpp" line="513"/>
-        <source>S&amp;haft...</source>
+        <source>D&amp;welling...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/QolTools.cpp" line="513"/>
+        <source>Put the selected rooms in a dwelling, such as an apartment</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="515"/>
+        <source>S&amp;haft...</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="515"/>
         <source>Cut a rectangle through every slab from this level up to another</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="515"/>
+        <location filename="../src/QolTools.cpp" line="517"/>
         <source>&amp;Duct...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="515"/>
+        <location filename="../src/QolTools.cpp" line="517"/>
         <source>Draw a straight duct run: click its points, Esc ends</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="517"/>
+        <location filename="../src/QolTools.cpp" line="519"/>
         <source>&amp;Pipe...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="517"/>
+        <location filename="../src/QolTools.cpp" line="519"/>
         <source>Draw a straight pipe run: click its points, Esc ends</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="519"/>
+        <location filename="../src/QolTools.cpp" line="521"/>
         <source>Cable &amp;tray...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="519"/>
+        <location filename="../src/QolTools.cpp" line="521"/>
         <source>Draw a straight cable-tray run: click its points, Esc ends</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="521"/>
+        <location filename="../src/QolTools.cpp" line="523"/>
         <source>&amp;Kerb...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="521"/>
+        <location filename="../src/QolTools.cpp" line="523"/>
         <source>A kerb along a path: click its points, Enter finishes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="522"/>
+        <location filename="../src/QolTools.cpp" line="524"/>
         <source>Kerb: click where it starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="522"/>
+        <location filename="../src/QolTools.cpp" line="524"/>
         <source>Kerb: click the next point; Enter finishes, Esc cancels</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="531"/>
-        <location filename="../src/QolTools.cpp" line="534"/>
+        <location filename="../src/QolTools.cpp" line="533"/>
+        <location filename="../src/QolTools.cpp" line="536"/>
         <source>Kerb</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="539"/>
+        <location filename="../src/QolTools.cpp" line="541"/>
         <source>&amp;Road marking...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="539"/>
+        <location filename="../src/QolTools.cpp" line="541"/>
         <source>Painted lines along a path: solid, dashed or double</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="542"/>
+        <location filename="../src/QolTools.cpp" line="544"/>
         <source>Dashed</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="542"/>
+        <location filename="../src/QolTools.cpp" line="544"/>
         <source>Solid</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="542"/>
+        <location filename="../src/QolTools.cpp" line="544"/>
         <source>Double</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="544"/>
-        <location filename="../src/QolTools.cpp" line="557"/>
-        <location filename="../src/QolTools.cpp" line="560"/>
+        <location filename="../src/QolTools.cpp" line="546"/>
+        <location filename="../src/QolTools.cpp" line="559"/>
+        <location filename="../src/QolTools.cpp" line="562"/>
         <source>Road marking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="544"/>
+        <location filename="../src/QolTools.cpp" line="546"/>
         <source>Style:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="549"/>
+        <location filename="../src/QolTools.cpp" line="551"/>
         <source>Road marking: click where it starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="549"/>
+        <location filename="../src/QolTools.cpp" line="551"/>
         <source>Road marking: click the next point; Enter finishes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="565"/>
+        <location filename="../src/QolTools.cpp" line="567"/>
         <source>&amp;Planting area...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="565"/>
+        <location filename="../src/QolTools.cpp" line="567"/>
         <source>A planting bed: click its outline, Enter closes it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="569"/>
-        <location filename="../src/QolTools.cpp" line="582"/>
-        <location filename="../src/QolTools.cpp" line="585"/>
+        <location filename="../src/QolTools.cpp" line="571"/>
+        <location filename="../src/QolTools.cpp" line="584"/>
+        <location filename="../src/QolTools.cpp" line="587"/>
         <source>Planting area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="569"/>
+        <location filename="../src/QolTools.cpp" line="571"/>
         <source>Planting (species or mix):</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="574"/>
+        <location filename="../src/QolTools.cpp" line="576"/>
         <source>Planting area: click the first corner</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="574"/>
+        <location filename="../src/QolTools.cpp" line="576"/>
         <source>Planting area: click the next corner; Enter closes it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="590"/>
+        <location filename="../src/QolTools.cpp" line="592"/>
         <source>Terrain from &amp;clicked points...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="591"/>
+        <location filename="../src/QolTools.cpp" line="593"/>
         <source>Click survey points in the view, then type each one&apos;s height</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="592"/>
+        <location filename="../src/QolTools.cpp" line="594"/>
         <source>Terrain: click the first survey point</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="593"/>
+        <location filename="../src/QolTools.cpp" line="595"/>
         <source>Terrain: click the next survey point; Enter when done (at least 3)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="596"/>
+        <location filename="../src/QolTools.cpp" line="598"/>
         <source>&amp;Handrail on wall...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="596"/>
+        <location filename="../src/QolTools.cpp" line="598"/>
         <source>A handrail fixed to a face of each selected wall</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="604"/>
+        <location filename="../src/QolTools.cpp" line="606"/>
         <source>Left of the wall&apos;s direction</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="604"/>
+        <location filename="../src/QolTools.cpp" line="606"/>
         <source>Right of the wall&apos;s direction</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="605"/>
-        <location filename="../src/QolTools.cpp" line="617"/>
+        <location filename="../src/QolTools.cpp" line="607"/>
+        <location filename="../src/QolTools.cpp" line="619"/>
         <source>Handrail on wall</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="621"/>
+        <location filename="../src/QolTools.cpp" line="623"/>
         <source>%n handrail(s) added</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -7751,142 +7761,142 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="625"/>
+        <location filename="../src/QolTools.cpp" line="627"/>
         <source>Select 2D elements first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="637"/>
+        <location filename="../src/QolTools.cpp" line="639"/>
         <source>There is no detail drawing yet: draw one with the Detail tool</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="643"/>
+        <location filename="../src/QolTools.cpp" line="645"/>
         <source>Show only on a detail</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="643"/>
+        <location filename="../src/QolTools.cpp" line="645"/>
         <source>Detail:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="653"/>
+        <location filename="../src/QolTools.cpp" line="655"/>
         <source>Detail 2D</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="657"/>
+        <location filename="../src/QolTools.cpp" line="659"/>
         <source>Shown only on the detail drawing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="657"/>
+        <location filename="../src/QolTools.cpp" line="659"/>
         <source>Shown on every drawing of the level</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="659"/>
+        <location filename="../src/QolTools.cpp" line="661"/>
         <source>Show only on a &amp;detail...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="660"/>
+        <location filename="../src/QolTools.cpp" line="662"/>
         <source>The selected 2D appears on one detail drawing and not on the level&apos;s plan</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="661"/>
+        <location filename="../src/QolTools.cpp" line="663"/>
         <source>Show on every drawing</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="661"/>
+        <location filename="../src/QolTools.cpp" line="663"/>
         <source>The selected 2D appears on every drawing of its level again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="663"/>
+        <location filename="../src/QolTools.cpp" line="665"/>
         <source>Visual script &amp;graph...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="664"/>
+        <location filename="../src/QolTools.cpp" line="666"/>
         <source>Build a visual script by wiring nodes: each node&apos;s result feeds the inputs it is wired to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="666"/>
+        <location filename="../src/QolTools.cpp" line="668"/>
         <source>&amp;Edit model in place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="667"/>
+        <location filename="../src/QolTools.cpp" line="669"/>
         <source>Edit the selected placed model where it is: the changes go to the model and every placement</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="669"/>
+        <location filename="../src/QolTools.cpp" line="671"/>
         <source>&amp;Finish editing in place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="669"/>
+        <location filename="../src/QolTools.cpp" line="671"/>
         <source>Stop sending edits back to the model</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="671"/>
+        <location filename="../src/QolTools.cpp" line="673"/>
         <source>Save model to &amp;library...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="671"/>
+        <location filename="../src/QolTools.cpp" line="673"/>
         <source>Save a model in the office library for other projects</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="673"/>
+        <location filename="../src/QolTools.cpp" line="675"/>
         <source>Load model from l&amp;ibrary...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="673"/>
+        <location filename="../src/QolTools.cpp" line="675"/>
         <source>Bring a model saved in the library into this project</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="675"/>
+        <location filename="../src/QolTools.cpp" line="677"/>
         <source>&amp;Area label...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="675"/>
+        <location filename="../src/QolTools.cpp" line="677"/>
         <source>Click an outline: its area goes in a label at its middle</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="676"/>
+        <location filename="../src/QolTools.cpp" line="678"/>
         <source>Area label: click the first corner</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="676"/>
+        <location filename="../src/QolTools.cpp" line="678"/>
         <source>Area label: click the next corner; Enter places the label</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="687"/>
+        <location filename="../src/QolTools.cpp" line="689"/>
         <source>Area label: the outline has no area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="691"/>
+        <location filename="../src/QolTools.cpp" line="693"/>
         <source>Area label</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="703"/>
+        <location filename="../src/QolTools.cpp" line="705"/>
         <source>%1: %n element(s) added</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -7894,62 +7904,62 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="705"/>
+        <location filename="../src/QolTools.cpp" line="707"/>
         <source>&amp;Sills</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="705"/>
+        <location filename="../src/QolTools.cpp" line="707"/>
         <source>A sill under each selected window, door or wall opening</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="706"/>
+        <location filename="../src/QolTools.cpp" line="708"/>
         <source>Sills</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="707"/>
+        <location filename="../src/QolTools.cpp" line="709"/>
         <source>&amp;Reveals</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="707"/>
+        <location filename="../src/QolTools.cpp" line="709"/>
         <source>Reveal linings on the jambs and head of each selected opening</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="708"/>
+        <location filename="../src/QolTools.cpp" line="710"/>
         <source>Reveals</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="709"/>
+        <location filename="../src/QolTools.cpp" line="711"/>
         <source>&amp;Beam system...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="709"/>
+        <location filename="../src/QolTools.cpp" line="711"/>
         <source>Joists or rafters at a spacing across an area: click two corners</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="711"/>
+        <location filename="../src/QolTools.cpp" line="713"/>
         <source>&amp;Lintels</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="711"/>
+        <location filename="../src/QolTools.cpp" line="713"/>
         <source>A lintel over each selected door, window or wall opening</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="716"/>
+        <location filename="../src/QolTools.cpp" line="718"/>
         <source>Lintels</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="720"/>
+        <location filename="../src/QolTools.cpp" line="722"/>
         <source>%n lintel(s) added</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -7957,27 +7967,27 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="722"/>
+        <location filename="../src/QolTools.cpp" line="724"/>
         <source>&amp;Interior elevations</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="723"/>
+        <location filename="../src/QolTools.cpp" line="725"/>
         <source>An elevation of each wall of the selected room, seen from inside it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="725"/>
+        <location filename="../src/QolTools.cpp" line="727"/>
         <source>Select one room first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="730"/>
+        <location filename="../src/QolTools.cpp" line="732"/>
         <source>Interior elevations</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="734"/>
+        <location filename="../src/QolTools.cpp" line="736"/>
         <source>%n interior elevation(s) added to the Drawings panel</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -7985,224 +7995,229 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="751"/>
+        <location filename="../src/QolTools.cpp" line="753"/>
         <source>No underlay is clipped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="751"/>
+        <location filename="../src/QolTools.cpp" line="753"/>
         <source>No DXF, DWG or vector-PDF underlay to clip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="757"/>
+        <location filename="../src/QolTools.cpp" line="759"/>
         <source>Clear underlay clip</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="757"/>
-        <location filename="../src/QolTools.cpp" line="768"/>
+        <location filename="../src/QolTools.cpp" line="759"/>
+        <location filename="../src/QolTools.cpp" line="770"/>
         <source>Clip underlay</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="772"/>
+        <location filename="../src/QolTools.cpp" line="774"/>
         <source>Underlay %1 shown whole again</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="773"/>
+        <location filename="../src/QolTools.cpp" line="775"/>
         <source>Underlay %1 clipped</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="779"/>
+        <location filename="../src/QolTools.cpp" line="781"/>
         <source>Clip underlay: click a corner of what to keep</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="779"/>
+        <location filename="../src/QolTools.cpp" line="781"/>
         <source>Clip underlay: click the opposite corner (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="822"/>
+        <location filename="../src/QolTools.cpp" line="824"/>
         <source>P&amp;hases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="838"/>
+        <location filename="../src/QolTools.cpp" line="840"/>
         <source>Show all</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="839"/>
+        <location filename="../src/QolTools.cpp" line="841"/>
         <source>Show complete</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="839"/>
+        <location filename="../src/QolTools.cpp" line="841"/>
         <source>Show new</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="840"/>
+        <location filename="../src/QolTools.cpp" line="842"/>
         <source>Show previous and demolished</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="850"/>
+        <location filename="../src/QolTools.cpp" line="852"/>
         <source>Assign selection to a phase...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="853"/>
+        <location filename="../src/QolTools.cpp" line="855"/>
         <source>Edit phases...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="861"/>
-        <location filename="../src/QolTools.cpp" line="872"/>
+        <location filename="../src/QolTools.cpp" line="863"/>
+        <location filename="../src/QolTools.cpp" line="874"/>
         <source>Edit phases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="862"/>
+        <location filename="../src/QolTools.cpp" line="864"/>
         <source>One phase per line, oldest first:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="883"/>
+        <location filename="../src/QolTools.cpp" line="885"/>
         <source>Phases</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="888"/>
+        <location filename="../src/QolTools.cpp" line="890"/>
         <source>Showing phase %1</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="1397"/>
+        <source>&amp;Rooms and finishes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="1450"/>
         <location filename="../src/MainWindow.cpp" line="9807"/>
-        <location filename="../src/QolTools.cpp" line="895"/>
+        <location filename="../src/QolTools.cpp" line="897"/>
         <source>Select elements first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="914"/>
+        <location filename="../src/QolTools.cpp" line="916"/>
         <source>Created in:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="915"/>
+        <location filename="../src/QolTools.cpp" line="917"/>
         <source>Demolished in:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="942"/>
+        <location filename="../src/QolTools.cpp" line="944"/>
         <source>Finished editing the model in place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="952"/>
+        <location filename="../src/QolTools.cpp" line="954"/>
         <source>Select an element of a placed model first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="957"/>
+        <location filename="../src/QolTools.cpp" line="959"/>
         <source>Edit in place</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="960"/>
+        <location filename="../src/QolTools.cpp" line="962"/>
         <source>Editing model %1 in place: its changes go to every placement. Model &gt; Finish editing in place when done</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="985"/>
-        <location filename="../src/QolTools.cpp" line="995"/>
+        <location filename="../src/QolTools.cpp" line="987"/>
+        <location filename="../src/QolTools.cpp" line="997"/>
         <source>Save model to library</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="990"/>
+        <location filename="../src/QolTools.cpp" line="992"/>
         <source>Library folder</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="998"/>
+        <location filename="../src/QolTools.cpp" line="1000"/>
         <source>Model saved to %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1013"/>
+        <location filename="../src/QolTools.cpp" line="1015"/>
         <source>Another file...</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1015"/>
-        <location filename="../src/QolTools.cpp" line="1024"/>
-        <location filename="../src/QolTools.cpp" line="1030"/>
+        <location filename="../src/QolTools.cpp" line="1017"/>
+        <location filename="../src/QolTools.cpp" line="1026"/>
+        <location filename="../src/QolTools.cpp" line="1032"/>
         <source>Load model from library</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1024"/>
+        <location filename="../src/QolTools.cpp" line="1026"/>
         <source>Library models (*.nicmodel.ifc)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1034"/>
+        <location filename="../src/QolTools.cpp" line="1036"/>
         <source>Model %1 loaded: place it with the Place model tool</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1049"/>
+        <location filename="../src/QolTools.cpp" line="1051"/>
         <source>New script</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1077"/>
+        <location filename="../src/QolTools.cpp" line="1079"/>
         <source>(new script)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1079"/>
+        <location filename="../src/QolTools.cpp" line="1081"/>
         <source>Visual script graph</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1079"/>
+        <location filename="../src/QolTools.cpp" line="1081"/>
         <source>Script:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1097"/>
+        <location filename="../src/QolTools.cpp" line="1099"/>
         <source>Terrain heights</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1099"/>
+        <location filename="../src/QolTools.cpp" line="1101"/>
         <source>The height of each survey point above the project zero:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1101"/>
+        <location filename="../src/QolTools.cpp" line="1103"/>
         <source>X</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1101"/>
+        <location filename="../src/QolTools.cpp" line="1103"/>
         <source>Y</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1101"/>
+        <location filename="../src/QolTools.cpp" line="1103"/>
         <source>Height</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1137"/>
+        <location filename="../src/QolTools.cpp" line="1139"/>
         <source>Terrain made from %n point(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -8210,44 +8225,44 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1148"/>
+        <location filename="../src/QolTools.cpp" line="1150"/>
         <source>There is no beam type yet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1155"/>
-        <location filename="../src/QolTools.cpp" line="1188"/>
-        <location filename="../src/QolTools.cpp" line="1191"/>
+        <location filename="../src/QolTools.cpp" line="1157"/>
+        <location filename="../src/QolTools.cpp" line="1190"/>
+        <location filename="../src/QolTools.cpp" line="1193"/>
         <source>Beam system</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1165"/>
+        <location filename="../src/QolTools.cpp" line="1167"/>
         <source>Beam type:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1166"/>
+        <location filename="../src/QolTools.cpp" line="1168"/>
         <source>Spacing:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1167"/>
+        <location filename="../src/QolTools.cpp" line="1169"/>
         <source>Direction from +X:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1179"/>
+        <location filename="../src/QolTools.cpp" line="1181"/>
         <source>Beam system: click a corner of the area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1179"/>
+        <location filename="../src/QolTools.cpp" line="1181"/>
         <source>Beam system: click the opposite corner (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1194"/>
+        <location filename="../src/QolTools.cpp" line="1196"/>
         <source>%n beam(s) added</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -8255,23 +8270,24 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1201"/>
+        <location filename="../src/QolTools.cpp" line="1203"/>
+        <location filename="../src/QolTools.cpp" line="1238"/>
         <source>Select one or more rooms first</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1207"/>
-        <location filename="../src/QolTools.cpp" line="1223"/>
+        <location filename="../src/QolTools.cpp" line="1209"/>
+        <location filename="../src/QolTools.cpp" line="1225"/>
         <source>Finish</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1213"/>
+        <location filename="../src/QolTools.cpp" line="1215"/>
         <source>Skirting</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1228"/>
+        <location filename="../src/QolTools.cpp" line="1230"/>
         <source>%n finish(es) made; some of the selection are not rooms</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -8279,7 +8295,7 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1230"/>
+        <location filename="../src/QolTools.cpp" line="1232"/>
         <source>%n finish(es) made</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -8287,34 +8303,62 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1235"/>
+        <location filename="../src/QolTools.cpp" line="1244"/>
+        <location filename="../src/QolTools.cpp" line="1251"/>
+        <location filename="../src/QolTools.cpp" line="1254"/>
+        <source>Dwelling</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="1244"/>
+        <source>Name (empty: in no dwelling):</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/QolTools.cpp" line="1257"/>
+        <source>%n room(s) in no dwelling</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/QolTools.cpp" line="1258"/>
+        <source>%n room(s) in dwelling %1</source>
+        <translation type="unfinished">
+            <numerusform></numerusform>
+            <numerusform></numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="1263"/>
         <source>Shaft: click a corner</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1235"/>
+        <location filename="../src/QolTools.cpp" line="1263"/>
         <source>Shaft: click the opposite corner (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1239"/>
+        <location filename="../src/QolTools.cpp" line="1267"/>
         <source>Shaft: the corners must differ in X and Y</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1257"/>
-        <location filename="../src/QolTools.cpp" line="1267"/>
-        <location filename="../src/QolTools.cpp" line="1270"/>
+        <location filename="../src/QolTools.cpp" line="1285"/>
+        <location filename="../src/QolTools.cpp" line="1295"/>
+        <location filename="../src/QolTools.cpp" line="1298"/>
         <source>Shaft</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1257"/>
+        <location filename="../src/QolTools.cpp" line="1285"/>
         <source>Up to level:</source>
         <translation type="unfinished"></translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1273"/>
+        <location filename="../src/QolTools.cpp" line="1301"/>
         <source>Shaft cut through %n slab(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -8322,42 +8366,42 @@ License: GPL-3.0-or-later</source>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1279"/>
+        <location filename="../src/QolTools.cpp" line="1307"/>
         <location filename="../src/Engineering.cpp" line="956"/>
         <source>Duct</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1279"/>
+        <location filename="../src/QolTools.cpp" line="1307"/>
         <location filename="../src/Engineering.cpp" line="964"/>
         <location filename="../src/Engineering.cpp" line="972"/>
         <source>Pipe</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1279"/>
+        <location filename="../src/QolTools.cpp" line="1307"/>
         <source>Cable tray</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1303"/>
+        <location filename="../src/QolTools.cpp" line="1331"/>
         <source>%1 system</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1304"/>
+        <location filename="../src/QolTools.cpp" line="1332"/>
         <location filename="../src/Engineering.cpp" line="597"/>
         <location filename="../src/Engineering.cpp" line="847"/>
         <source>Diameter:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1307"/>
+        <location filename="../src/QolTools.cpp" line="1335"/>
         <source>Centreline above the level:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1308"/>
+        <location filename="../src/QolTools.cpp" line="1336"/>
         <location filename="../src/Engineering.cpp" line="792"/>
         <location filename="../src/Engineering.cpp" line="850"/>
         <location filename="../src/Engineering.cpp" line="1037"/>
@@ -8365,33 +8409,28 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1325"/>
+        <location filename="../src/QolTools.cpp" line="1353"/>
         <source>Click where the run starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1325"/>
+        <location filename="../src/QolTools.cpp" line="1353"/>
         <source>Click the next point of the run; Enter finishes, Esc cancels</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1335"/>
+        <location filename="../src/QolTools.cpp" line="1363"/>
         <source>MEP run</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1341"/>
+        <location filename="../src/QolTools.cpp" line="1369"/>
         <source>%1: %2 segment(s), %3 fitting(s) in %4</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1364"/>
+        <location filename="../src/QolTools.cpp" line="1392"/>
         <source>&amp;Walls, slabs and openings</source>
-        <translation type="unfinished"></translation>
-    </message>
-    <message>
-        <location filename="../src/QolTools.cpp" line="1369"/>
-        <source>&amp;Finishes</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -9959,104 +9998,104 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1370"/>
+        <location filename="../src/QolTools.cpp" line="1398"/>
         <source>&amp;Massing and form</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1371"/>
+        <location filename="../src/QolTools.cpp" line="1399"/>
         <source>&amp;Site</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1372"/>
+        <location filename="../src/QolTools.cpp" line="1400"/>
         <source>&amp;Annotation and 2D</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1375"/>
+        <location filename="../src/QolTools.cpp" line="1403"/>
         <source>&amp;Types, models and library</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1379"/>
+        <location filename="../src/QolTools.cpp" line="1407"/>
         <source>&amp;Links</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1380"/>
+        <location filename="../src/QolTools.cpp" line="1408"/>
         <source>A&amp;nalysis and checking</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1418"/>
-        <location filename="../src/QolTools.cpp" line="1452"/>
+        <location filename="../src/QolTools.cpp" line="1446"/>
+        <location filename="../src/QolTools.cpp" line="1480"/>
         <source>&amp;Repeat &quot;%1&quot;</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1529"/>
+        <location filename="../src/QolTools.cpp" line="1557"/>
         <source>Nudge</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1531"/>
+        <location filename="../src/QolTools.cpp" line="1559"/>
         <source>Moved %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1555"/>
+        <location filename="../src/QolTools.cpp" line="1583"/>
         <source>NicBim cannot open that file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1590"/>
+        <location filename="../src/QolTools.cpp" line="1618"/>
         <source>Could not print the sheet</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1608"/>
+        <location filename="../src/QolTools.cpp" line="1636"/>
         <source>Print sheet %1</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1642"/>
-        <location filename="../src/QolTools.cpp" line="1919"/>
+        <location filename="../src/QolTools.cpp" line="1670"/>
+        <location filename="../src/QolTools.cpp" line="1947"/>
         <source>Cancelled</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1700"/>
+        <location filename="../src/QolTools.cpp" line="1728"/>
         <source>Height of the box:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1703"/>
+        <location filename="../src/QolTools.cpp" line="1731"/>
         <source>Massing box: click a corner</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1703"/>
+        <location filename="../src/QolTools.cpp" line="1731"/>
         <source>Massing box: click the opposite corner (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1708"/>
+        <location filename="../src/QolTools.cpp" line="1736"/>
         <source>Massing box: the corners must differ in X and Y</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1723"/>
+        <location filename="../src/QolTools.cpp" line="1751"/>
         <source>Massing box added</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1896"/>
+        <location filename="../src/QolTools.cpp" line="1924"/>
         <source>Face %1 moved %2</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1930"/>
+        <location filename="../src/QolTools.cpp" line="1958"/>
         <source>Move face %1 by (negative pulls inward):</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10071,24 +10110,24 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1874"/>
+        <location filename="../src/QolTools.cpp" line="1902"/>
         <source>Select one massing box or mesh to push/pull</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1881"/>
+        <location filename="../src/QolTools.cpp" line="1909"/>
         <source>Push/pull: click the face to move (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1890"/>
-        <location filename="../src/QolTools.cpp" line="1893"/>
-        <location filename="../src/QolTools.cpp" line="1930"/>
+        <location filename="../src/QolTools.cpp" line="1918"/>
+        <location filename="../src/QolTools.cpp" line="1921"/>
+        <location filename="../src/QolTools.cpp" line="1958"/>
         <source>Push/pull</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="605"/>
+        <location filename="../src/QolTools.cpp" line="607"/>
         <source>Face:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10250,24 +10289,24 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1765"/>
+        <location filename="../src/QolTools.cpp" line="1793"/>
         <source>Select one slab first: the skylight goes in it</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1772"/>
-        <location filename="../src/QolTools.cpp" line="1799"/>
-        <location filename="../src/QolTools.cpp" line="1802"/>
+        <location filename="../src/QolTools.cpp" line="1800"/>
+        <location filename="../src/QolTools.cpp" line="1827"/>
+        <location filename="../src/QolTools.cpp" line="1830"/>
         <source>Skylight</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1793"/>
+        <location filename="../src/QolTools.cpp" line="1821"/>
         <source>Skylight: click its centre in the slab (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1807"/>
+        <location filename="../src/QolTools.cpp" line="1835"/>
         <source>Skylight added</source>
         <translation type="unfinished"></translation>
     </message>
@@ -10538,8 +10577,8 @@ License: GPL-3.0-or-later</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="905"/>
-        <location filename="../src/QolTools.cpp" line="929"/>
+        <location filename="../src/QolTools.cpp" line="907"/>
+        <location filename="../src/QolTools.cpp" line="931"/>
         <source>Assign phase</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12233,7 +12272,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="5659"/>
-        <location filename="../src/QolTools.cpp" line="973"/>
+        <location filename="../src/QolTools.cpp" line="975"/>
         <source>There are no models yet: use New model... next to the levels</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12276,7 +12315,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="5761"/>
-        <location filename="../src/QolTools.cpp" line="598"/>
+        <location filename="../src/QolTools.cpp" line="600"/>
         <source>Select one or more walls first</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12297,9 +12336,9 @@ Large models can take a few minutes.</source>
         <location filename="../src/MainWindow.cpp" line="11779"/>
         <location filename="../src/Underlays.cpp" line="86"/>
         <location filename="../src/Underlays.cpp" line="100"/>
-        <location filename="../src/QolTools.cpp" line="1304"/>
-        <location filename="../src/QolTools.cpp" line="1782"/>
-        <location filename="../src/QolTools.cpp" line="1827"/>
+        <location filename="../src/QolTools.cpp" line="1332"/>
+        <location filename="../src/QolTools.cpp" line="1810"/>
+        <location filename="../src/QolTools.cpp" line="1855"/>
         <source>Width:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -12308,9 +12347,9 @@ Large models can take a few minutes.</source>
         <location filename="../src/MainWindow.cpp" line="5765"/>
         <location filename="../src/MainWindow.cpp" line="5791"/>
         <location filename="../src/MainWindow.cpp" line="11331"/>
-        <location filename="../src/QolTools.cpp" line="1213"/>
-        <location filename="../src/QolTools.cpp" line="1306"/>
-        <location filename="../src/QolTools.cpp" line="1828"/>
+        <location filename="../src/QolTools.cpp" line="1215"/>
+        <location filename="../src/QolTools.cpp" line="1334"/>
+        <location filename="../src/QolTools.cpp" line="1856"/>
         <source>Height:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13549,7 +13588,7 @@ Large models can take a few minutes.</source>
     <message>
         <location filename="../src/MainWindow.cpp" line="9152"/>
         <location filename="../src/MainWindow.cpp" line="9217"/>
-        <location filename="../src/QolTools.cpp" line="1606"/>
+        <location filename="../src/QolTools.cpp" line="1634"/>
         <source>Sheet %1</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13566,7 +13605,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="9254"/>
-        <location filename="../src/QolTools.cpp" line="1602"/>
+        <location filename="../src/QolTools.cpp" line="1630"/>
         <source>No sheet</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13574,7 +13613,7 @@ Large models can take a few minutes.</source>
         <location filename="../src/MainWindow.cpp" line="9254"/>
         <location filename="../src/MainWindow.cpp" line="9267"/>
         <location filename="../src/MainWindow.cpp" line="9300"/>
-        <location filename="../src/QolTools.cpp" line="1602"/>
+        <location filename="../src/QolTools.cpp" line="1630"/>
         <source>Add a sheet in the Sheets panel first.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -13987,7 +14026,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="9236"/>
-        <location filename="../src/QolTools.cpp" line="1585"/>
+        <location filename="../src/QolTools.cpp" line="1613"/>
         <source>Composing sheet %1...
 Large sheets can take a minute.</source>
         <translation type="unfinished"></translation>
@@ -14741,7 +14780,7 @@ Large sheets can take a minute.</source>
     <message>
         <location filename="../src/MainWindow.cpp" line="10310"/>
         <location filename="../src/MainWindow.cpp" line="10373"/>
-        <location filename="../src/QolTools.cpp" line="1164"/>
+        <location filename="../src/QolTools.cpp" line="1166"/>
         <source> degrees</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16079,7 +16118,7 @@ Large sheets can take a minute.</source>
     </message>
     <message numerus="yes">
         <location filename="../src/MainWindow.cpp" line="10970"/>
-        <location filename="../src/QolTools.cpp" line="1064"/>
+        <location filename="../src/QolTools.cpp" line="1066"/>
         <source>Ran &quot;%1&quot;: %n step(s)</source>
         <translation type="unfinished">
             <numerusform></numerusform>
@@ -16366,7 +16405,7 @@ Large sheets can take a minute.</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="11351"/>
-        <location filename="../src/QolTools.cpp" line="911"/>
+        <location filename="../src/QolTools.cpp" line="913"/>
         <source>None</source>
         <translation type="unfinished"></translation>
     </message>
@@ -16754,8 +16793,8 @@ Large sheets can take a minute.</source>
         <location filename="../src/MainWindow.cpp" line="12180"/>
         <location filename="../src/MainWindow.cpp" line="12234"/>
         <location filename="../src/MainWindow.cpp" line="12245"/>
-        <location filename="../src/QolTools.cpp" line="1131"/>
-        <location filename="../src/QolTools.cpp" line="1134"/>
+        <location filename="../src/QolTools.cpp" line="1133"/>
+        <location filename="../src/QolTools.cpp" line="1136"/>
         <source>Terrain</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17035,7 +17074,7 @@ Contours: a blank line between polylines.</source>
     <message>
         <location filename="../src/MainWindow.cpp" line="12592"/>
         <location filename="../src/DrawingDraft.cpp" line="404"/>
-        <location filename="../src/QolTools.cpp" line="1207"/>
+        <location filename="../src/QolTools.cpp" line="1209"/>
         <location filename="../src/Engineering.cpp" line="223"/>
         <source>Thickness:</source>
         <translation type="unfinished"></translation>
@@ -17161,29 +17200,29 @@ Contours: a blank line between polylines.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1816"/>
-        <location filename="../src/QolTools.cpp" line="1860"/>
-        <location filename="../src/QolTools.cpp" line="1863"/>
+        <location filename="../src/QolTools.cpp" line="1844"/>
+        <location filename="../src/QolTools.cpp" line="1888"/>
+        <location filename="../src/QolTools.cpp" line="1891"/>
         <source>Wall opening</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1829"/>
+        <location filename="../src/QolTools.cpp" line="1857"/>
         <source>Sill above the base:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1840"/>
+        <location filename="../src/QolTools.cpp" line="1868"/>
         <source>Wall opening: click its centre on a wall (Esc cancels)</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1848"/>
+        <location filename="../src/QolTools.cpp" line="1876"/>
         <source>Wall opening: click on a wall</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1867"/>
+        <location filename="../src/QolTools.cpp" line="1895"/>
         <source>Wall opening created</source>
         <translation type="unfinished"></translation>
     </message>
@@ -17224,8 +17263,8 @@ Contours: a blank line between polylines.</source>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="13539"/>
-        <location filename="../src/QolTools.cpp" line="979"/>
-        <location filename="../src/QolTools.cpp" line="1015"/>
+        <location filename="../src/QolTools.cpp" line="981"/>
+        <location filename="../src/QolTools.cpp" line="1017"/>
         <source>Model:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -18391,7 +18430,7 @@ Large models can take a few minutes.</source>
     </message>
     <message>
         <location filename="../src/Underlays.cpp" line="127"/>
-        <location filename="../src/QolTools.cpp" line="758"/>
+        <location filename="../src/QolTools.cpp" line="760"/>
         <source>Underlay:</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23022,252 +23061,297 @@ Large models can take a few minutes.</source>
 <context>
     <name>kimbim::RuleDialog</name>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="43"/>
+        <location filename="../src/RuleDialog.cpp" line="44"/>
         <source>at least</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="43"/>
+        <location filename="../src/RuleDialog.cpp" line="44"/>
         <source>at most</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="44"/>
+        <location filename="../src/RuleDialog.cpp" line="45"/>
         <source>more than</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="44"/>
+        <location filename="../src/RuleDialog.cpp" line="45"/>
         <source>less than</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="45"/>
+        <location filename="../src/RuleDialog.cpp" line="46"/>
         <source>equal to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="45"/>
+        <location filename="../src/RuleDialog.cpp" line="46"/>
         <source>not equal to</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="46"/>
+        <location filename="../src/RuleDialog.cpp" line="47"/>
         <source>contains</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="47"/>
+        <location filename="../src/RuleDialog.cpp" line="48"/>
         <source>does not contain</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="48"/>
+        <location filename="../src/RuleDialog.cpp" line="49"/>
         <source>has a value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="49"/>
+        <location filename="../src/RuleDialog.cpp" line="50"/>
         <source>has no value</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="243"/>
+        <location filename="../src/RuleDialog.cpp" line="94"/>
+        <source>in each dwelling</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="95"/>
+        <source>on each level</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="95"/>
+        <source>in the building</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="101"/>
+        <source>At least</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="103"/>
+        <source>At most</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="104"/>
+        <source>Exactly</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="104"/>
+        <source>All of them</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="260"/>
         <source>Add condition</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="251"/>
+        <location filename="../src/RuleDialog.cpp" line="271"/>
         <source>Rule</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="265"/>
+        <location filename="../src/RuleDialog.cpp" line="292"/>
         <source>Error</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="266"/>
+        <location filename="../src/RuleDialog.cpp" line="293"/>
         <source>Warning</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="280"/>
+        <location filename="../src/RuleDialog.cpp" line="307"/>
         <source>Name:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="281"/>
+        <location filename="../src/RuleDialog.cpp" line="308"/>
         <source>Elements:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="282"/>
+        <location filename="../src/RuleDialog.cpp" line="309"/>
         <source>Only when:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="283"/>
+        <location filename="../src/RuleDialog.cpp" line="310"/>
         <source>Must have:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="284"/>
+        <location filename="../src/RuleDialog.cpp" line="316"/>
+        <source>How many:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="317"/>
         <source>Severity:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="285"/>
+        <location filename="../src/RuleDialog.cpp" line="318"/>
         <source>Regulation:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="286"/>
+        <location filename="../src/RuleDialog.cpp" line="319"/>
         <source>Article:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="310"/>
+        <location filename="../src/RuleDialog.cpp" line="344"/>
         <source>Rooms</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="310"/>
+        <location filename="../src/RuleDialog.cpp" line="344"/>
         <source>Doors</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="310"/>
+        <location filename="../src/RuleDialog.cpp" line="344"/>
         <source>Windows</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="311"/>
+        <location filename="../src/RuleDialog.cpp" line="345"/>
         <source>Stairs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="311"/>
+        <location filename="../src/RuleDialog.cpp" line="345"/>
         <source>Ramps</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="312"/>
+        <location filename="../src/RuleDialog.cpp" line="346"/>
         <source>Railings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="312"/>
+        <location filename="../src/RuleDialog.cpp" line="346"/>
         <source>Walls</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="313"/>
+        <location filename="../src/RuleDialog.cpp" line="347"/>
         <source>Slabs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="313"/>
+        <location filename="../src/RuleDialog.cpp" line="347"/>
         <source>Columns</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="314"/>
+        <location filename="../src/RuleDialog.cpp" line="348"/>
         <source>Beams</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="314"/>
+        <location filename="../src/RuleDialog.cpp" line="348"/>
         <source>Roofs</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="315"/>
+        <location filename="../src/RuleDialog.cpp" line="349"/>
         <source>Whole building</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="327"/>
+        <location filename="../src/RuleDialog.cpp" line="361"/>
         <source>Narrowest width</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="328"/>
+        <location filename="../src/RuleDialog.cpp" line="362"/>
         <source>Area of windows to the outside</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="329"/>
+        <location filename="../src/RuleDialog.cpp" line="363"/>
         <source>Windows to the outside / floor area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="330"/>
+        <location filename="../src/RuleDialog.cpp" line="364"/>
         <source>Area of windows and doors to the outside</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="331"/>
+        <location filename="../src/RuleDialog.cpp" line="365"/>
         <source>Windows and doors to the outside / floor area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="332"/>
+        <location filename="../src/RuleDialog.cpp" line="366"/>
+        <source>Widest gap</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="367"/>
         <source>Riser</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="332"/>
+        <location filename="../src/RuleDialog.cpp" line="367"/>
         <source>Tread</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="333"/>
+        <location filename="../src/RuleDialog.cpp" line="368"/>
         <source>2 risers + tread</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="334"/>
+        <location filename="../src/RuleDialog.cpp" line="369"/>
         <source>Plot area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="334"/>
+        <location filename="../src/RuleDialog.cpp" line="369"/>
         <source>Building footprint</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="335"/>
+        <location filename="../src/RuleDialog.cpp" line="370"/>
         <source>Footprint / plot area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="336"/>
+        <location filename="../src/RuleDialog.cpp" line="371"/>
         <source>Floor area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="336"/>
+        <location filename="../src/RuleDialog.cpp" line="371"/>
         <source>Floor area / plot area</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="337"/>
+        <location filename="../src/RuleDialog.cpp" line="372"/>
         <source>Height above the project&apos;s zero</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="338"/>
+        <location filename="../src/RuleDialog.cpp" line="373"/>
         <source>Storeys</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="339"/>
+        <location filename="../src/RuleDialog.cpp" line="374"/>
         <source>Distance to the plot boundary</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="404"/>
+        <location filename="../src/RuleDialog.cpp" line="459"/>
         <source>Remove the condition</source>
         <translation type="unfinished"></translation>
     </message>
@@ -23418,12 +23502,12 @@ Large models can take a few minutes.</source>
 <context>
     <name>kimbim::RuleLine</name>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="114"/>
+        <location filename="../src/RuleDialog.cpp" line="131"/>
         <source>Property set.Property</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="115"/>
+        <location filename="../src/RuleDialog.cpp" line="132"/>
         <source>Pick one, or type a property as Property set.Property</source>
         <translation type="unfinished"></translation>
     </message>

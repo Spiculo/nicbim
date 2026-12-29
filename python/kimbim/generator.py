@@ -429,7 +429,7 @@ def _build(design: dict, brief: dict) -> int:
                 zones.setdefault(r["unit"], []).append(space)
         for k, spaces in enumerate(zones.values()):
             zone = ifcopenshell.api.root.create_entity(f, ifc_class="IfcZone", name=f"{n + 1}{k + 1:02d}")
-            zone.ObjectType = "DWELLING"
+            zone.ObjectType = R.DWELLING
             ifcopenshell.api.group.assign_group(f, products=spaces, group=zone)
         if floor["stair"] and n < len(drawn) - 1:
             _stair(floor["stair"], level, brief, stairs)

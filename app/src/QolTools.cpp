@@ -510,6 +510,8 @@ void MainWindow::buildFinishAndMepCommands()
         [this] { finishCommand(QStringLiteral("skirting")); });
     add(tr("Wall &finish..."), "actionWallFinish", tr("Plaster or tiles on the walls of each selected room"),
         [this] { finishCommand(QStringLiteral("wall")); });
+    add(tr("D&welling..."), "actionDwelling", tr("Put the selected rooms in a dwelling, such as an apartment"),
+        [this] { dwellingCommand(); });
     add(tr("S&haft..."), "actionShaft", tr("Cut a rectangle through every slab from this level up to another"),
         [this] { shaftCommand(); });
     add(tr("&Duct..."), "actionDuct", tr("Draw a straight duct run: click its points, Esc ends"),
@@ -1230,6 +1232,32 @@ void MainWindow::finishCommand(const QString& kind)
                                  : tr("%n finish(es) made", nullptr, int(r.value("guids").toArray().size())));
 }
 
+void MainWindow::dwellingCommand(const QString& given)
+{
+    if (m_selection.isEmpty()) {
+        m_status->showMessage(tr("Select one or more rooms first"));
+        return;
+    }
+    QString name = given;
+    if (!m_quiet) {
+        bool ok = false;
+        name = QInputDialog::getText(this, tr("Dwelling"), tr("Name (empty: in no dwelling):"), QLineEdit::Normal, given, &ok);
+        if (!ok)
+            return;
+    }
+    const QJsonObject r = bridge("set_dwelling",
+        {QString::fromUtf8(QJsonDocument(QJsonArray::fromStringList(m_selection)).toJson(QJsonDocument::Compact)), name});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Dwelling"), r.value("error").toString());
+        return;
+    }
+    m_pendingLabel = tr("Dwelling");
+    afterEdit(r);
+    m_pendingLabel.clear();
+    m_status->showMessage(name.trimmed().isEmpty() ? tr("%n room(s) in no dwelling", nullptr, int(m_selection.size()))
+                                                  : tr("%n room(s) in dwelling %1", nullptr, int(m_selection.size())).arg(name.trimmed()));
+}
+
 void MainWindow::shaftCommand()
 {
     pickPoints(2, true, {tr("Shaft: click a corner"), tr("Shaft: click the opposite corner (Esc cancels)")},
@@ -1366,7 +1394,7 @@ void MainWindow::groupModelMenu()
                 "actionSlabFromWalls", "actionAddSlabEdge", "actionSlabSlope", "actionCeiling", "actionWallOpening",
                 "actionOpeningSize", "actionSkylight", "actionCornerWindow", "actionCurtainWallSettings",
                 "actionGridSystem", "actionShaft", "actionBeamSystem", "actionLintels", "actionSills", "actionReveals", "actionWallHandrail"}},
-        {tr("&Finishes"), "modelMenuFinishes", {"actionFloorFinish", "actionSkirting", "actionWallFinish"}},
+        {tr("&Rooms and finishes"), "modelMenuFinishes", {"actionDwelling", "actionFloorFinish", "actionSkirting", "actionWallFinish"}},
         {tr("&Massing and form"), "modelMenuMassing", {"actionMassingBox", "actionGenerateBuilding", "actionPushPull", "actionVisualScripts", "actionVisualGraph"}},
         {tr("&Site"), "modelMenuSite", {"actionTerrain", "actionTerrainPoints", "actionBuildingPad", "actionKerb", "actionRoadMarking", "actionPlantingArea"}},
         {tr("&Annotation and 2D"), "modelMenuAnnotation",

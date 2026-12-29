@@ -448,6 +448,7 @@ public:
     bool pushPullFace(const QString& face, double distance);
     bool pushPullPicking() const { return m_pushPullPick; }
     void finishCommand(const QString& kind); // "floor", "skirting" or "wall", for the selected rooms
+    void dwellingCommand(const QString& given = {}); // D433
     void shaftCommand();                     // two corners, then up to which level
     void mepCommand(const QString& kind);    // "duct", "pipe" or "cable_tray": a run of clicked points
     void placeMepTerminalCommand();          // D242: the kind, then where it goes

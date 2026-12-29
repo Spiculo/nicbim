@@ -248,6 +248,7 @@ private slots:
         const QJsonObject name{{"field", QJsonObject{{"source", "attribute"}, {"name", "LongName"}}}, {"op", "contains"}, {"value", "Bed"}};
         QJsonObject rule{{"subject", "rooms"}, {"when", QJsonArray{name}}, {"field", QJsonObject{{"source", "measure"}, {"name", "narrowest"}}},
             {"op", "gte"}, {"value", 2.5}, {"severity", "warning"}, {"reference", "Art. 5"}, {"enabled", false},
+            {"count", QJsonObject{{"op", "gte"}, {"value", 1}, {"per", "dwelling"}}},
             {"set", "Code"}, {"source", "code.pdf"}, {"quote", "2,5 metros"}, {"proposed", true}};
         d.setRule(QStringLiteral("Bedrooms"), rule);
         QCOMPARE(d.rule(), rule);
@@ -262,6 +263,10 @@ private slots:
         subject->setCurrentIndex(subject->findData(QStringLiteral("building")));
         QCOMPARE(d.rule().value("subject").toString(), QStringLiteral("building"));
         QVERIFY(d.rule().value("when").toArray().isEmpty());
+        QVERIFY(!d.rule().contains("count")); // nor does it count
+        QVERIFY(RuleDialog::ruleText(rule, subjects).contains(QStringLiteral("at least 1 in each dwelling")));
+        auto* per = d.findChild<QComboBox*>(QStringLiteral("rulePer"));
+        QCOMPARE(per->findData(QStringLiteral("dwelling")), -1); // only rooms are in a dwelling
         // A typed class and a typed property; a number and a text.
         const QJsonObject fire{{"source", "property"}, {"pset", "Pset_CoveringCommon"}, {"name", "FireRating"}};
         rule = {{"subject", QJsonObject{{"classes", QJsonArray{"IfcCovering"}}}}, {"when", QJsonArray()}, {"field", fire}, {"op", "eq"},
@@ -278,6 +283,35 @@ private slots:
         QCOMPARE(other.rule().value("value").toDouble(), 1.5);
         value->setText(QStringLiteral("wide"));
         QVERIFY(other.rule().isEmpty());
+    }
+
+    // D433: the rooms of a dwelling, for the rules that count in each one.
+    void roomsGoInADwelling()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        w.show();
+        QSignalSpy done(&w, &kimbim::MainWindow::loadFinished);
+        w.openFile(m_house);
+        QVERIFY(done.wait(60000));
+        QString error;
+        auto call = [&error](const char* fn, const QStringList& args) {
+            return kimbim::PythonEngine::instance().callJson(fn, args, &error).object();
+        };
+        QStringList rooms;
+        for (const auto& s : call("storeys", {}).value("storeys").toArray())
+            for (const auto& r : call("rooms", {s.toObject().value("guid").toString()}).value("rooms").toArray())
+                rooms << r.toObject().value("guid").toString();
+        QVERIFY(!rooms.isEmpty());
+        w.setSelection(rooms);
+        w.dwellingCommand(QStringLiteral("101"));
+        QJsonArray zones = call("zones", {}).value("zones").toArray();
+        QCOMPARE(zones.size(), 1);
+        QCOMPARE(zones.at(0).toObject().value("name").toString(), QStringLiteral("101"));
+        QCOMPARE(zones.at(0).toObject().value("members").toArray().size(), rooms.size());
+        w.findChild<QAction*>(QStringLiteral("actionDwelling"))->trigger(); // without a name: out of it
+        QVERIFY(call("zones", {}).value("zones").toArray().isEmpty());
+        w.findChild<QAction*>(QStringLiteral("actionUndo"))->trigger();
+        QCOMPARE(call("zones", {}).value("zones").toArray().size(), 1);
     }
 
     void clashSetSides()

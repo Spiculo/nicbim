@@ -365,7 +365,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `rules_list` | `kimbim rules list` | The project's rules by name. |  |
 | `rules_propose` | `kimbim rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | yes |
 | `rules_read` | `kimbim rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
-| `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
+| `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value, or `count` of them. | yes |
 | `exchange_apply` | `kimbim exchange apply` | Merge changes of a returned IFC file into the model, as one undo step. | yes |
 | `exchange_review` | `kimbim exchange review` | Compare an IFC file that comes back from another program with the model: moved, other shape, properties, new and missing elements. |  |
 | `generator_create` | `kimbim generator create` | Build an option as normal, editable elements in one undo step: walls, slabs, stairs, rooms, doors, windows, a roof. | yes |
@@ -638,6 +638,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `roof_opening` | `kimbim roof opening` | A polygonal opening cut through a roof. | yes |
 | `roof_openings` | `kimbim roof openings` | Every roof opening, or the openings of one roof. |  |
 | `rooms_color_scheme` | `kimbim rooms color-scheme` | The room colour scheme: the field, the colour per value, and every room's value and colour. |  |
+| `rooms_dwelling` | `kimbim rooms dwelling` | Put rooms in a dwelling (an apartment or a house). | yes |
 | `rooms_separator` | `kimbim rooms separator` | Draw a room separator: a line that bounds rooms where there is no wall. | yes |
 | `rooms_set_color_scheme` | `kimbim rooms set-color-scheme` | Change the room colour scheme; plans fill each room with its colour. | yes |
 | `scope_assign` | `kimbim scope assign` | Scope a drawing to a box, or clear it. | yes |

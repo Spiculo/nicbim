@@ -10,6 +10,7 @@ class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
+class QSpinBox;
 class QVBoxLayout;
 
 namespace kimbim {
@@ -54,6 +55,7 @@ private:
     QJsonValue subject() const;
     QJsonArray fields() const;
     void subjectChanged();
+    void countChanged();
     RuleLine* addCondition();
     void validate();
     QJsonArray m_subjects;
@@ -63,6 +65,9 @@ private:
     QPushButton* m_addCondition;
     QList<RuleLine*> m_when;
     RuleLine* m_limit;
+    QComboBox* m_countOp; // D433: all of them, or how many
+    QSpinBox* m_count;
+    QComboBox* m_per;
     QComboBox* m_severity;
     QLineEdit* m_reference;
     QLineEdit* m_set;

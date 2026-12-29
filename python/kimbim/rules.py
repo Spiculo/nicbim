@@ -11,6 +11,10 @@ A rule is an entry of the ``check_rules`` project setting, by its name:
 elements (all must hold), ``field`` is what is measured: a schedule field (schedules._field_error) or a measure of this
 module ({"source": "measure", "name": ...}). Lengths are in m, areas in m2, ratios in %.
 
+Without ``count`` every element must meet the rule. ``count`` {"op": "gte" | "lte" | "eq", "value": 1, "per": "building" |
+"level" | "dwelling"} says how many must (D433): "one room of 10 m2 in each dwelling". A dwelling is an IfcZone (rooms.dwellings);
+a project without them is one dwelling.
+
 NicBim ships no limits: every value comes from the user. ``set`` groups the rules of one regulation. A ``proposed`` rule
 (an agent read it in a regulation, ``quote``) is not checked until the user approves it. What can't be measured is reported ("info"), never passed.
 
@@ -30,6 +34,8 @@ from . import schedules as Q
 
 KEY = "check_rules"
 SEVERITIES = ("error", "warning")
+COUNT_OPS = ("gte", "lte", "eq")
+PER = ("building", "level", "dwelling")
 OPS = ("gte", "lte", "gt", "lt", "eq", "ne", "contains", "not_contains", "is_not_empty", "is_empty")
 SUBJECTS = {
     "rooms": ("IfcSpace",), "doors": ("IfcDoor",), "windows": ("IfcWindow",), "stairs": ("IfcStair",), "ramps": ("IfcRamp",),
@@ -42,7 +48,7 @@ MEASURES = {
     "riser": ("length", "stairs"), "tread": ("length", "stairs"), "step": ("length", "stairs"),
     "stair_width": ("length", "stairs"),
     "ramp_slope": ("percent", "ramps"), "ramp_width": ("length", "ramps"),
-    "railing_height": ("length", "railings"),
+    "railing_height": ("length", "railings"), "railing_gap": ("length", "railings"),
     "plot_area": ("area", "building"), "footprint": ("area", "building"), "coverage": ("percent", "building"),
     "floor_area": ("area", "building"), "floor_ratio": ("percent", "building"), "building_height": ("length", "building"),
     "storeys": ("count", "building"), "setback": ("length", "building")}
@@ -51,7 +57,7 @@ LABELS = {
     "window_ratio": "Windows to the outside / floor area", "opening_area": "Area of windows and doors to the outside",
     "opening_ratio": "Windows and doors to the outside / floor area", "riser": "Riser", "tread": "Tread",
     "step": "2 risers + tread", "stair_width": "Width", "ramp_slope": "Slope", "ramp_width": "Width",
-    "railing_height": "Height", "plot_area": "Plot area", "footprint": "Building footprint",
+    "railing_height": "Height", "railing_gap": "Widest gap", "plot_area": "Plot area", "footprint": "Building footprint",
     "coverage": "Footprint / plot area", "floor_area": "Floor area", "floor_ratio": "Floor area / plot area",
     "building_height": "Height above the project's zero", "storeys": "Storeys", "setback": "Distance to the plot boundary"}
 QUANTITIES = {  # of the schedules, the ones that mean something for each subject
@@ -97,6 +103,18 @@ def _condition_error(c, subject) -> str | None:
     return None if number or isinstance(value, bool) or (isinstance(value, str) and value) else "the condition needs a value"
 
 
+def _count_error(count, subject) -> str | None:
+    if not isinstance(count, dict) or count.get("op") not in COUNT_OPS or count.get("per") not in PER:
+        return "count needs op (gte, lte or eq), value and per (building, level or dwelling)"
+    if not isinstance(count.get("value"), int) or isinstance(count["value"], bool) or count["value"] < 0:
+        return "the count is a whole number"
+    if subject == "building":
+        return "a rule for the building counts nothing"
+    if count["per"] == "dwelling" and subject != "rooms":
+        return "only rooms are counted in each dwelling"
+    return None
+
+
 def rule_error(rule) -> str | None:
     if not isinstance(rule, dict):
         return "a rule must be an object"
@@ -116,6 +134,8 @@ def rule_error(rule) -> str | None:
         if (err := _condition_error(c, subject)) is not None:
             return err
     if (err := _condition_error(rule, subject)) is not None:
+        return err
+    if "count" in rule and (err := _count_error(rule["count"], subject)) is not None:
         return err
     if rule.get("severity", "error") not in SEVERITIES:
         return "the severity is error or warning"
@@ -403,7 +423,10 @@ def _measure(names: set[str], elements: list, shapes: _Shapes) -> dict[int, dict
         elif e.is_a("IfcRamp") and stairs.kind_of(e) == "ramp":
             data = stairs._params(e)
             mine.update(ramp_slope=float(data["Slope"]), ramp_width=float(data["Width"]))
-        elif e.is_a("IfcRailing") and "railing_height" in names:
+        elif e.is_a("IfcRailing"):
+            gap = ifcopenshell.util.element.get_pset(e, stairs.RAILING_PSET, "Gap")
+            if isinstance(gap, (int, float)):  # of a railing of another program it is not known
+                mine["railing_gap"] = float(gap)
             own = ifcopenshell.util.element.get_pset(e, stairs.RAILING_PSET, "Height")
             common = ifcopenshell.util.element.get_pset(e, "Pset_RailingCommon", "Height")
             if isinstance(own, (int, float)) and own > 0:
@@ -492,9 +515,43 @@ def _message(rule: dict, value, label: str = "") -> str:
     return f"{who}{field_label(rule['field'])}: {has}; the rule asks for {_asked(rule)}{reference}"
 
 
+def _scopes(per: str, elements: list) -> list[tuple[str, str, list]]:
+    """[(key, name, elements)]: where a rule counts. Only the levels with such elements."""
+    from . import authoring as A
+    from . import rooms
+
+    if per == "level":
+        levels: dict = {}
+        for e in elements:
+            if (level := Q._level(e)) is not None:
+                levels.setdefault(level.id(), (level, []))[1].append(e)
+        return [(level.GlobalId, level.Name or "Level", found) for level, found in
+                sorted(levels.values(), key=lambda x: A._elevation(x[0]))]
+    if per == "dwelling" and (zones := rooms.dwellings()):
+        out = []
+        for zone in zones:
+            mine = {s.id() for s in rooms.rooms_of(zone)}
+            out.append((zone.GlobalId, zone.Name or "Dwelling", [e for e in elements if e.id() in mine]))
+        return out
+    return [("", "", elements)]
+
+
+def _count_message(rule: dict, name: str, met: int, unknown: int) -> str:
+    count = rule["count"]
+    what = rule["subject"] if isinstance(rule["subject"], str) else "elements"
+    asked = ", ".join(f"{field_label(c['field'])}: {_asked(c)}" for c in [*rule.get("when", []), rule]
+                      if c["op"] != "not_contains")
+    reference = f" ({rule['reference'].strip()})" if rule.get("reference", "").strip() else ""
+    more = f", {unknown} could not be measured" if unknown else ""
+    return (f"{name + ': ' if name else ''}{met} {what} with {asked}{more}; "
+            f"the rule asks for {WORDS[count['op']] or 'exactly'} {count['value']}{reference}")
+
+
 def _run(rules: dict, only: set[int] | None = None, building: bool = True,
-         shapes: _Shapes | None = None) -> tuple[list[dict], list[dict]]:
-    """(issues, groups). `only`: just these elements (ids)."""
+         shapes: _Shapes | None = None, met_before: set | None = None) -> tuple[list[dict], list[dict]]:
+    """(issues, groups). `only`: just these elements (ids); a rule that counts still looks at all of them, with `building`.
+    `met_before` (while drawing): the counts that were right, kept up to date. One that asks for more is only a finding
+    when it was right before: a new project does not have its rooms yet."""
     from . import checks
 
     shapes = shapes or _Shapes(B._model)
@@ -518,9 +575,13 @@ def _run(rules: dict, only: set[int] | None = None, building: bool = True,
             if value is None or not _holds(value, rule):
                 issues.append(checks._issue("info" if value is None else severity, _message(rule, value), group=name))
         else:
-            key = json.dumps(subject)
+            counting = "count" in rule
+            if counting and not building:
+                continue
+            partial = only is not None and not counting
+            key = json.dumps([subject, partial])
             if key not in kinds:
-                kinds[key] = _elements(subject, only)
+                kinds[key] = _elements(subject, only if partial else None)
             elements = kinds[key]
             conditions = [*rule.get("when", []), rule]
             fields = [c["field"] for c in conditions]
@@ -528,11 +589,13 @@ def _run(rules: dict, only: set[int] | None = None, building: bool = True,
             records = Q.collect_elements(elements, plain) if plain else [{"values": {}} for _e in elements]
             wanted = {f["name"] for f in fields if f["source"] == "measure"}
             if wanted - done.get(key, set()):  # each subject once, for all of its rules
-                asked = {c["field"]["name"] for r in active.values() if r["subject"] == subject
+                asked = {c["field"]["name"] for r in active.values()
+                         if r["subject"] == subject and (only is None or ("count" in r) == counting)
                          for c in [*r.get("when", []), r] if c["field"]["source"] == "measure"}
                 for i, found in _measure(asked, elements, shapes).items():
                     measures.setdefault(i, {}).update(found)
                 done[key] = asked
+            met, unknown = [], []
             for e, record in zip(elements, records):
                 def value_of(field):
                     if field["source"] == "measure":
@@ -543,13 +606,43 @@ def _run(rules: dict, only: set[int] | None = None, building: bool = True,
                     continue
                 value = value_of(rule["field"])
                 missing = value is None and rule["op"] not in ("is_empty", "is_not_empty")
-                if missing or not _holds(value, rule):
+                if counting:
+                    if missing:
+                        unknown.append(e.id())
+                    elif _holds(value, rule):
+                        met.append(e.id())
+                elif missing or not _holds(value, rule):
                     issues.append(checks._issue("info" if missing else severity, _message(rule, value, checks._label(e)),
                                                 [e], name))
+            if counting:
+                issues += _counted(name, rule, elements, set(met), set(unknown), met_before)
         found = issues[before:]
         bad = sum(1 for i in found if i["severity"] != "info")
         groups.append({"name": name, "status": "fail" if bad else "info" if found else "pass", "detail": str(len(found))})
     return issues, groups
+
+
+def _counted(name: str, rule: dict, elements: list, met: set, unknown: set, met_before: set | None) -> list[dict]:
+    from . import checks
+
+    count, issues = rule["count"], []
+    right = {"gte": lambda n: n >= count["value"], "lte": lambda n: n <= count["value"],
+             "eq": lambda n: n == count["value"]}[count["op"]]
+    for key, label, mine in _scopes(count["per"], elements):
+        yes, maybe = [e for e in mine if e.id() in met], [e for e in mine if e.id() in unknown]
+        answers = {right(n) for n in range(len(yes), len(yes) + len(maybe) + 1)}
+        if answers == {True}:
+            if met_before is not None:
+                met_before.add((name, key))
+            continue
+        few = len(yes) < count["value"]
+        if met_before is not None and few and (name, key) not in met_before:
+            continue
+        shown = [*yes, *maybe] if not few else mine if key else maybe  # what to look at: the ones too many, or where one is missing
+        issue = checks._issue("info" if True in answers else rule.get("severity", "error"),
+                              _count_message(rule, label, len(yes), len(maybe)), shown, name)
+        issues.append({**issue, "scope": key})
+    return issues
 
 
 def check_rules(model, options: dict) -> dict:
@@ -577,7 +670,7 @@ _live: dict = {}
 
 
 def _live_start() -> None:
-    _live.update(model=B._model, issues={}, definitions={}, shapes=_Shapes(B._model), changed={}, gone=set(), near=set())
+    _live.update(model=B._model, issues={}, definitions={}, shapes=_Shapes(B._model), changed={}, gone=set(), near=set(), met=set())
 
 
 def _rooms_of(touched: dict, shapes: _Shapes) -> dict:
@@ -599,7 +692,7 @@ def _rooms_of(touched: dict, shapes: _Shapes) -> dict:
 
 
 def _key(issue: dict) -> tuple:
-    return issue["group"], tuple(sorted(issue["guids"]))
+    return issue["group"], (issue["scope"],) if "scope" in issue else tuple(sorted(issue["guids"]))
 
 
 def live_check(changed_json: str = "[]", removed_json: str = "[]", near_json: str = "[]") -> str:
@@ -631,6 +724,8 @@ def live_check(changed_json: str = "[]", removed_json: str = "[]", near_json: st
         _live["issues"] = before = {  # what an edited rule said is out of date
             k: i for k, i in _live["issues"].items()
             if k[0] in definitions and _live["definitions"].get(k[0]) == definitions[k[0]]}
+        _live["met"] = {m for m in _live["met"] if m[0] in definitions
+                        and _live["definitions"].get(m[0]) == definitions[m[0]]}
         _live["definitions"] = definitions
         near |= set(json.loads(near_json or "[]"))
         now_changed, now_gone = json.loads(changed_json or "[]"), json.loads(removed_json or "[]")
@@ -656,7 +751,8 @@ def live_check(changed_json: str = "[]", removed_json: str = "[]", near_json: st
         if any(r["subject"] == "rooms" for r in active):
             scope.update(_rooms_of(touched, shapes))
         building = sum(len(B._model.by_type(c)) for c in ("IfcWall", "IfcSlab", "IfcRoof")) <= MAX_LIVE_BUILDING
-        found, _groups = _run(rules, set(scope), building=building, shapes=shapes)
+        found, _groups = _run(rules, set(scope), building=building, shapes=shapes,
+                               met_before=_live["met"])
         close = {e.id() for g in near if (e := _by_guid(g)) is not None}
         for name, clash_set in sets.items():
             if checks._clash_set_error(clash_set) is None:
@@ -668,7 +764,7 @@ def live_check(changed_json: str = "[]", removed_json: str = "[]", near_json: st
             waiting.clear()
         return answer(ok=False, error=f"{type(ex).__name__}: {ex}")
     again = {e.GlobalId for e in scope.values()} | gone
-    kept = {k: i for k, i in before.items() if i["guids"] and not again & set(i["guids"])}
+    kept = {k: i for k, i in before.items() if i["guids"] and "scope" not in i and not again & set(i["guids"])}
     _live["issues"] = {**kept, **{_key(i): i for i in found if i["severity"] != "info"}}
     for waiting in (changed, gone, near):
         waiting.clear()
@@ -702,7 +798,7 @@ def rule_choices() -> str:
         *(Q._field("attribute", n) for n in ("Name", "Tag", "Description")), *(Q._field("info", n) for n in ("type", "level", "material"))]
     subjects.append({"key": "other",  # any IFC class
                      "fields": [{"field": f, "label": Q._label(f), "kind": Q._kind_of(f)} for f in general]})
-    return B._dump({"ok": True, "subjects": subjects, "ops": list(OPS)})
+    return B._dump({"ok": True, "subjects": subjects, "ops": list(OPS), "count_ops": list(COUNT_OPS), "per": list(PER)})
 
 
 def rule_list() -> str:

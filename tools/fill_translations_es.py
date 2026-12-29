@@ -3024,6 +3024,21 @@ ES = {
     "Construction s&equence": "S&ecuencia constructiva",
     "Tasks, dates and links, and the building on each day (4D)":
         "Tareas, fechas y vínculos, y el edificio en cada día (4D)",
+    # D433: rules that count, dwellings
+    "&Rooms and finishes": "&Zonas y revestimientos",
+    "D&welling...": "&Vivienda...",
+    "Put the selected rooms in a dwelling, such as an apartment": "Poner las zonas seleccionadas en una vivienda, por ejemplo un apartamento",
+    "Dwelling": "Vivienda",
+    "Name (empty: in no dwelling):": "Nombre (vacío: en ninguna vivienda):",
+    "%n room(s) in no dwelling": ("%n zona en ninguna vivienda", "%n zonas en ninguna vivienda"),
+    "%n room(s) in dwelling %1": ("%n zona en la vivienda %1", "%n zonas en la vivienda %1"),
+    "in each dwelling": "en cada vivienda",
+    "on each level": "en cada nivel",
+    "in the building": "en el edificio",
+    "Exactly": "Exactamente",
+    "All of them": "Todos los elementos",
+    "How many:": "Cuántos:",
+    "Widest gap": "Hueco más ancho",
     # D423: studio agents
     "Studio": "Estudio",
     "Medium effort": "Esfuerzo medio",

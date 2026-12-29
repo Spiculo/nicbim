@@ -260,6 +260,7 @@ See [Command line](command-line.md) for the common options and for the commands 
 | Command | What it does | Changes the model |
 |---|---|---|
 | `rooms color-scheme` | The room colour scheme: the field, the colour per value, and every room's value and colour. |  |
+| `rooms dwelling` | Put rooms in a dwelling (an apartment or a house). | Yes |
 | `rooms separator` | Draw a room separator: a line that bounds rooms where there is no wall. | Yes |
 | `rooms set-color-scheme` | Change the room colour scheme; plans fill each room with its colour. | Yes |
 | `areas boundaries` | Every area boundary on a level with its scheme, name and area. |  |
@@ -620,7 +621,7 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `rules list` | The project's rules by name. |  |
 | `rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | Yes |
 | `rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
-| `rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | Yes |
+| `rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value, or `count` of them. | Yes |
 | `issues comment` | Add a comment to an issue. | Yes |
 | `issues create` | Create a BCF issue with a viewpoint (camera, selected elements) and optional comments. | Yes |
 | `issues export-bcf` | Export the project's issues as a BCF 2.1 .bcfzip for another BIM tool. |  |

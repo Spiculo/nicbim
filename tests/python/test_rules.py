@@ -137,6 +137,98 @@ def test_a_bad_rule_is_refused(flat, bad):
     assert not call("set_project_settings", json.dumps({"check_rules": {"Bad": bad}}))["ok"]
 
 
+def count(op, value, per="building"):
+    return {"op": op, "value": value, "per": per}
+
+
+@pytest.mark.parametrize("bad", [
+    count("gt", 1), count("gte", -1), count("gte", 1.5), count("gte", True), count("gte", 1, "zone"), {}, None])
+def test_a_bad_count_is_refused(flat, bad):
+    assert not call("save_rule", "Bad", json.dumps(rule("rooms", "narrowest", "gte", 1, count=bad)))["ok"]
+
+
+def test_what_can_not_be_counted_is_refused(flat):
+    assert not call("save_rule", "Bad", json.dumps(rule("building", "storeys", "gte", 1, count=count("gte", 1))))["ok"]
+    assert not call("save_rule", "Bad", json.dumps(rule("railings", "railing_height", "gte", 1, count=count("gte", 1, "dwelling"))))["ok"]
+
+
+def test_a_rule_counts_the_elements(flat):
+    """D433: one room of the size, not all of them."""
+    big = [{"field": {"source": "quantity", "name": "area"}, "op": "gte", "value": 30}]
+    save("Big", rule("rooms", "narrowest", "gte", 5, when=big, count=count("gte", 1), reference="Art. 9"))  # the kitchen is 33 m2
+    assert check()["issues"] == []
+    save("Big", rule("rooms", "narrowest", "gte", 5, when=big, count=count("gte", 2), reference="Art. 9"), "Big")
+    issue, = check()["issues"]
+    assert issue["severity"] == "error" and issue["message"] == (
+        "1 rooms with Area: at least 30.00 m², Narrowest width: at least 5 m; the rule asks for at least 2 (Art. 9)")
+    save("Big", rule("rooms", "narrowest", "gte", 1, count=count("lte", 1)), "Big")
+    issue, = check()["issues"]
+    assert set(issue["guids"]) == set(flat["rooms"].values())  # the ones that are too many
+    save("Big", rule("rooms", "narrowest", "gte", 1, count=count("eq", 2)), "Big")
+    assert check()["issues"] == []
+
+
+def test_a_count_on_each_level(flat):
+    upper = ok("add_storey", "Upper", 3.0)["guid"]
+    save("One", rule("walls", {"source": "quantity", "name": "length"}, "gte", 8, count=count("gte", 1, "level")))
+    assert check()["issues"] == []  # a level without walls is not asked
+    ok("create_wall", upper, flat["outer"], 0, 0, 5, 0, 3.0, "", "")
+    issue, = check()["issues"]
+    assert issue["message"].startswith("Upper: 0 walls with ")
+
+
+def test_a_count_in_each_dwelling(flat):
+    bedroom, kitchen = flat["rooms"]["Bedroom"], flat["rooms"]["Kitchen"]
+    save("Big", rule("rooms", {"source": "quantity", "name": "area"}, "gte", 30, count=count("gte", 1, "dwelling")))
+    assert check()["issues"] == []  # no dwellings: the project is one
+    ok("set_dwelling", json.dumps([bedroom, kitchen]), "101")
+    assert check()["issues"] == []
+    ok("set_dwelling", json.dumps([bedroom]), "102")  # it leaves the first one
+    issue, = check()["issues"]
+    assert issue["message"].startswith("102: 0 rooms") and issue["guids"] == [bedroom]
+    ok("undo")
+    assert check()["issues"] == []
+    ok("redo")
+    ok("set_dwelling", json.dumps([bedroom]), "")
+    assert [z.Name for z in b._model.by_type("IfcZone")] == ["101"]  # an empty dwelling goes
+    assert not call("set_dwelling", json.dumps([flat["walls"][0]]), "101")["ok"]
+
+
+def test_a_count_with_a_value_that_is_not_known(flat):
+    """Two railings of another program: their gaps may or may not be right."""
+    a = ok("create_railing", flat["level"], json.dumps([[1, 1], [3, 1]]))["guid"]
+    save("Gap", rule("railings", "railing_gap", "lte", 0.14, count=count("gte", 1)))
+    assert check()["issues"] == []
+    import ifcopenshell.api.pset
+    import ifcopenshell.util.element
+
+    pset = ifcopenshell.util.element.get_psets(b._model.by_guid(a))["KIMBIM_Railing"]["id"]
+    ifcopenshell.api.pset.edit_pset(b._model, pset=b._model.by_id(pset), properties={"Gap": None})
+    issue, = check()["issues"]
+    assert issue["severity"] == "info" and "1 could not be measured" in issue["message"]
+
+
+def test_the_gaps_of_a_railing(flat):
+    railing = ok("create_railing", flat["level"], json.dumps([[1, 1], [2.43, 1]]))["guid"]
+    save("Gap", rule("railings", "railing_gap", "lte", 0.14))
+    assert check()["issues"] == []
+    save("Gap", rule("railings", "railing_gap", "lte", 0.05), "Gap")
+    assert [i["guids"] for i in check()["issues"]] == [[railing]]
+
+
+def test_the_live_check_says_when_a_count_breaks(flat):
+    """While drawing, a room that is not there yet is not a finding; one that was there and is not any more is."""
+    save("Big", rule("rooms", {"source": "quantity", "name": "area"}, "gte", 30, count=count("gte", 1)))
+    save("Three", rule("rooms", {"source": "quantity", "name": "area"}, "gte", 1, count=count("gte", 3)))
+    save("Two", rule("rooms", {"source": "quantity", "name": "area"}, "gte", 1, count=count("lte", 1)))
+    assert [i["group"] for i in live([flat["partition"]])["new"]] == ["Two"]  # too many is always one
+    moved = ok("move_elements", json.dumps([flat["partition"]]), 1.0, 0.0)["geometry"]
+    assert [i["group"] for i in live(moved["changed"], moved["removed"])["new"]] == ["Big"]
+    assert live([flat["walls"][1]])["new"] == []
+    back = ok("undo")["geometry"]
+    assert [i["group"] for i in live(back["changed"], back["removed"])["issues"]] == ["Two"]
+
+
 def test_rules_are_undone_renamed_and_shared(flat, tmp_path):
     assert check()["empty"] == "no_rules"
     save("A", rule("rooms", "narrowest", "gte", 1))
@@ -277,3 +369,9 @@ def test_the_montevideo_rules_load_and_check_a_dwelling(flat):
     ok("create_wall", flat["level"], flat["outer"], 1.3, 0, 1.3, 6, 3.0, "", "")  # under 1.8 m is left
     ok("edit_room", bedroom, json.dumps({"name": "Dormitorio"}))
     assert found(bedroom)["Habitación: lado"] == "error"
+    big = "Una habitación de 10 m² con un lado de 2,50 m"  # D433: the only bedroom is narrow now
+    assert [i["guids"] for i in check()["issues"] if i["group"] == big] == [[]]
+    ok("edit_room", kitchen, json.dumps({"name": "Estar"}))
+    assert not [i for i in check()["issues"] if i["group"] == big]
+    ok("set_dwelling", json.dumps([bedroom]), "101")  # the living room is not in this dwelling
+    assert [i["guids"] for i in check()["issues"] if i["group"] == big] == [[bedroom]]

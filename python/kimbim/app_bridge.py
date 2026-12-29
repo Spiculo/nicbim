@@ -1703,6 +1703,7 @@ _EXPORTS = {
         "create_room",
         "create_room_separator",
         "edit_room",
+        "set_dwelling",
         "export_room_schedule",
         "room_schedule",
         "rooms",

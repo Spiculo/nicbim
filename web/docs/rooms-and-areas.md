@@ -36,9 +36,17 @@ The dialog shows the totals, tags the boundaries and fills them with colours.
 
 *Model › Annotation and 2D › Area label…* writes the area of an outline that you click.
 
+## Dwellings
+
+Select the rooms of an apartment or a house and choose *Model › Rooms and finishes › Dwelling…*. Type its name, for example
+101. A room is in one dwelling only. With an empty name, the rooms leave their dwelling.
+
+The [rules](checks-and-issues.md#rules) can count the rooms of each dwelling. The building generator makes the dwellings of
+its apartments.
+
 ## Finishes
 
-Select one or more rooms, then use *Model › Finishes*.
+Select one or more rooms, then use *Model › Rooms and finishes*.
 
 | Command | Adds |
 |---|---|
