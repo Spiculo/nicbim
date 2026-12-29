@@ -4892,9 +4892,9 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <location filename="../src/MainWindow.cpp" line="11779"/>
         <location filename="../src/Underlays.cpp" line="86"/>
         <location filename="../src/Underlays.cpp" line="100"/>
-        <location filename="../src/QolTools.cpp" line="1304"/>
-        <location filename="../src/QolTools.cpp" line="1782"/>
-        <location filename="../src/QolTools.cpp" line="1827"/>
+        <location filename="../src/QolTools.cpp" line="1332"/>
+        <location filename="../src/QolTools.cpp" line="1810"/>
+        <location filename="../src/QolTools.cpp" line="1855"/>
         <source>Width:</source>
         <translation>Ancho:</translation>
     </message>
@@ -5506,7 +5506,7 @@ Only commits this project already knows are replaced: a commit somebody else pus
     <message>
         <location filename="../src/MainWindow.cpp" line="10310"/>
         <location filename="../src/MainWindow.cpp" line="10373"/>
-        <location filename="../src/QolTools.cpp" line="1164"/>
+        <location filename="../src/QolTools.cpp" line="1166"/>
         <source> degrees</source>
         <translation> grados</translation>
     </message>
@@ -5927,8 +5927,8 @@ Only commits this project already knows are replaced: a commit somebody else pus
         <location filename="../src/MainWindow.cpp" line="12180"/>
         <location filename="../src/MainWindow.cpp" line="12234"/>
         <location filename="../src/MainWindow.cpp" line="12245"/>
-        <location filename="../src/QolTools.cpp" line="1131"/>
-        <location filename="../src/QolTools.cpp" line="1134"/>
+        <location filename="../src/QolTools.cpp" line="1133"/>
+        <location filename="../src/QolTools.cpp" line="1136"/>
         <source>Terrain</source>
         <translation>Terreno</translation>
     </message>
@@ -6433,7 +6433,7 @@ Licencia: GPL-3.0 o posterior</translation>
     <message>
         <location filename="../src/MainWindow.cpp" line="3873"/>
         <location filename="../src/QolTools.cpp" line="496"/>
-        <location filename="../src/QolTools.cpp" line="1354"/>
+        <location filename="../src/QolTools.cpp" line="1382"/>
         <location filename="../src/Engineering.cpp" line="176"/>
         <source>&amp;Model</source>
         <translation>&amp;Modelo</translation>
@@ -6957,7 +6957,7 @@ Licencia: GPL-3.0 o posterior</translation>
     <message>
         <location filename="../src/MainWindow.cpp" line="12592"/>
         <location filename="../src/DrawingDraft.cpp" line="404"/>
-        <location filename="../src/QolTools.cpp" line="1207"/>
+        <location filename="../src/QolTools.cpp" line="1209"/>
         <location filename="../src/Engineering.cpp" line="223"/>
         <source>Thickness:</source>
         <translation>Espesor:</translation>
@@ -6987,9 +6987,9 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Selecciona primero un muro</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1816"/>
-        <location filename="../src/QolTools.cpp" line="1860"/>
-        <location filename="../src/QolTools.cpp" line="1863"/>
+        <location filename="../src/QolTools.cpp" line="1844"/>
+        <location filename="../src/QolTools.cpp" line="1888"/>
+        <location filename="../src/QolTools.cpp" line="1891"/>
         <source>Wall opening</source>
         <translation>Hueco en muro</translation>
     </message>
@@ -6998,22 +6998,22 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Centro a lo largo del muro:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1829"/>
+        <location filename="../src/QolTools.cpp" line="1857"/>
         <source>Sill above the base:</source>
         <translation>Antepecho sobre la base:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1840"/>
+        <location filename="../src/QolTools.cpp" line="1868"/>
         <source>Wall opening: click its centre on a wall (Esc cancels)</source>
         <translation>Hueco en muro: haga clic en su centro sobre un muro (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1848"/>
+        <location filename="../src/QolTools.cpp" line="1876"/>
         <source>Wall opening: click on a wall</source>
         <translation>Hueco en muro: haga clic sobre un muro</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1867"/>
+        <location filename="../src/QolTools.cpp" line="1895"/>
         <source>Wall opening created</source>
         <translation>Hueco en muro creado</translation>
     </message>
@@ -8465,29 +8465,29 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Insertar b&amp;loque 2D...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1733"/>
+        <location filename="../src/QolTools.cpp" line="1761"/>
         <source>No 2D blocks yet: save one with Create 2D block</source>
         <translation>Aún no hay bloques 2D: guarde uno con Crear bloque 2D</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1738"/>
-        <location filename="../src/QolTools.cpp" line="1747"/>
-        <location filename="../src/QolTools.cpp" line="1750"/>
+        <location filename="../src/QolTools.cpp" line="1766"/>
+        <location filename="../src/QolTools.cpp" line="1775"/>
+        <location filename="../src/QolTools.cpp" line="1778"/>
         <source>Insert 2D block</source>
         <translation>Insertar bloque 2D</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1738"/>
+        <location filename="../src/QolTools.cpp" line="1766"/>
         <source>Block:</source>
         <translation>Bloque:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1741"/>
+        <location filename="../src/QolTools.cpp" line="1769"/>
         <source>Insert 2D block &quot;%1&quot;: click where it goes (Esc cancels)</source>
         <translation>Insertar bloque 2D &quot;%1&quot;: haga clic donde va (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1758"/>
+        <location filename="../src/QolTools.cpp" line="1786"/>
         <source>2D block &quot;%1&quot; inserted</source>
         <translation>Bloque 2D &quot;%1&quot; insertado</translation>
     </message>
@@ -8502,19 +8502,19 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Un volumen conceptual en el nivel activo, con totales de superficie de planta</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1700"/>
-        <location filename="../src/QolTools.cpp" line="1715"/>
-        <location filename="../src/QolTools.cpp" line="1718"/>
+        <location filename="../src/QolTools.cpp" line="1728"/>
+        <location filename="../src/QolTools.cpp" line="1743"/>
+        <location filename="../src/QolTools.cpp" line="1746"/>
         <source>Massing box</source>
         <translation>Volumen de masa</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1783"/>
+        <location filename="../src/QolTools.cpp" line="1811"/>
         <source>Depth:</source>
         <translation>Profundidad:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1713"/>
+        <location filename="../src/QolTools.cpp" line="1741"/>
         <source>Massing</source>
         <translation>Masa</translation>
     </message>
@@ -8670,197 +8670,207 @@ Licencia: GPL-3.0 o posterior</translation>
     </message>
     <message>
         <location filename="../src/QolTools.cpp" line="513"/>
+        <source>D&amp;welling...</source>
+        <translation>&amp;Vivienda...</translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="513"/>
+        <source>Put the selected rooms in a dwelling, such as an apartment</source>
+        <translation>Poner las zonas seleccionadas en una vivienda, por ejemplo un apartamento</translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="515"/>
         <source>S&amp;haft...</source>
         <translation>&amp;Ducto...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="513"/>
+        <location filename="../src/QolTools.cpp" line="515"/>
         <source>Cut a rectangle through every slab from this level up to another</source>
         <translation>Cortar un rectángulo en todas las losas desde este nivel hasta otro</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="515"/>
+        <location filename="../src/QolTools.cpp" line="517"/>
         <source>&amp;Duct...</source>
         <translation>&amp;Conducto de aire...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="515"/>
+        <location filename="../src/QolTools.cpp" line="517"/>
         <source>Draw a straight duct run: click its points, Esc ends</source>
         <translation>Dibujar un tramo recto de conducto: haga clic en sus puntos, Esc termina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="517"/>
+        <location filename="../src/QolTools.cpp" line="519"/>
         <source>&amp;Pipe...</source>
         <translation>&amp;Tubería...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="517"/>
+        <location filename="../src/QolTools.cpp" line="519"/>
         <source>Draw a straight pipe run: click its points, Esc ends</source>
         <translation>Dibujar un tramo recto de tubería: haga clic en sus puntos, Esc termina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="519"/>
+        <location filename="../src/QolTools.cpp" line="521"/>
         <source>Cable &amp;tray...</source>
         <translation>&amp;Bandeja portacables...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="519"/>
+        <location filename="../src/QolTools.cpp" line="521"/>
         <source>Draw a straight cable-tray run: click its points, Esc ends</source>
         <translation>Dibujar un tramo recto de bandeja portacables: haga clic en sus puntos, Esc termina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="521"/>
+        <location filename="../src/QolTools.cpp" line="523"/>
         <source>&amp;Kerb...</source>
         <translation>&amp;Cordón...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="521"/>
+        <location filename="../src/QolTools.cpp" line="523"/>
         <source>A kerb along a path: click its points, Enter finishes</source>
         <translation>Un cordón a lo largo de un recorrido: haga clic en sus puntos, Enter termina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="522"/>
+        <location filename="../src/QolTools.cpp" line="524"/>
         <source>Kerb: click where it starts</source>
         <translation>Cordón: haga clic donde empieza</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="522"/>
+        <location filename="../src/QolTools.cpp" line="524"/>
         <source>Kerb: click the next point; Enter finishes, Esc cancels</source>
         <translation>Cordón: haga clic en el punto siguiente; Enter termina, Esc cancela</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="531"/>
-        <location filename="../src/QolTools.cpp" line="534"/>
+        <location filename="../src/QolTools.cpp" line="533"/>
+        <location filename="../src/QolTools.cpp" line="536"/>
         <source>Kerb</source>
         <translation>Cordón</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="539"/>
+        <location filename="../src/QolTools.cpp" line="541"/>
         <source>&amp;Road marking...</source>
         <translation>Señalización &amp;vial...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="539"/>
+        <location filename="../src/QolTools.cpp" line="541"/>
         <source>Painted lines along a path: solid, dashed or double</source>
         <translation>Líneas pintadas a lo largo de un recorrido: continua, discontinua o doble</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="542"/>
+        <location filename="../src/QolTools.cpp" line="544"/>
         <source>Dashed</source>
         <translation>Discontinua</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="542"/>
+        <location filename="../src/QolTools.cpp" line="544"/>
         <source>Solid</source>
         <translation>Continua</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="542"/>
+        <location filename="../src/QolTools.cpp" line="544"/>
         <source>Double</source>
         <translation>Doble</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="544"/>
-        <location filename="../src/QolTools.cpp" line="557"/>
-        <location filename="../src/QolTools.cpp" line="560"/>
+        <location filename="../src/QolTools.cpp" line="546"/>
+        <location filename="../src/QolTools.cpp" line="559"/>
+        <location filename="../src/QolTools.cpp" line="562"/>
         <source>Road marking</source>
         <translation>Señalización vial</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="544"/>
+        <location filename="../src/QolTools.cpp" line="546"/>
         <source>Style:</source>
         <translation>Estilo:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="549"/>
+        <location filename="../src/QolTools.cpp" line="551"/>
         <source>Road marking: click where it starts</source>
         <translation>Señalización vial: haga clic donde empieza</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="549"/>
+        <location filename="../src/QolTools.cpp" line="551"/>
         <source>Road marking: click the next point; Enter finishes</source>
         <translation>Señalización vial: haga clic en el punto siguiente; Enter termina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="565"/>
+        <location filename="../src/QolTools.cpp" line="567"/>
         <source>&amp;Planting area...</source>
         <translation>Área de &amp;plantación...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="565"/>
+        <location filename="../src/QolTools.cpp" line="567"/>
         <source>A planting bed: click its outline, Enter closes it</source>
         <translation>Un cantero: haga clic en su contorno, Enter lo cierra</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="569"/>
-        <location filename="../src/QolTools.cpp" line="582"/>
-        <location filename="../src/QolTools.cpp" line="585"/>
+        <location filename="../src/QolTools.cpp" line="571"/>
+        <location filename="../src/QolTools.cpp" line="584"/>
+        <location filename="../src/QolTools.cpp" line="587"/>
         <source>Planting area</source>
         <translation>Área de plantación</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="569"/>
+        <location filename="../src/QolTools.cpp" line="571"/>
         <source>Planting (species or mix):</source>
         <translation>Plantación (especie o mezcla):</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="574"/>
+        <location filename="../src/QolTools.cpp" line="576"/>
         <source>Planting area: click the first corner</source>
         <translation>Área de plantación: haga clic en la primera esquina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="574"/>
+        <location filename="../src/QolTools.cpp" line="576"/>
         <source>Planting area: click the next corner; Enter closes it</source>
         <translation>Área de plantación: haga clic en la esquina siguiente; Enter la cierra</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="590"/>
+        <location filename="../src/QolTools.cpp" line="592"/>
         <source>Terrain from &amp;clicked points...</source>
         <translation>Terreno a partir de puntos &amp;marcados...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="591"/>
+        <location filename="../src/QolTools.cpp" line="593"/>
         <source>Click survey points in the view, then type each one&apos;s height</source>
         <translation>Marque puntos de relevamiento en la vista y luego escriba la altura de cada uno</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="592"/>
+        <location filename="../src/QolTools.cpp" line="594"/>
         <source>Terrain: click the first survey point</source>
         <translation>Terreno: haga clic en el primer punto de relevamiento</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="593"/>
+        <location filename="../src/QolTools.cpp" line="595"/>
         <source>Terrain: click the next survey point; Enter when done (at least 3)</source>
         <translation>Terreno: haga clic en el punto siguiente; Enter al terminar (al menos 3)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="596"/>
+        <location filename="../src/QolTools.cpp" line="598"/>
         <source>&amp;Handrail on wall...</source>
         <translation>&amp;Pasamanos en muro...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="596"/>
+        <location filename="../src/QolTools.cpp" line="598"/>
         <source>A handrail fixed to a face of each selected wall</source>
         <translation>Un pasamanos fijado a una cara de cada muro seleccionado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="604"/>
+        <location filename="../src/QolTools.cpp" line="606"/>
         <source>Left of the wall&apos;s direction</source>
         <translation>A la izquierda de la dirección del muro</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="604"/>
+        <location filename="../src/QolTools.cpp" line="606"/>
         <source>Right of the wall&apos;s direction</source>
         <translation>A la derecha de la dirección del muro</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="605"/>
-        <location filename="../src/QolTools.cpp" line="617"/>
+        <location filename="../src/QolTools.cpp" line="607"/>
+        <location filename="../src/QolTools.cpp" line="619"/>
         <source>Handrail on wall</source>
         <translation>Pasamanos en muro</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="621"/>
+        <location filename="../src/QolTools.cpp" line="623"/>
         <source>%n handrail(s) added</source>
         <translation>
             <numerusform>%n barandilla añadida</numerusform>
@@ -8868,142 +8878,142 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="625"/>
+        <location filename="../src/QolTools.cpp" line="627"/>
         <source>Select 2D elements first</source>
         <translation>Seleccione primero elementos 2D</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="637"/>
+        <location filename="../src/QolTools.cpp" line="639"/>
         <source>There is no detail drawing yet: draw one with the Detail tool</source>
         <translation>Aún no hay un dibujo de detalle: dibuje uno con la herramienta Detalle</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="643"/>
+        <location filename="../src/QolTools.cpp" line="645"/>
         <source>Show only on a detail</source>
         <translation>Mostrar solo en un detalle</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="643"/>
+        <location filename="../src/QolTools.cpp" line="645"/>
         <source>Detail:</source>
         <translation>Detalle:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="653"/>
+        <location filename="../src/QolTools.cpp" line="655"/>
         <source>Detail 2D</source>
         <translation>2D del detalle</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="657"/>
+        <location filename="../src/QolTools.cpp" line="659"/>
         <source>Shown only on the detail drawing</source>
         <translation>Se muestra solo en el dibujo de detalle</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="657"/>
+        <location filename="../src/QolTools.cpp" line="659"/>
         <source>Shown on every drawing of the level</source>
         <translation>Se muestra en todos los dibujos del nivel</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="659"/>
+        <location filename="../src/QolTools.cpp" line="661"/>
         <source>Show only on a &amp;detail...</source>
         <translation>Mostrar solo en un &amp;detalle...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="660"/>
+        <location filename="../src/QolTools.cpp" line="662"/>
         <source>The selected 2D appears on one detail drawing and not on the level&apos;s plan</source>
         <translation>El 2D seleccionado aparece en un dibujo de detalle y no en la planta del nivel</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="661"/>
+        <location filename="../src/QolTools.cpp" line="663"/>
         <source>Show on every drawing</source>
         <translation>Mostrar en todos los dibujos</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="661"/>
+        <location filename="../src/QolTools.cpp" line="663"/>
         <source>The selected 2D appears on every drawing of its level again</source>
         <translation>El 2D seleccionado vuelve a aparecer en todos los dibujos de su nivel</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="663"/>
+        <location filename="../src/QolTools.cpp" line="665"/>
         <source>Visual script &amp;graph...</source>
         <translation>&amp;Grafo de script visual...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="664"/>
+        <location filename="../src/QolTools.cpp" line="666"/>
         <source>Build a visual script by wiring nodes: each node&apos;s result feeds the inputs it is wired to</source>
         <translation>Construir un script visual conectando nodos: el resultado de cada nodo alimenta las entradas a las que está conectado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="666"/>
+        <location filename="../src/QolTools.cpp" line="668"/>
         <source>&amp;Edit model in place</source>
         <translation>&amp;Editar el modelo en su lugar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="667"/>
+        <location filename="../src/QolTools.cpp" line="669"/>
         <source>Edit the selected placed model where it is: the changes go to the model and every placement</source>
         <translation>Editar el modelo colocado seleccionado donde está: los cambios van al modelo y a cada ubicación</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="669"/>
+        <location filename="../src/QolTools.cpp" line="671"/>
         <source>&amp;Finish editing in place</source>
         <translation>&amp;Terminar la edición en su lugar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="669"/>
+        <location filename="../src/QolTools.cpp" line="671"/>
         <source>Stop sending edits back to the model</source>
         <translation>Dejar de enviar las ediciones al modelo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="671"/>
+        <location filename="../src/QolTools.cpp" line="673"/>
         <source>Save model to &amp;library...</source>
         <translation>Guardar el modelo en la &amp;biblioteca...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="671"/>
+        <location filename="../src/QolTools.cpp" line="673"/>
         <source>Save a model in the office library for other projects</source>
         <translation>Guardar un modelo en la biblioteca de la oficina para otros proyectos</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="673"/>
+        <location filename="../src/QolTools.cpp" line="675"/>
         <source>Load model from l&amp;ibrary...</source>
         <translation>Cargar un modelo de la b&amp;iblioteca...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="673"/>
+        <location filename="../src/QolTools.cpp" line="675"/>
         <source>Bring a model saved in the library into this project</source>
         <translation>Traer a este proyecto un modelo guardado en la biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="675"/>
+        <location filename="../src/QolTools.cpp" line="677"/>
         <source>&amp;Area label...</source>
         <translation>Etiqueta de &amp;superficie...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="675"/>
+        <location filename="../src/QolTools.cpp" line="677"/>
         <source>Click an outline: its area goes in a label at its middle</source>
         <translation>Marque un contorno: su superficie va en una etiqueta en el medio</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="676"/>
+        <location filename="../src/QolTools.cpp" line="678"/>
         <source>Area label: click the first corner</source>
         <translation>Etiqueta de superficie: haga clic en la primera esquina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="676"/>
+        <location filename="../src/QolTools.cpp" line="678"/>
         <source>Area label: click the next corner; Enter places the label</source>
         <translation>Etiqueta de superficie: haga clic en la esquina siguiente; Enter coloca la etiqueta</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="687"/>
+        <location filename="../src/QolTools.cpp" line="689"/>
         <source>Area label: the outline has no area</source>
         <translation>Etiqueta de superficie: el contorno no tiene superficie</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="691"/>
+        <location filename="../src/QolTools.cpp" line="693"/>
         <source>Area label</source>
         <translation>Etiqueta de superficie</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="703"/>
+        <location filename="../src/QolTools.cpp" line="705"/>
         <source>%1: %n element(s) added</source>
         <translation>
             <numerusform>%1: %n elemento(s) añadido(s)</numerusform>
@@ -9011,62 +9021,62 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="705"/>
+        <location filename="../src/QolTools.cpp" line="707"/>
         <source>&amp;Sills</source>
         <translation>&amp;Alféizares</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="705"/>
+        <location filename="../src/QolTools.cpp" line="707"/>
         <source>A sill under each selected window, door or wall opening</source>
         <translation>Un alféizar bajo cada ventana, puerta o hueco seleccionado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="706"/>
+        <location filename="../src/QolTools.cpp" line="708"/>
         <source>Sills</source>
         <translation>Alféizares</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="707"/>
+        <location filename="../src/QolTools.cpp" line="709"/>
         <source>&amp;Reveals</source>
         <translation>&amp;Mochetas</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="707"/>
+        <location filename="../src/QolTools.cpp" line="709"/>
         <source>Reveal linings on the jambs and head of each selected opening</source>
         <translation>Revestimiento de mochetas en las jambas y el dintel de cada hueco seleccionado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="708"/>
+        <location filename="../src/QolTools.cpp" line="710"/>
         <source>Reveals</source>
         <translation>Mochetas</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="709"/>
+        <location filename="../src/QolTools.cpp" line="711"/>
         <source>&amp;Beam system...</source>
         <translation>&amp;Sistema de vigas...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="709"/>
+        <location filename="../src/QolTools.cpp" line="711"/>
         <source>Joists or rafters at a spacing across an area: click two corners</source>
         <translation>Viguetas o cabios a una separación en un área: haga clic en dos esquinas</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="711"/>
+        <location filename="../src/QolTools.cpp" line="713"/>
         <source>&amp;Lintels</source>
         <translation>&amp;Dinteles</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="711"/>
+        <location filename="../src/QolTools.cpp" line="713"/>
         <source>A lintel over each selected door, window or wall opening</source>
         <translation>Un dintel sobre cada puerta, ventana o hueco seleccionado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="716"/>
+        <location filename="../src/QolTools.cpp" line="718"/>
         <source>Lintels</source>
         <translation>Dinteles</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="720"/>
+        <location filename="../src/QolTools.cpp" line="722"/>
         <source>%n lintel(s) added</source>
         <translation>
             <numerusform>%n dintel añadido</numerusform>
@@ -9074,27 +9084,27 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="722"/>
+        <location filename="../src/QolTools.cpp" line="724"/>
         <source>&amp;Interior elevations</source>
         <translation>Alzados &amp;interiores</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="723"/>
+        <location filename="../src/QolTools.cpp" line="725"/>
         <source>An elevation of each wall of the selected room, seen from inside it</source>
         <translation>Un alzado de cada muro de la zona seleccionada, visto desde dentro</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="725"/>
+        <location filename="../src/QolTools.cpp" line="727"/>
         <source>Select one room first</source>
         <translation>Seleccione primero una zona</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="730"/>
+        <location filename="../src/QolTools.cpp" line="732"/>
         <source>Interior elevations</source>
         <translation>Alzados interiores</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="734"/>
+        <location filename="../src/QolTools.cpp" line="736"/>
         <source>%n interior elevation(s) added to the Drawings panel</source>
         <translation>
             <numerusform>%n alzado interior añadido al panel Dibujos</numerusform>
@@ -9102,224 +9112,229 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="751"/>
+        <location filename="../src/QolTools.cpp" line="753"/>
         <source>No underlay is clipped</source>
         <translation>Ningún calco está recortado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="751"/>
+        <location filename="../src/QolTools.cpp" line="753"/>
         <source>No DXF, DWG or vector-PDF underlay to clip</source>
         <translation>No hay un calco DXF, DWG o PDF vectorial que recortar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="757"/>
+        <location filename="../src/QolTools.cpp" line="759"/>
         <source>Clear underlay clip</source>
         <translation>Quitar el recorte del calco</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="757"/>
-        <location filename="../src/QolTools.cpp" line="768"/>
+        <location filename="../src/QolTools.cpp" line="759"/>
+        <location filename="../src/QolTools.cpp" line="770"/>
         <source>Clip underlay</source>
         <translation>Recortar calco</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="772"/>
+        <location filename="../src/QolTools.cpp" line="774"/>
         <source>Underlay %1 shown whole again</source>
         <translation>El calco %1 se muestra entero de nuevo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="773"/>
+        <location filename="../src/QolTools.cpp" line="775"/>
         <source>Underlay %1 clipped</source>
         <translation>Calco %1 recortado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="779"/>
+        <location filename="../src/QolTools.cpp" line="781"/>
         <source>Clip underlay: click a corner of what to keep</source>
         <translation>Recortar calco: haga clic en una esquina de lo que se conserva</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="779"/>
+        <location filename="../src/QolTools.cpp" line="781"/>
         <source>Clip underlay: click the opposite corner (Esc cancels)</source>
         <translation>Recortar calco: haga clic en la esquina opuesta (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="822"/>
+        <location filename="../src/QolTools.cpp" line="824"/>
         <source>P&amp;hases</source>
         <translation>&amp;Fases</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="838"/>
+        <location filename="../src/QolTools.cpp" line="840"/>
         <source>Show all</source>
         <translation>Mostrar todo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="839"/>
+        <location filename="../src/QolTools.cpp" line="841"/>
         <source>Show complete</source>
         <translation>Mostrar completo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="839"/>
+        <location filename="../src/QolTools.cpp" line="841"/>
         <source>Show new</source>
         <translation>Mostrar lo nuevo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="840"/>
+        <location filename="../src/QolTools.cpp" line="842"/>
         <source>Show previous and demolished</source>
         <translation>Mostrar lo anterior y lo demolido</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="850"/>
+        <location filename="../src/QolTools.cpp" line="852"/>
         <source>Assign selection to a phase...</source>
         <translation>Asignar la selección a una fase...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="853"/>
+        <location filename="../src/QolTools.cpp" line="855"/>
         <source>Edit phases...</source>
         <translation>Editar fases...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="861"/>
-        <location filename="../src/QolTools.cpp" line="872"/>
+        <location filename="../src/QolTools.cpp" line="863"/>
+        <location filename="../src/QolTools.cpp" line="874"/>
         <source>Edit phases</source>
         <translation>Editar fases</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="862"/>
+        <location filename="../src/QolTools.cpp" line="864"/>
         <source>One phase per line, oldest first:</source>
         <translation>Una fase por línea, la más antigua primero:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="883"/>
+        <location filename="../src/QolTools.cpp" line="885"/>
         <source>Phases</source>
         <translation>Fases</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="888"/>
+        <location filename="../src/QolTools.cpp" line="890"/>
         <source>Showing phase %1</source>
         <translation>Mostrando la fase %1</translation>
     </message>
     <message>
+        <location filename="../src/QolTools.cpp" line="1397"/>
+        <source>&amp;Rooms and finishes</source>
+        <translation>&amp;Zonas y revestimientos</translation>
+    </message>
+    <message>
         <location filename="../src/MainWindow.cpp" line="1450"/>
         <location filename="../src/MainWindow.cpp" line="9807"/>
-        <location filename="../src/QolTools.cpp" line="895"/>
+        <location filename="../src/QolTools.cpp" line="897"/>
         <source>Select elements first</source>
         <translation>Selecciona primero los elementos</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="914"/>
+        <location filename="../src/QolTools.cpp" line="916"/>
         <source>Created in:</source>
         <translation>Creado en:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="915"/>
+        <location filename="../src/QolTools.cpp" line="917"/>
         <source>Demolished in:</source>
         <translation>Demolido en:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="942"/>
+        <location filename="../src/QolTools.cpp" line="944"/>
         <source>Finished editing the model in place</source>
         <translation>Terminó la edición del modelo en su lugar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="952"/>
+        <location filename="../src/QolTools.cpp" line="954"/>
         <source>Select an element of a placed model first</source>
         <translation>Seleccione primero un elemento de un modelo colocado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="957"/>
+        <location filename="../src/QolTools.cpp" line="959"/>
         <source>Edit in place</source>
         <translation>Editar en su lugar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="960"/>
+        <location filename="../src/QolTools.cpp" line="962"/>
         <source>Editing model %1 in place: its changes go to every placement. Model &gt; Finish editing in place when done</source>
         <translation>Editando el modelo %1 en su lugar: sus cambios van a cada ubicación. Modelo &gt; Terminar la edición en su lugar al acabar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="985"/>
-        <location filename="../src/QolTools.cpp" line="995"/>
+        <location filename="../src/QolTools.cpp" line="987"/>
+        <location filename="../src/QolTools.cpp" line="997"/>
         <source>Save model to library</source>
         <translation>Guardar el modelo en la biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="990"/>
+        <location filename="../src/QolTools.cpp" line="992"/>
         <source>Library folder</source>
         <translation>Carpeta de la biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="998"/>
+        <location filename="../src/QolTools.cpp" line="1000"/>
         <source>Model saved to %1</source>
         <translation>Modelo guardado en %1</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1013"/>
+        <location filename="../src/QolTools.cpp" line="1015"/>
         <source>Another file...</source>
         <translation>Otro archivo...</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1015"/>
-        <location filename="../src/QolTools.cpp" line="1024"/>
-        <location filename="../src/QolTools.cpp" line="1030"/>
+        <location filename="../src/QolTools.cpp" line="1017"/>
+        <location filename="../src/QolTools.cpp" line="1026"/>
+        <location filename="../src/QolTools.cpp" line="1032"/>
         <source>Load model from library</source>
         <translation>Cargar un modelo de la biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1024"/>
+        <location filename="../src/QolTools.cpp" line="1026"/>
         <source>Library models (*.nicmodel.ifc)</source>
         <translation>Modelos de biblioteca (*.nicmodel.ifc)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1034"/>
+        <location filename="../src/QolTools.cpp" line="1036"/>
         <source>Model %1 loaded: place it with the Place model tool</source>
         <translation>Modelo %1 cargado: colóquelo con la herramienta Colocar modelo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1049"/>
+        <location filename="../src/QolTools.cpp" line="1051"/>
         <source>New script</source>
         <translation>Script nuevo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1077"/>
+        <location filename="../src/QolTools.cpp" line="1079"/>
         <source>(new script)</source>
         <translation>(script nuevo)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1079"/>
+        <location filename="../src/QolTools.cpp" line="1081"/>
         <source>Visual script graph</source>
         <translation>Grafo de script visual</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1079"/>
+        <location filename="../src/QolTools.cpp" line="1081"/>
         <source>Script:</source>
         <translation>Script:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1097"/>
+        <location filename="../src/QolTools.cpp" line="1099"/>
         <source>Terrain heights</source>
         <translation>Alturas del terreno</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1099"/>
+        <location filename="../src/QolTools.cpp" line="1101"/>
         <source>The height of each survey point above the project zero:</source>
         <translation>La altura de cada punto de relevamiento sobre el cero del proyecto:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1101"/>
+        <location filename="../src/QolTools.cpp" line="1103"/>
         <source>X</source>
         <translation>X</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1101"/>
+        <location filename="../src/QolTools.cpp" line="1103"/>
         <source>Y</source>
         <translation>Y</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1101"/>
+        <location filename="../src/QolTools.cpp" line="1103"/>
         <source>Height</source>
         <translation>Altura</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1137"/>
+        <location filename="../src/QolTools.cpp" line="1139"/>
         <source>Terrain made from %n point(s)</source>
         <translation>
             <numerusform>Terreno creado desde %n punto</numerusform>
@@ -9327,44 +9342,44 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1148"/>
+        <location filename="../src/QolTools.cpp" line="1150"/>
         <source>There is no beam type yet</source>
         <translation>Aún no hay un tipo de viga</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1155"/>
-        <location filename="../src/QolTools.cpp" line="1188"/>
-        <location filename="../src/QolTools.cpp" line="1191"/>
+        <location filename="../src/QolTools.cpp" line="1157"/>
+        <location filename="../src/QolTools.cpp" line="1190"/>
+        <location filename="../src/QolTools.cpp" line="1193"/>
         <source>Beam system</source>
         <translation>Sistema de vigas</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1165"/>
+        <location filename="../src/QolTools.cpp" line="1167"/>
         <source>Beam type:</source>
         <translation>Tipo de viga:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1166"/>
+        <location filename="../src/QolTools.cpp" line="1168"/>
         <source>Spacing:</source>
         <translation>Separación:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1167"/>
+        <location filename="../src/QolTools.cpp" line="1169"/>
         <source>Direction from +X:</source>
         <translation>Dirección desde +X:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1179"/>
+        <location filename="../src/QolTools.cpp" line="1181"/>
         <source>Beam system: click a corner of the area</source>
         <translation>Sistema de vigas: haga clic en una esquina del área</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1179"/>
+        <location filename="../src/QolTools.cpp" line="1181"/>
         <source>Beam system: click the opposite corner (Esc cancels)</source>
         <translation>Sistema de vigas: haga clic en la esquina opuesta (Esc cancela)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1194"/>
+        <location filename="../src/QolTools.cpp" line="1196"/>
         <source>%n beam(s) added</source>
         <translation>
             <numerusform>%n viga añadida</numerusform>
@@ -9372,23 +9387,24 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1201"/>
+        <location filename="../src/QolTools.cpp" line="1203"/>
+        <location filename="../src/QolTools.cpp" line="1238"/>
         <source>Select one or more rooms first</source>
         <translation>Seleccione primero una o más zonas</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1207"/>
-        <location filename="../src/QolTools.cpp" line="1223"/>
+        <location filename="../src/QolTools.cpp" line="1209"/>
+        <location filename="../src/QolTools.cpp" line="1225"/>
         <source>Finish</source>
         <translation>Revestimiento</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1213"/>
+        <location filename="../src/QolTools.cpp" line="1215"/>
         <source>Skirting</source>
         <translation>Zócalo</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1228"/>
+        <location filename="../src/QolTools.cpp" line="1230"/>
         <source>%n finish(es) made; some of the selection are not rooms</source>
         <translation>
             <numerusform>%n acabado creado; parte de la selección no son habitaciones</numerusform>
@@ -9396,7 +9412,7 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1230"/>
+        <location filename="../src/QolTools.cpp" line="1232"/>
         <source>%n finish(es) made</source>
         <translation>
             <numerusform>%n acabado creado</numerusform>
@@ -9404,34 +9420,62 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1235"/>
+        <location filename="../src/QolTools.cpp" line="1244"/>
+        <location filename="../src/QolTools.cpp" line="1251"/>
+        <location filename="../src/QolTools.cpp" line="1254"/>
+        <source>Dwelling</source>
+        <translation>Vivienda</translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="1244"/>
+        <source>Name (empty: in no dwelling):</source>
+        <translation>Nombre (vacío: en ninguna vivienda):</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/QolTools.cpp" line="1257"/>
+        <source>%n room(s) in no dwelling</source>
+        <translation>
+            <numerusform>%n zona en ninguna vivienda</numerusform>
+            <numerusform>%n zonas en ninguna vivienda</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../src/QolTools.cpp" line="1258"/>
+        <source>%n room(s) in dwelling %1</source>
+        <translation>
+            <numerusform>%n zona en la vivienda %1</numerusform>
+            <numerusform>%n zonas en la vivienda %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../src/QolTools.cpp" line="1263"/>
         <source>Shaft: click a corner</source>
         <translation>Ducto: haga clic en una esquina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1235"/>
+        <location filename="../src/QolTools.cpp" line="1263"/>
         <source>Shaft: click the opposite corner (Esc cancels)</source>
         <translation>Ducto: haga clic en la esquina opuesta (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1239"/>
+        <location filename="../src/QolTools.cpp" line="1267"/>
         <source>Shaft: the corners must differ in X and Y</source>
         <translation>Ducto: las esquinas deben diferir en X y en Y</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1257"/>
-        <location filename="../src/QolTools.cpp" line="1267"/>
-        <location filename="../src/QolTools.cpp" line="1270"/>
+        <location filename="../src/QolTools.cpp" line="1285"/>
+        <location filename="../src/QolTools.cpp" line="1295"/>
+        <location filename="../src/QolTools.cpp" line="1298"/>
         <source>Shaft</source>
         <translation>Ducto</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1257"/>
+        <location filename="../src/QolTools.cpp" line="1285"/>
         <source>Up to level:</source>
         <translation>Hasta el nivel:</translation>
     </message>
     <message numerus="yes">
-        <location filename="../src/QolTools.cpp" line="1273"/>
+        <location filename="../src/QolTools.cpp" line="1301"/>
         <source>Shaft cut through %n slab(s)</source>
         <translation>
             <numerusform>Hueco cortado en %n losa</numerusform>
@@ -9439,42 +9483,42 @@ Licencia: GPL-3.0 o posterior</translation>
         </translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1279"/>
+        <location filename="../src/QolTools.cpp" line="1307"/>
         <location filename="../src/Engineering.cpp" line="956"/>
         <source>Duct</source>
         <translation>Conducto de aire</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1279"/>
+        <location filename="../src/QolTools.cpp" line="1307"/>
         <location filename="../src/Engineering.cpp" line="964"/>
         <location filename="../src/Engineering.cpp" line="972"/>
         <source>Pipe</source>
         <translation>Tubería</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1279"/>
+        <location filename="../src/QolTools.cpp" line="1307"/>
         <source>Cable tray</source>
         <translation>Bandeja portacables</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1303"/>
+        <location filename="../src/QolTools.cpp" line="1331"/>
         <source>%1 system</source>
         <translation>Sistema de %1</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1304"/>
+        <location filename="../src/QolTools.cpp" line="1332"/>
         <location filename="../src/Engineering.cpp" line="597"/>
         <location filename="../src/Engineering.cpp" line="847"/>
         <source>Diameter:</source>
         <translation>Diámetro:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1307"/>
+        <location filename="../src/QolTools.cpp" line="1335"/>
         <source>Centreline above the level:</source>
         <translation>Eje sobre el nivel:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1308"/>
+        <location filename="../src/QolTools.cpp" line="1336"/>
         <location filename="../src/Engineering.cpp" line="792"/>
         <location filename="../src/Engineering.cpp" line="850"/>
         <location filename="../src/Engineering.cpp" line="1037"/>
@@ -9482,12 +9526,12 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Sistema:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1325"/>
+        <location filename="../src/QolTools.cpp" line="1353"/>
         <source>Click where the run starts</source>
         <translation>Haga clic donde empieza el tramo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1325"/>
+        <location filename="../src/QolTools.cpp" line="1353"/>
         <source>Click the next point of the run; Enter finishes, Esc cancels</source>
         <translation>Haga clic en el punto siguiente del tramo; Enter termina, Esc cancela</translation>
     </message>
@@ -9496,24 +9540,23 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Haga clic donde termina este segmento (Esc termina el tramo)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1335"/>
+        <location filename="../src/QolTools.cpp" line="1363"/>
         <source>MEP run</source>
         <translation>Tramo de instalaciones</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1341"/>
+        <location filename="../src/QolTools.cpp" line="1369"/>
         <source>%1: %2 segment(s), %3 fitting(s) in %4</source>
         <translation>%1: %2 segmento(s), %3 accesorio(s) en %4</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1364"/>
+        <location filename="../src/QolTools.cpp" line="1392"/>
         <source>&amp;Walls, slabs and openings</source>
         <translation>&amp;Muros, losas y huecos</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1369"/>
         <source>&amp;Finishes</source>
-        <translation>&amp;Revestimientos</translation>
+        <translation type="vanished">&amp;Revestimientos</translation>
     </message>
     <message>
         <location filename="../src/Engineering.cpp" line="53"/>
@@ -11136,104 +11179,104 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>%1 debe ser un número</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1370"/>
+        <location filename="../src/QolTools.cpp" line="1398"/>
         <source>&amp;Massing and form</source>
         <translation>&amp;Masas y forma</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1371"/>
+        <location filename="../src/QolTools.cpp" line="1399"/>
         <source>&amp;Site</source>
         <translation>&amp;Terreno y entorno</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1372"/>
+        <location filename="../src/QolTools.cpp" line="1400"/>
         <source>&amp;Annotation and 2D</source>
         <translation>&amp;Anotación y 2D</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1375"/>
+        <location filename="../src/QolTools.cpp" line="1403"/>
         <source>&amp;Types, models and library</source>
         <translation>&amp;Tipos, modelos y biblioteca</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1379"/>
+        <location filename="../src/QolTools.cpp" line="1407"/>
         <source>&amp;Links</source>
         <translation>&amp;Vínculos</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1380"/>
+        <location filename="../src/QolTools.cpp" line="1408"/>
         <source>A&amp;nalysis and checking</source>
         <translation>A&amp;nálisis y comprobación</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1418"/>
-        <location filename="../src/QolTools.cpp" line="1452"/>
+        <location filename="../src/QolTools.cpp" line="1446"/>
+        <location filename="../src/QolTools.cpp" line="1480"/>
         <source>&amp;Repeat &quot;%1&quot;</source>
         <translation>&amp;Repetir &quot;%1&quot;</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1529"/>
+        <location filename="../src/QolTools.cpp" line="1557"/>
         <source>Nudge</source>
         <translation>Desplazamiento</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1531"/>
+        <location filename="../src/QolTools.cpp" line="1559"/>
         <source>Moved %1</source>
         <translation>Movido %1</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1555"/>
+        <location filename="../src/QolTools.cpp" line="1583"/>
         <source>NicBim cannot open that file</source>
         <translation>NicBim no puede abrir ese archivo</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1590"/>
+        <location filename="../src/QolTools.cpp" line="1618"/>
         <source>Could not print the sheet</source>
         <translation>No se pudo imprimir la lámina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1608"/>
+        <location filename="../src/QolTools.cpp" line="1636"/>
         <source>Print sheet %1</source>
         <translation>Imprimir la lámina %1</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1642"/>
-        <location filename="../src/QolTools.cpp" line="1919"/>
+        <location filename="../src/QolTools.cpp" line="1670"/>
+        <location filename="../src/QolTools.cpp" line="1947"/>
         <source>Cancelled</source>
         <translation>Cancelado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1700"/>
+        <location filename="../src/QolTools.cpp" line="1728"/>
         <source>Height of the box:</source>
         <translation>Altura del volumen:</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1703"/>
+        <location filename="../src/QolTools.cpp" line="1731"/>
         <source>Massing box: click a corner</source>
         <translation>Volumen de masa: haga clic en una esquina</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1703"/>
+        <location filename="../src/QolTools.cpp" line="1731"/>
         <source>Massing box: click the opposite corner (Esc cancels)</source>
         <translation>Volumen de masa: haga clic en la esquina opuesta (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1708"/>
+        <location filename="../src/QolTools.cpp" line="1736"/>
         <source>Massing box: the corners must differ in X and Y</source>
         <translation>Volumen de masa: las esquinas deben diferir en X y en Y</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1723"/>
+        <location filename="../src/QolTools.cpp" line="1751"/>
         <source>Massing box added</source>
         <translation>Volumen de masa agregado</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1896"/>
+        <location filename="../src/QolTools.cpp" line="1924"/>
         <source>Face %1 moved %2</source>
         <translation>Cara %1 movida %2</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1930"/>
+        <location filename="../src/QolTools.cpp" line="1958"/>
         <source>Move face %1 by (negative pulls inward):</source>
         <translation>Mover la cara %1 (negativo: hacia dentro):</translation>
     </message>
@@ -11248,24 +11291,24 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Empujar o tirar de una cara de un volumen de masa o de una malla triangulada</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1874"/>
+        <location filename="../src/QolTools.cpp" line="1902"/>
         <source>Select one massing box or mesh to push/pull</source>
         <translation>Seleccione un volumen de masa o una malla para empujar/tirar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1881"/>
+        <location filename="../src/QolTools.cpp" line="1909"/>
         <source>Push/pull: click the face to move (Esc cancels)</source>
         <translation>Empujar/tirar: haga clic en la cara que mover (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1890"/>
-        <location filename="../src/QolTools.cpp" line="1893"/>
-        <location filename="../src/QolTools.cpp" line="1930"/>
+        <location filename="../src/QolTools.cpp" line="1918"/>
+        <location filename="../src/QolTools.cpp" line="1921"/>
+        <location filename="../src/QolTools.cpp" line="1958"/>
         <source>Push/pull</source>
         <translation>Empujar/tirar</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="605"/>
+        <location filename="../src/QolTools.cpp" line="607"/>
         <source>Face:</source>
         <translation>Cara:</translation>
     </message>
@@ -11421,24 +11464,24 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation>Una ventana horizontal que llena un hueco en la losa seleccionada</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1765"/>
+        <location filename="../src/QolTools.cpp" line="1793"/>
         <source>Select one slab first: the skylight goes in it</source>
         <translation>Seleccione primero una losa: el lucernario va en ella</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1772"/>
-        <location filename="../src/QolTools.cpp" line="1799"/>
-        <location filename="../src/QolTools.cpp" line="1802"/>
+        <location filename="../src/QolTools.cpp" line="1800"/>
+        <location filename="../src/QolTools.cpp" line="1827"/>
+        <location filename="../src/QolTools.cpp" line="1830"/>
         <source>Skylight</source>
         <translation>Lucernario</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1793"/>
+        <location filename="../src/QolTools.cpp" line="1821"/>
         <source>Skylight: click its centre in the slab (Esc cancels)</source>
         <translation>Lucernario: haga clic en su centro en la losa (Esc cancela)</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="1807"/>
+        <location filename="../src/QolTools.cpp" line="1835"/>
         <source>Skylight added</source>
         <translation>Lucernario agregado</translation>
     </message>
@@ -11752,8 +11795,8 @@ Licencia: GPL-3.0 o posterior</translation>
         <translation type="vanished">Eliminar fase</translation>
     </message>
     <message>
-        <location filename="../src/QolTools.cpp" line="905"/>
-        <location filename="../src/QolTools.cpp" line="929"/>
+        <location filename="../src/QolTools.cpp" line="907"/>
+        <location filename="../src/QolTools.cpp" line="931"/>
         <source>Assign phase</source>
         <translation>Asignar fase</translation>
     </message>
@@ -13089,7 +13132,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="9236"/>
-        <location filename="../src/QolTools.cpp" line="1585"/>
+        <location filename="../src/QolTools.cpp" line="1613"/>
         <source>Composing sheet %1...
 Large sheets can take a minute.</source>
         <translation>Componiendo la lámina %1...
@@ -13442,7 +13485,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
     </message>
     <message numerus="yes">
         <location filename="../src/MainWindow.cpp" line="10970"/>
-        <location filename="../src/QolTools.cpp" line="1064"/>
+        <location filename="../src/QolTools.cpp" line="1066"/>
         <source>Ran &quot;%1&quot;: %n step(s)</source>
         <translation>
             <numerusform>Se ejecutó «%1»: %n paso(s)</numerusform>
@@ -13610,7 +13653,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="11351"/>
-        <location filename="../src/QolTools.cpp" line="911"/>
+        <location filename="../src/QolTools.cpp" line="913"/>
         <source>None</source>
         <translation>Ninguno</translation>
     </message>
@@ -15144,7 +15187,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="5659"/>
-        <location filename="../src/QolTools.cpp" line="973"/>
+        <location filename="../src/QolTools.cpp" line="975"/>
         <source>There are no models yet: use New model... next to the levels</source>
         <translation>Todavía no hay modelos: use Nuevo modelo... junto a los niveles</translation>
     </message>
@@ -15182,7 +15225,7 @@ Las láminas grandes pueden tardar un minuto.</translation>
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="5761"/>
-        <location filename="../src/QolTools.cpp" line="598"/>
+        <location filename="../src/QolTools.cpp" line="600"/>
         <source>Select one or more walls first</source>
         <translation>Seleccione uno o más muros primero</translation>
     </message>
@@ -15196,9 +15239,9 @@ Las láminas grandes pueden tardar un minuto.</translation>
         <location filename="../src/MainWindow.cpp" line="5765"/>
         <location filename="../src/MainWindow.cpp" line="5791"/>
         <location filename="../src/MainWindow.cpp" line="11331"/>
-        <location filename="../src/QolTools.cpp" line="1213"/>
-        <location filename="../src/QolTools.cpp" line="1306"/>
-        <location filename="../src/QolTools.cpp" line="1828"/>
+        <location filename="../src/QolTools.cpp" line="1215"/>
+        <location filename="../src/QolTools.cpp" line="1334"/>
+        <location filename="../src/QolTools.cpp" line="1856"/>
         <source>Height:</source>
         <translation>Altura:</translation>
     </message>
@@ -16227,7 +16270,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
     <message>
         <location filename="../src/MainWindow.cpp" line="9152"/>
         <location filename="../src/MainWindow.cpp" line="9217"/>
-        <location filename="../src/QolTools.cpp" line="1606"/>
+        <location filename="../src/QolTools.cpp" line="1634"/>
         <source>Sheet %1</source>
         <translation>Lámina %1</translation>
     </message>
@@ -16244,7 +16287,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="9254"/>
-        <location filename="../src/QolTools.cpp" line="1602"/>
+        <location filename="../src/QolTools.cpp" line="1630"/>
         <source>No sheet</source>
         <translation>No hay lámina</translation>
     </message>
@@ -16252,7 +16295,7 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
         <location filename="../src/MainWindow.cpp" line="9254"/>
         <location filename="../src/MainWindow.cpp" line="9267"/>
         <location filename="../src/MainWindow.cpp" line="9300"/>
-        <location filename="../src/QolTools.cpp" line="1602"/>
+        <location filename="../src/QolTools.cpp" line="1630"/>
         <source>Add a sheet in the Sheets panel first.</source>
         <translation>Primero agregue una lámina en el panel Láminas.</translation>
     </message>
@@ -16677,8 +16720,8 @@ Editar el IFC directamente lo abre de inmediato, sin historial de versiones, opc
     </message>
     <message>
         <location filename="../src/MainWindow.cpp" line="13539"/>
-        <location filename="../src/QolTools.cpp" line="979"/>
-        <location filename="../src/QolTools.cpp" line="1015"/>
+        <location filename="../src/QolTools.cpp" line="981"/>
+        <location filename="../src/QolTools.cpp" line="1017"/>
         <source>Model:</source>
         <translation>Modelo:</translation>
     </message>
@@ -18948,7 +18991,7 @@ Los modelos grandes pueden tardar unos minutos.</translation>
     </message>
     <message>
         <location filename="../src/Underlays.cpp" line="127"/>
-        <location filename="../src/QolTools.cpp" line="758"/>
+        <location filename="../src/QolTools.cpp" line="760"/>
         <source>Underlay:</source>
         <translation>Calco:</translation>
     </message>
@@ -23633,252 +23676,297 @@ Los modelos grandes pueden tardar unos minutos.</translation>
 <context>
     <name>kimbim::RuleDialog</name>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="43"/>
+        <location filename="../src/RuleDialog.cpp" line="44"/>
         <source>at least</source>
         <translation>como mínimo</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="43"/>
+        <location filename="../src/RuleDialog.cpp" line="44"/>
         <source>at most</source>
         <translation>como máximo</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="44"/>
+        <location filename="../src/RuleDialog.cpp" line="45"/>
         <source>more than</source>
         <translation>más de</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="44"/>
+        <location filename="../src/RuleDialog.cpp" line="45"/>
         <source>less than</source>
         <translation>menos de</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="45"/>
+        <location filename="../src/RuleDialog.cpp" line="46"/>
         <source>equal to</source>
         <translation>igual a</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="45"/>
+        <location filename="../src/RuleDialog.cpp" line="46"/>
         <source>not equal to</source>
         <translation>distinto de</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="46"/>
+        <location filename="../src/RuleDialog.cpp" line="47"/>
         <source>contains</source>
         <translation>contiene</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="47"/>
+        <location filename="../src/RuleDialog.cpp" line="48"/>
         <source>does not contain</source>
         <translation>no contiene</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="48"/>
+        <location filename="../src/RuleDialog.cpp" line="49"/>
         <source>has a value</source>
         <translation>tiene valor</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="49"/>
+        <location filename="../src/RuleDialog.cpp" line="50"/>
         <source>has no value</source>
         <translation>no tiene valor</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="243"/>
+        <location filename="../src/RuleDialog.cpp" line="94"/>
+        <source>in each dwelling</source>
+        <translation>en cada vivienda</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="95"/>
+        <source>on each level</source>
+        <translation>en cada nivel</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="95"/>
+        <source>in the building</source>
+        <translation>en el edificio</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="101"/>
+        <source>At least</source>
+        <translation>Al menos</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="103"/>
+        <source>At most</source>
+        <translation>Como máximo</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="104"/>
+        <source>Exactly</source>
+        <translation>Exactamente</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="104"/>
+        <source>All of them</source>
+        <translation>Todos los elementos</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="260"/>
         <source>Add condition</source>
         <translation>Añadir condición</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="251"/>
+        <location filename="../src/RuleDialog.cpp" line="271"/>
         <source>Rule</source>
         <translation>Regla</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="265"/>
+        <location filename="../src/RuleDialog.cpp" line="292"/>
         <source>Error</source>
         <translation>Error</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="266"/>
+        <location filename="../src/RuleDialog.cpp" line="293"/>
         <source>Warning</source>
         <translation>Aviso</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="280"/>
+        <location filename="../src/RuleDialog.cpp" line="307"/>
         <source>Name:</source>
         <translation>Nombre:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="281"/>
+        <location filename="../src/RuleDialog.cpp" line="308"/>
         <source>Elements:</source>
         <translation>Elementos:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="282"/>
+        <location filename="../src/RuleDialog.cpp" line="309"/>
         <source>Only when:</source>
         <translation>Solo cuando:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="283"/>
+        <location filename="../src/RuleDialog.cpp" line="310"/>
         <source>Must have:</source>
         <translation>Debe tener:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="284"/>
+        <location filename="../src/RuleDialog.cpp" line="316"/>
+        <source>How many:</source>
+        <translation>Cuántos:</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="317"/>
         <source>Severity:</source>
         <translation>Gravedad:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="285"/>
+        <location filename="../src/RuleDialog.cpp" line="318"/>
         <source>Regulation:</source>
         <translation>Normativa:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="286"/>
+        <location filename="../src/RuleDialog.cpp" line="319"/>
         <source>Article:</source>
         <translation>Artículo:</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="310"/>
+        <location filename="../src/RuleDialog.cpp" line="344"/>
         <source>Rooms</source>
         <translation>Zonas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="310"/>
+        <location filename="../src/RuleDialog.cpp" line="344"/>
         <source>Doors</source>
         <translation>Puertas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="310"/>
+        <location filename="../src/RuleDialog.cpp" line="344"/>
         <source>Windows</source>
         <translation>Ventanas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="311"/>
+        <location filename="../src/RuleDialog.cpp" line="345"/>
         <source>Stairs</source>
         <translation>Escaleras</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="311"/>
+        <location filename="../src/RuleDialog.cpp" line="345"/>
         <source>Ramps</source>
         <translation>Rampas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="312"/>
+        <location filename="../src/RuleDialog.cpp" line="346"/>
         <source>Railings</source>
         <translation>Barandas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="312"/>
+        <location filename="../src/RuleDialog.cpp" line="346"/>
         <source>Walls</source>
         <translation>Muros</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="313"/>
+        <location filename="../src/RuleDialog.cpp" line="347"/>
         <source>Slabs</source>
         <translation>Losas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="313"/>
+        <location filename="../src/RuleDialog.cpp" line="347"/>
         <source>Columns</source>
         <translation>Pilares</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="314"/>
+        <location filename="../src/RuleDialog.cpp" line="348"/>
         <source>Beams</source>
         <translation>Vigas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="314"/>
+        <location filename="../src/RuleDialog.cpp" line="348"/>
         <source>Roofs</source>
         <translation>Cubiertas</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="315"/>
+        <location filename="../src/RuleDialog.cpp" line="349"/>
         <source>Whole building</source>
         <translation>Edificio completo</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="327"/>
+        <location filename="../src/RuleDialog.cpp" line="361"/>
         <source>Narrowest width</source>
         <translation>Ancho mínimo</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="328"/>
+        <location filename="../src/RuleDialog.cpp" line="362"/>
         <source>Area of windows to the outside</source>
         <translation>Área de ventanas al exterior</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="329"/>
+        <location filename="../src/RuleDialog.cpp" line="363"/>
         <source>Windows to the outside / floor area</source>
         <translation>Ventanas al exterior / área de piso</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="330"/>
+        <location filename="../src/RuleDialog.cpp" line="364"/>
         <source>Area of windows and doors to the outside</source>
         <translation>Área de ventanas y puertas al exterior</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="331"/>
+        <location filename="../src/RuleDialog.cpp" line="365"/>
         <source>Windows and doors to the outside / floor area</source>
         <translation>Ventanas y puertas al exterior / área de piso</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="332"/>
+        <location filename="../src/RuleDialog.cpp" line="366"/>
+        <source>Widest gap</source>
+        <translation>Hueco más ancho</translation>
+    </message>
+    <message>
+        <location filename="../src/RuleDialog.cpp" line="367"/>
         <source>Riser</source>
         <translation>Contrahuella</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="332"/>
+        <location filename="../src/RuleDialog.cpp" line="367"/>
         <source>Tread</source>
         <translation>Huella</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="333"/>
+        <location filename="../src/RuleDialog.cpp" line="368"/>
         <source>2 risers + tread</source>
         <translation>2 contrahuellas + huella</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="334"/>
+        <location filename="../src/RuleDialog.cpp" line="369"/>
         <source>Plot area</source>
         <translation>Área del terreno</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="334"/>
+        <location filename="../src/RuleDialog.cpp" line="369"/>
         <source>Building footprint</source>
         <translation>Huella del edificio</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="335"/>
+        <location filename="../src/RuleDialog.cpp" line="370"/>
         <source>Footprint / plot area</source>
         <translation>Huella / área del terreno</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="336"/>
+        <location filename="../src/RuleDialog.cpp" line="371"/>
         <source>Floor area</source>
         <translation>Área construida</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="336"/>
+        <location filename="../src/RuleDialog.cpp" line="371"/>
         <source>Floor area / plot area</source>
         <translation>Área construida / área del terreno</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="337"/>
+        <location filename="../src/RuleDialog.cpp" line="372"/>
         <source>Height above the project&apos;s zero</source>
         <translation>Altura sobre el cero del proyecto</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="338"/>
+        <location filename="../src/RuleDialog.cpp" line="373"/>
         <source>Storeys</source>
         <translation>Pisos</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="339"/>
+        <location filename="../src/RuleDialog.cpp" line="374"/>
         <source>Distance to the plot boundary</source>
         <translation>Distancia al límite del terreno</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="404"/>
+        <location filename="../src/RuleDialog.cpp" line="459"/>
         <source>Remove the condition</source>
         <translation>Quitar la condición</translation>
     </message>
@@ -24029,12 +24117,12 @@ Los modelos grandes pueden tardar unos minutos.</translation>
 <context>
     <name>kimbim::RuleLine</name>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="114"/>
+        <location filename="../src/RuleDialog.cpp" line="131"/>
         <source>Property set.Property</source>
         <translation>Conjunto de propiedades.Propiedad</translation>
     </message>
     <message>
-        <location filename="../src/RuleDialog.cpp" line="115"/>
+        <location filename="../src/RuleDialog.cpp" line="132"/>
         <source>Pick one, or type a property as Property set.Property</source>
         <translation>Elige uno, o escribe una propiedad como Conjunto de propiedades.Propiedad</translation>
     </message>

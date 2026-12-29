@@ -141,6 +141,16 @@ def test_railing_parts_posts_at_most_1_2_m_apart():
     assert 40 < len(bits["balusters"]) < 50
 
 
+@pytest.mark.parametrize("run", [0.3, 0.55, 1.2, 1.43, 2.61, 4.0, 7.77])
+def test_railing_gaps_are_even_and_never_wider_than_the_limit(run):
+    """D433: a baluster near a post was left out, and the gap there was up to 16 cm."""
+    bits = stairs.railing_parts([[0, 0, 0], [run, 0, 0]], 1.0)
+    parts = sorted([(p[0], stairs.POST / 2) for p in bits["posts"]] + [(p[0], stairs.BALUSTER / 2) for p in bits["balusters"]])
+    gaps = [b[0] - b[1] - a[0] - a[1] for a, b in zip(parts, parts[1:])]
+    assert max(gaps) == pytest.approx(bits["gap"]) and min(gaps) == pytest.approx(max(gaps))
+    assert max(gaps) <= stairs.BALUSTER_GAP + 1e-9
+
+
 # ---------------------------------------------------------------- IFC
 
 def test_l_stair_is_a_stair_with_flights_and_a_landing(levels):

@@ -17,6 +17,228 @@
    "source": "https://normativa.montevideo.gub.uy/articulos/82804",
    "quote": "La superficie habitable de una vivienda no será inferior en ningún caso a los veinticinco metros cuadrados, los que se contabilizarán incluyendo el espesor de los muros exteriores que la envuelvan hasta su cara exterior o hasta su eje medianero si corresponde"
   },
+  "Una habitación de 10 m² con un lado de 2,50 m": {
+   "subject": "rooms",
+   "when": [
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Baño"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Toilette"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "WC"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Cocina"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Pasillo"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Corredor"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Circulación"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Hall"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Palier"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Escalera"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Ascensor"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Depósito"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Despensa"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Lavadero"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Placard"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Vestidor"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Garaje"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Cochera"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Estacionamiento"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Terraza"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Balcón"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Patio"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Azotea"
+    },
+    {
+     "field": {
+      "source": "attribute",
+      "name": "LongName"
+     },
+     "op": "not_contains",
+     "value": "Ducto"
+    },
+    {
+     "field": {
+      "source": "quantity",
+      "name": "area"
+     },
+     "op": "gte",
+     "value": 10
+    }
+   ],
+   "field": {
+    "source": "measure",
+    "name": "narrowest"
+   },
+   "op": "gte",
+   "value": 2.5,
+   "count": {
+    "op": "gte",
+    "value": 1,
+    "per": "dwelling"
+   },
+   "severity": "error",
+   "reference": "D.3315 A",
+   "enabled": true,
+   "set": "Montevideo: higiene de la vivienda",
+   "source": "https://normativa.montevideo.gub.uy/articulos/82820",
+   "quote": "Una habitación tendrá una superficie mínima de diez metros cuadrados, con lado mínimo de dos metros cincuenta centímetros"
+  },
   "Habitación: superficie": {
    "subject": "rooms",
    "when": [
@@ -1881,6 +2103,22 @@
    },
    "op": "gte",
    "value": 1.0,
+   "severity": "warning",
+   "reference": "D.3372",
+   "enabled": true,
+   "set": "Montevideo: higiene de la vivienda",
+   "source": "https://normativa.montevideo.gub.uy/articulos/82897",
+   "quote": "llevarán baranda de protección de un alto mínimo de 1 metro y sus huecos o vacíos no podrán exceder los 14 centímetros libres en sus elementos"
+  },
+  "Baranda: huecos": {
+   "subject": "railings",
+   "when": [],
+   "field": {
+    "source": "measure",
+    "name": "railing_gap"
+   },
+   "op": "lte",
+   "value": 0.14,
    "severity": "warning",
    "reference": "D.3372",
    "enabled": true,

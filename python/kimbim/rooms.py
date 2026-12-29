@@ -399,6 +399,58 @@ def edit_room(guid: str, changes_json: str) -> str:
     return B._dump(B._run(action))
 
 
+DWELLING = "DWELLING"  # the ObjectType of the IfcZone of a dwelling
+
+
+def dwellings() -> list:
+    """The IfcZones that are dwellings, by name."""
+    return sorted((z for z in B._model.by_type("IfcZone") if (z.ObjectType or "").strip().upper() == DWELLING),
+                  key=lambda z: z.Name or "")
+
+
+def rooms_of(zone) -> list:
+    return [m for rel in zone.IsGroupedBy or () for m in rel.RelatedObjects or () if m.is_a("IfcSpace")]
+
+
+def set_dwelling(guids_json: str, name: str) -> str:
+    """D433: put rooms in the dwelling with this name (an IfcZone, made when there is none), out of the one they were in.
+    Without a name they are in no dwelling. A dwelling without rooms goes. One undo step."""
+    if B._model is None:
+        return A._fail("no model open")
+    import ifcopenshell.api.group
+
+    try:
+        spaces = [A._by_guid(str(g)) for g in json.loads(guids_json)]
+    except (TypeError, ValueError) as ex:
+        return A._fail(f"bad room list: {ex}")
+    if not spaces or any(s is None or not s.is_a("IfcSpace") for s in spaces):
+        return A._fail("select the rooms of the dwelling")
+    name = (name or "").strip()
+
+    def action():
+        f, target = B._model, None
+        for zone in dwellings():
+            if name and target is None and (zone.Name or "").strip() == name:
+                target = zone
+                continue
+            mine = rooms_of(zone)
+            if leaving := [s for s in mine if s in spaces]:
+                if len(leaving) == len(mine):
+                    ifcopenshell.api.group.remove_group(f, group=zone)
+                else:
+                    ifcopenshell.api.group.unassign_group(f, products=leaving, group=zone)
+        if name:
+            if target is None:
+                target = ifcopenshell.api.root.create_entity(f, ifc_class="IfcZone", name=name)
+                target.ObjectType = DWELLING
+            already = rooms_of(target)
+            if new := [s for s in spaces if s not in already]:
+                ifcopenshell.api.group.assign_group(f, products=new, group=target)
+        return len(spaces)
+
+    return B._dump(B._run(action))
+
+
 def create_room_separator(storey_guid: str, points_json: str) -> str:
     """D392: a line that bounds rooms where there is no wall (an open kitchen, a corridor's end), through
     `points` (world metres) on a level. The rooms it crosses are re-fitted in the same undo step. It shows in

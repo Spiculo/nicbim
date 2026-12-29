@@ -39,6 +39,9 @@ NicBim has no building code in it. You add the limits of your project in the *Ru
 
 - A rule says what elements must have. For example, rooms whose name contains "Bedroom" must have an area of at
   least 9 m².
+- *How many* says how many elements must have it: all of them, or at least, at most or exactly a number. The number is
+  for the building, for each level or for each [dwelling](rooms-and-areas.md#dwellings). For example, at least one room
+  of 10 m² in each dwelling. A project without dwellings is one dwelling.
 - A rule is an error or a warning. It can name the article it comes from.
 - *File* takes the rules to another project.
 - An AI agent can read a regulation and propose its rules. Approve each one before NicBim uses it.

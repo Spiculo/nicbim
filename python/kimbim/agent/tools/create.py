@@ -272,6 +272,17 @@ def room_separator(session, level, points):
     return {"guids": [bridge(rooms.create_room_separator, level_guid(level), json.dumps(path))["guid"]]}
 
 
+@tool("rooms.dwelling", {"required": ["rooms"], "properties": {
+    "rooms": {"type": "array", "items": {"type": "string"}, "minItems": 1, "description": "GlobalIds of rooms."},
+    "name": {"type": "string", "description": "The dwelling, for example 101. Empty: the rooms are in no dwelling."}}}, writes=True)
+def rooms_dwelling(session, rooms, name=""):
+    """Put rooms in a dwelling (an apartment or a house). A rule can count the rooms of each dwelling. One undo step."""
+    bridge(B.set_dwelling, json.dumps(rooms), name)
+    from ... import rooms as _rooms
+
+    return {"dwellings": [{"name": z.Name or "", "rooms": [s.GlobalId for s in _rooms.rooms_of(z)]} for z in _rooms.dwellings()]}
+
+
 @tool("rooms.color_scheme", {})
 def rooms_color_scheme(session):
     """The room colour scheme: the field, the colour per value, and every room's value and colour."""
