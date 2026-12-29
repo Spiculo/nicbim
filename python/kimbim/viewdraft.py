@@ -964,7 +964,8 @@ def add_to_view(svg: str, drawing, s: dict, settings: dict | None = None) -> str
                                size, pen, paper)
             (under if kind == "fill" else over).extend(part)
         else:
-            over += G.note_svg(a.GlobalId, kind, text, [paper(p) for p in points], size, pen)
+            over += G.note_svg(a.GlobalId, kind, text, [paper(p) for p in points], size, pen,
+                               ifcopenshell.util.element.get_pset(a, N.PSET, "Font"))
     for parts, where in ((under, "under"), (over, "over")):
         if not parts:
             continue

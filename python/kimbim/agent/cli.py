@@ -31,6 +31,7 @@ GROUP_HELP = {
     "create": "create walls, slabs, openings, rooms...", "objects": "library objects", "drawings": "drawings",
     "sheets": "sheets", "schedules": "schedules", "sequence": "the construction schedule (4D)", "cost": "the cost estimate (5D)", "checks": "model checks", "rules": "the project's rules", "exchange": "a returned IFC file",
     "generator": "houses and apartment buildings from a room list", "levels": "levels",
+    "fonts": "project fonts: files and roles",
     "selection": "the app's selection", "script": "run Python scripts", "snapshot": "pictures of the model",
     "nicgit": "the project on NicGit: create, push, pull requests, checks, releases, renders",
     "policy": "the changes in protected areas",

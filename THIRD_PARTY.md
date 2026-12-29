@@ -17,7 +17,7 @@ NicBim is GPL-3.0-or-later. These are the components it uses, how each is linked
 | odfpy | Apache-2.0 | IfcTester's ODS report (installed, not offered) | Dynamic |
 | bcf-client | LGPL-3.0-or-later | IfcTester's BCF report (installed, not offered yet) | Dynamic |
 | Flask | BSD-3-Clause | IfcTester's web app (installed as its dependency, never started) | Dynamic |
-| ezdxf (and pyparsing, fonttools) | MIT | Drawings and sheets exported to DXF (D83) | Dynamic |
+| ezdxf (and pyparsing, fonttools) | MIT | Drawings and sheets exported to DXF (D83); fontTools also reads the family name of a project's font files (D419) | Dynamic |
 | pypdfium2 (and PDFium) | Apache-2.0 / BSD-3-Clause (PDFium: BSD-3-Clause, Apache-2.0) | PDF underlay pages rendered to images (D85) | Dynamic |
 | PyMuPDF (and MuPDF) | AGPL-3.0-or-later (combines with GPL-3.0-or-later under GPLv3 §13) | PDF vector linework for vector underlays (D132) | Dynamic |
 | lazrs-python (and lazrs) | MIT / Apache-2.0 | LAZ (compressed LAS) point-cloud import (D132) | Dynamic |

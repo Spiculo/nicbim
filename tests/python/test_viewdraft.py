@@ -291,3 +291,11 @@ def test_a_fill_becomes_a_finish_of_the_wall(facade):
     call("undo")
     call("undo")
     assert not b._model.by_type("IfcCovering")
+
+
+def test_a_text_on_an_elevation_has_its_font(house):
+    """D393, D419: the font role of a text goes to the drawing, also when it is drawn on an elevation."""
+    text = call("add_view_annotation", house["south"], "text", pts((2, 2)), "Norte")
+    assert call("set_annotation_font", text["guid"], "heading")["ok"]
+    svg = call("generate_drawing", house["south"])["svg"]
+    assert re.search(rf'ifc:guid="{re.escape(text["guid"])}"[^>]*data-font="heading"', svg)

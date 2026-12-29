@@ -905,13 +905,16 @@ def plan_annotations(storey, to_paper, size_default=TEXT_SIZE, drawing_guid=None
         for lx, ly in local:
             w = m @ np.array([lx / unit, ly / unit, 0.0, 1.0]) * unit
             pts.append(to_paper(w[0], w[1], w[2]))
-        out += note_svg(a.GlobalId, kind, text, pts, size, pen)
+        out += note_svg(a.GlobalId, kind, text, pts, size, pen, data.get("Font"))
     return out
 
 
-def note_svg(guid: str, kind: str, text: str, pts, size: float, pen=None) -> list:
-    """SVG of a text, mark, leader or dimension chain; `pts` in paper millimetres."""
+def note_svg(guid: str, kind: str, text: str, pts, size: float, pen=None, font=None) -> list:
+    """SVG of a text, mark, leader or dimension chain; `pts` in paper millimetres. `font`: a role or a family (D419),
+    resolved when the drawing is served."""
     pen_attr = f' data-pen="{int(pen)}"' if isinstance(pen, int) and not isinstance(pen, bool) else ""
+    if font := str(font or "").strip():
+        pen_attr += ' data-font="%s"' % font.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
     out = [f'<g data-kind="annotation" ifc:guid="{guid}"{pen_attr}>']
     if kind == "text":
         out.append(_text(pts[0][0], pts[0][1], text, size, anchor="start"))
@@ -1358,7 +1361,8 @@ def _scheme_legend(svg: str, scheme: dict, default_title: str, marker: str,
              'fill="#000000" stroke="none">',
              f'<rect x="{left:.3f}" y="{top:.3f}" width="{box_width:.3f}" height="{box_height:.3f}" '
              'fill="#ffffff" fill-opacity="0.9" stroke="#000000" stroke-width="0.25"/>',
-             f'<text x="{left + 3:.3f}" y="{top + 4.6:.3f}" font-weight="bold">{escape(title)}</text>']
+             f'<text x="{left + 3:.3f}" y="{top + 4.6:.3f}" font-weight="bold" data-font="heading">'
+             f'{escape(title)}</text>']
     for i, (label, colour) in enumerate(rows):
         row_top = top + 3.0 + row_height * (i + 1)
         parts.append(f'<rect x="{left + 3:.3f}" y="{row_top + 0.8:.3f}" width="8.0" height="3.6" '
@@ -1452,10 +1456,13 @@ def overlay(f, drawing, s, svg: str, include=None, plan_symbols: bool = True) ->
     crop = s.get("annotation_crop")
     if crop:
         x0, y0, x1, y1 = (float(v) for v in crop)
-        clip = (f'<clipPath id="kimbim-annotation-crop"><rect x="{x0:.3f}" y="{y0:.3f}" '
-                f'width="{x1 - x0:.3f}" height="{y1 - y0:.3f}"/></clipPath>\n')
+        # In <defs>: Qt's SVG renderer draws a bare clipPath's rect (a black box on the sheet). Named per
+        # drawing: a sheet inlines several drawings, and the first id would clip them all.
+        clip_id = "kimbim-annotation-crop-" + re.sub(r"[^A-Za-z0-9]", "-", drawing.GlobalId)
+        clip = (f'<defs><clipPath id="{clip_id}"><rect x="{x0:.3f}" y="{y0:.3f}" '
+                f'width="{x1 - x0:.3f}" height="{y1 - y0:.3f}"/></clipPath></defs>\n')
         group = group.replace('<g class="kimbim-overlay"',
-                              '<g clip-path="url(#kimbim-annotation-crop)" class="kimbim-overlay"', 1)
+                              f'<g clip-path="url(#{clip_id})" class="kimbim-overlay"', 1)
         group = clip + group
     return svg.replace("</svg>", group + "</svg>", 1)
 

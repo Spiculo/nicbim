@@ -797,6 +797,7 @@ private:
     void importMeshDialog(QString path = {});      // a dropped file skips the file dialog
     void importPointCloudDialog(QString path = {});
     void attributesDialog();
+    void fontsDialog(); // D419: project font files and roles
     void keynotesDialog();
     void projectInfoDialog();
     void roomScheduleDialog();

@@ -25,6 +25,7 @@ import ifcopenshell.guid
 from . import app_bridge as B
 from . import authoring as A
 from . import drawings as D
+from . import drawgen as G
 from .doclang import t
 
 PURPOSE = "SHEET"
@@ -309,12 +310,30 @@ def _svg_size(svg: str):
     return (float(m.group(3)), float(m.group(4))) if m else (0.0, 0.0)
 
 
-def _native_scale(guid: str) -> int:
-    """The scale a drawing is generated at: a detail's own 1:n, 1:100 for plans, sections and
-    elevations (their SVG is drawn at 1:100 and scaled when placed)."""
+def _is_detail(guid: str) -> bool:
     d = D._drawing(guid) if B._model is not None else None
-    s = D._detail_settings(d) if d is not None else None
-    return int(s.get("scale") or 20) if s is not None else 100
+    return d is not None and D._detail_settings(d) is not None
+
+
+def _native_scale(guid: str) -> int:
+    """The scale a drawing is generated at: its own 1:n (drawings.set_scale), 1:20 for a detail without
+    one, 1:100 for the others. Plans, sections and elevations are drawn in paper millimetres at that
+    scale; a detail's content is in metres (D112)."""
+    d = D._drawing(guid) if B._model is not None else None
+    if d is None:
+        return 100
+    detail = D._detail_settings(d)
+    if detail is not None:
+        return int(detail.get("scale") or 20)
+    s = G.settings_of(d) or {}
+    return max(1, int(s.get("scale") or 100))
+
+
+def _paper_factor(guid: str, placed: int) -> float:
+    """Sheet millimetres per unit of the drawing's SVG when it is placed at 1:placed."""
+    if _is_detail(guid):
+        return 1000.0 / placed
+    return _native_scale(guid) / placed
 
 
 def _cached_size(guid: str):
@@ -503,7 +522,7 @@ def _free_spot(sheet, w, h):
     for ref in _views(sheet):
         p = _placement(ref)
         sw, sh = _cached_size(_link(ref))
-        k = 100.0 / p["scale"]
+        k = _native_scale(_link(ref)) / p["scale"]
         taken.append((p["x"], p["y"], sw * k, sh * k + TITLE_BAND))
     for ref in _legends(sheet):
         p = _placement(ref)
@@ -1275,7 +1294,7 @@ def _table_svg(title, header, body, total_row, entry, css, attr, value, styles=N
            f'<rect x="{x:.3f}" y="{y:.3f}" width="{width:.3f}" height="{height:.3f}" '
            f'fill="none" stroke="#000" stroke-width="0.35"/>',
            f'<text x="{x + TABLE_PAD:.3f}" y="{y + 4.2:.3f}" font-size="{TABLE_HEADER_TEXT:g}" '
-           f'font-weight="bold">{_esc(title)}</text>']
+           f'font-weight="bold" data-font="heading">{_esc(title)}</text>']
     top = y + TABLE_TITLE_H
     out.append(f'<path d="M{x:.3f},{top:.3f} L{x + width:.3f},{top:.3f}" stroke="#000" stroke-width="0.35"/>')
 
@@ -1687,7 +1706,7 @@ def _title_block(sheet, width, height, info) -> list:
     issued by NicBim. It can be moved and each field edited (D91)."""
     x0, y0 = _title_block_geometry(sheet)
     fields = _title_block_fields(sheet, info)
-    rows = [
+    rows = [  # (x, y, size, text); the project name and the sheet title are headings (D419)
         (3, 8, 5.0, fields["project"]),
         (3, 14, 3.0, fields["project_number"]),
         (3, 19, 3.0, f'Client: {fields["client"]}' if fields["client"] else ""),
@@ -1701,11 +1720,13 @@ def _title_block(sheet, width, height, info) -> list:
            f'<path d="M{x0},{y0 + 28} L{x0 + TITLE_W},{y0 + 28}" stroke="#000" stroke-width="0.25"/>',
            f'<path d="M{x0 + 130},{y0 + 28} L{x0 + 130},{y0 + TITLE_H}" stroke="#000" stroke-width="0.25"/>',
            f'<text x="{x0 + 133}" y="{y0 + 34}" font-size="2.5">{t("Sheet")}</text>',
-           f'<text x="{x0 + 133}" y="{y0 + 44}" font-size="7">{_esc(fields["sheet_number"])}</text>',
+           f'<text x="{x0 + 133}" y="{y0 + 44}" font-size="7" data-font="heading">{_esc(fields["sheet_number"])}</text>',
            f'<text x="{x0 + 100}" y="{y0 + 45}" font-size="3">{_esc(fields["scale"])}</text>']
+    headings = (fields["project"], fields["title"])
     for x, y, size, value in rows:
         if value:
-            out.append(f'<text x="{x0 + x}" y="{y0 + y}" font-size="{size}">{_esc(value)}</text>')
+            role = ' data-font="heading"' if value in headings and size >= 4.5 else ""
+            out.append(f'<text x="{x0 + x}" y="{y0 + y}" font-size="{size}"{role}>{_esc(value)}</text>')
     return out
 
 
@@ -1932,9 +1953,9 @@ def sheet_svg(number: str) -> str:
         if size is None:
             return A._fail(f"could not generate {_name(ref)}: {svg}")
         p = _placement(ref)
-        # A plan's SVG is in paper millimetres at 1:100; a detail's content is in metres (D112), so
-        # its factor is millimetres per metre at the placed scale.
-        k = (1000.0 if _native_scale(_link(ref)) != 100 else 100.0) / p["scale"]
+        # A plan's SVG is in paper millimetres at the drawing's own scale; a detail's content is in
+        # metres (D112), so its factor is millimetres per metre at the placed scale.
+        k = _paper_factor(_link(ref), p["scale"])
         svg = graphics.style_svg(svg, resolved, k)  # a pen prints at its weight at any scale
         m = re.search(r'viewBox="([-\d.]+) ([-\d.]+) ([\d.]+) ([\d.]+)"', svg)
         vx, vy = (float(m.group(1)), float(m.group(2))) if m else (0.0, 0.0)
@@ -1942,11 +1963,18 @@ def sheet_svg(number: str) -> str:
         for block in own_styles + own_defs:  # the drawings share them: each distinct one once
             if block not in styles:
                 styles.append(block)
+        clip = ""
+        if m:  # the drawing shows only its viewBox (its crop): what lies outside it stays off the sheet
+            clip_id = f"kimbim-view-clip-{len(parts)}"
+            styles.append(f'<defs><clipPath id="{clip_id}"><rect x="{vx:.3f}" y="{vy:.3f}" '
+                          f'width="{float(m.group(3)):.3f}" height="{float(m.group(4)):.3f}"/></clipPath></defs>')
+            clip = f' clip-path="url(#{clip_id})"'
         parts.append(f'<g class="kimbim-view" transform="translate({p["x"]:.3f} {p["y"]:.3f}) scale({k:g}) '
-                     f'translate({-vx:.3f} {-vy:.3f})">\n{body}\n</g>')
+                     f'translate({-vx:.3f} {-vy:.3f})"><g{clip}>\n{body}\n</g></g>')
         tx, ty = p["x"], p["y"] + size[1] * k + 6
         parts.append(f'<g class="kimbim-view-title"><path d="M{tx:.3f},{ty + 1.5:.3f} L{tx + size[0] * k:.3f},{ty + 1.5:.3f}" '
-                     f'stroke="#000" stroke-width="0.35"/><text x="{tx:.3f}" y="{ty:.3f}" font-size="4">{_esc(_name(ref))}</text>'
+                     f'stroke="#000" stroke-width="0.35"/><text x="{tx:.3f}" y="{ty:.3f}" font-size="4" '
+                     f'data-font="heading">{_esc(_name(ref))}</text>'
                      f'<text x="{tx:.3f}" y="{ty + 6:.3f}" font-size="3">1:{p["scale"]}</text></g>')
     legend_refs = _legends(sheet)
     if legend_refs:
@@ -1970,7 +1998,9 @@ def sheet_svg(number: str) -> str:
            + "\n".join(styles) + f'\n<rect x="0" y="0" width="100%" height="100%" fill="{_esc(background)}"/>\n'
            + "\n".join(frame + parts) + '\n<g class="kimbim-title-block" font-family="sans-serif" fill="#000">\n'
            + "\n".join(_title_block(sheet, width, height, info)) + "\n</g>\n</svg>\n")
-    return B._dump({"ok": True, "svg": svg, "width": width, "height": height})
+    from . import fonts
+
+    return B._dump({"ok": True, "svg": fonts.apply(svg), "width": width, "height": height})
 
 
 def export_sheet_svg(number: str, path: str) -> str:

@@ -3024,6 +3024,17 @@ ES = {
     "Construction s&equence": "S&ecuencia constructiva",
     "Tasks, dates and links, and the building on each day (4D)":
         "Tareas, fechas y vínculos, y el edificio en cada día (4D)",
+    # D419: project fonts
+    "&Fonts...": "&Tipografías...",
+    "The fonts drawings and sheets print with": "Las tipografías con las que se imprimen los dibujos y las láminas",
+    "Fonts": "Tipografías",
+    "Body:": "Texto:",
+    "Heading:": "Títulos:",
+    "Add font file...": "Agregar archivo de tipografía...",
+    "%1 (missing)": "%1 (falta)",
+    "Add font file": "Agregar archivo de tipografía",
+    "Fonts (*.ttf *.otf)": "Tipografías (*.ttf *.otf)",
+    "Fonts updated": "Tipografías actualizadas",
     # D415: the building generator
     "Size": "Tamaño", "Issues": "Incidencias", "Generate": "Generar",
     "Generate building": "Generar edificio",

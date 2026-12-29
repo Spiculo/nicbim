@@ -935,7 +935,8 @@ def sheet_document(number: str, opts: dict):
     for ref in S._views(sheet):
         guid = S._link(ref)
         p = S._placement(ref)
-        k = 100.0 / p["scale"]
+        # the drawing's SVG is at its own scale (a detail keeps its metre content, mapped by _write_drawing)
+        k = (100.0 if S._is_detail(guid) else S._native_scale(guid)) / p["scale"]
         name = S._name(ref)
         block = dxf.blocks.new(_block_name(dxf, name or guid))
         out = _write_drawing(doc, block, guid, resolved, opts, ltscale=1.0 / k)

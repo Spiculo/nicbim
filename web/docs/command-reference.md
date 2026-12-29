@@ -462,6 +462,11 @@ See [Command line](command-line.md) for the common options and for the commands 
 | `sheets set-symbol` | Move a sheet symbol or picture, or change its text, size or the drawing a scale bar follows. | Yes |
 | `sheets set-title-block` | Edit a sheet's title block fields or move the title block. | Yes |
 | `sheets update` | Change a sheet's title, number, paper size or background colour. | Yes |
+| `fonts add` | Keep a font file with the project, so every version, .nic file and PDF export carries it. | Yes |
+| `fonts annotation` | Set the font of one text, mark, leader or dimension annotation. | Yes |
+| `fonts list` | The project's font roles (body, heading and its own), the family each one prints with, and the font files kept with the project with their family and style. |  |
+| `fonts remove` | Stop keeping a font file with the project (older versions keep it). | Yes |
+| `fonts set` | Choose the families the project prints with: body (notes, dimensions, tags, tables, title block), heading (drawing titles, the project name, sheet titles, legend and table titles) and any own role. | Yes |
 | `legend create` | A free-form legend view (a worksheet) that can be placed on sheets. | Yes |
 | `legend list` | Every legend view with its worksheet and drawing. |  |
 | `legend place` | Place a legend view's drawing on a sheet. | Yes |

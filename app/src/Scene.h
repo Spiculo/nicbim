@@ -7,6 +7,7 @@ class QOpenGLContext;
 class QOffscreenSurface;
 #include <OpenGl_Context.hxx>
 #include <V3d_DirectionalLight.hxx>
+#include <V3d_AmbientLight.hxx>
 #include <V3d_View.hxx>
 #include <V3d_Viewer.hxx>
 
@@ -70,6 +71,9 @@ public:
                           : ElementBatch::Shaded;
     }
     void setShadows(bool on); // D96: the sun casts shadows (shadow map) in shaded and white views
+    /// D422: photo light for pictures (render, pathtrace): a warm sun, a cool sky ambient and a soft sky fill
+    /// instead of the flat working light; off restores the working light.
+    void setPhotoLighting(bool on);
     // D96: where the sun is (a unit vector towards it, world plan axes); below the horizon it only lights.
     void setSunDirection(double x, double y, double z);
     gp_Dir sunDirection() const;
@@ -90,6 +94,8 @@ private:
     Handle(AIS_InteractiveContext) m_context;
     Handle(V3d_DirectionalLight) m_sun;
     Handle(V3d_View) m_mainView; // the first view created; macOS renders the others through it
+    Handle(V3d_AmbientLight) m_ambient;
+    Handle(V3d_DirectionalLight) m_fill;
     bool m_shadows = false;
 };
 

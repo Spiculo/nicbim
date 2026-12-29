@@ -16,6 +16,7 @@
 
 #include <cstdio>
 
+#include "ProjectFonts.h"
 #include "PythonEngine.h"
 
 namespace kimbim {
@@ -90,7 +91,26 @@ bool printSvg(const QByteArray& svg, double widthMm, double heightMm, QPrinter* 
     return true;
 }
 
-int exportSheetCommand(const QString& ifcPath, const QString& number, const QString& path)
+namespace {
+// D419: the project's settings (pens, purposes, title blocks, fonts) for a plain IFC opened to export,
+// then its font files registered with Qt, so the sheet prints as in the app.
+bool applyProjectSettings(PythonEngine& py, const QString& settingsPath, QString* error)
+{
+    if (!settingsPath.isEmpty()) {
+        QString e;
+        const QJsonObject r = py.callJson("load_settings_file", {settingsPath}, &e).object();
+        if (!r.value("ok").toBool()) {
+            *error = e.isEmpty() ? r.value("error").toString() : e;
+            return false;
+        }
+    }
+    registerProjectFonts();
+    return true;
+}
+} // namespace
+
+int exportSheetCommand(const QString& ifcPath, const QString& number, const QString& path,
+    const QString& settingsPath)
 {
     auto report = [](const QJsonObject& o) {
         std::printf("%s\n", QJsonDocument(o).toJson(QJsonDocument::Compact).constData());
@@ -104,6 +124,8 @@ int exportSheetCommand(const QString& ifcPath, const QString& number, const QStr
     const QJsonObject opened = py.callJson("open_model", {ifcPath}, &error).object();
     if (!opened.value("ok").toBool())
         return report({{"ok", false}, {"error", error.isEmpty() ? opened.value("error").toString() : error}});
+    if (!applyProjectSettings(py, settingsPath, &error))
+        return report({{"ok", false}, {"error", error}});
     if (path.endsWith(QLatin1String(".dxf"), Qt::CaseInsensitive)) { // D83: a paper-space layout
         const QJsonObject r = py.callJson("export_sheet_dxf", {number, path, QString()}, &error).object();
         if (!r.value("ok").toBool())
@@ -126,7 +148,8 @@ int exportSheetCommand(const QString& ifcPath, const QString& number, const QStr
         {"width_mm", sheet.value("width").toDouble()}, {"height_mm", sheet.value("height").toDouble()}});
 }
 
-int exportSheetsCommand(const QString& ifcPath, const QString& folder, const QStringList& numbers)
+int exportSheetsCommand(const QString& ifcPath, const QString& folder, const QStringList& numbers,
+    const QString& settingsPath)
 {
     auto report = [](const QJsonObject& o) {
         std::printf("%s\n", QJsonDocument(o).toJson(QJsonDocument::Compact).constData());
@@ -140,6 +163,8 @@ int exportSheetsCommand(const QString& ifcPath, const QString& folder, const QSt
     const QJsonObject opened = py.callJson("open_model", {ifcPath}, &error).object();
     if (!opened.value("ok").toBool())
         return report({{"ok", false}, {"error", error.isEmpty() ? opened.value("error").toString() : error}});
+    if (!applyProjectSettings(py, settingsPath, &error))
+        return report({{"ok", false}, {"error", error}});
 
     const QJsonArray available = py.callJson("sheets", {}, &error).object().value("sheets").toArray();
     if (available.isEmpty())

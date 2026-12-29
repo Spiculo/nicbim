@@ -373,6 +373,11 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |
 | `levels_edit` | `kimbim levels edit` | Rename a level or move it to a new elevation. | yes |
 | `levels_list` | `kimbim levels list` | List the levels from the lowest: GlobalId, name, elevation, height to the next level and element count. |  |
+| `fonts_add` | `kimbim fonts add` | Keep a font file with the project, so every version, .nic file and PDF export carries it. | yes |
+| `fonts_annotation` | `kimbim fonts annotation` | Set the font of one text, mark, leader or dimension annotation. | yes |
+| `fonts_list` | `kimbim fonts list` | The project's font roles (body, heading and its own), the family each one prints with, and the font files kept with the project with their family and style. |  |
+| `fonts_remove` | `kimbim fonts remove` | Stop keeping a font file with the project (older versions keep it). | yes |
+| `fonts_set` | `kimbim fonts set` | Choose the families the project prints with: body (notes, dimensions, tags, tables, title block), heading (drawing titles, the project name, sheet titles, legend and table titles) and any own role. | yes |
 | `selection_get` | `kimbim selection get` | Read the app's current selection. |  |
 | `selection_set` | `kimbim selection set` | Select elements in the app's window. |  |
 | `script_run` | `kimbim script run` | Run a Python script in the project's console (the model is `ifc`, NicBim commands are in `bridge`). | yes |
@@ -517,8 +522,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `links_update` | `kimbim links update` | Re-read a linked model's file and rebuild its geometry (same GlobalId). | yes |
 | `live_checkpoint` | `kimbim live checkpoint` | Commit the current live records on a session branch and announce the checkpoint to peers. |  |
 | `live_join` | `kimbim live join` | Join an existing live session at the same base version. |  |
+| `live_pull` | `kimbim live pull` | Manual mode: apply the held remote edits after your own edits are pushed. |  |
+| `live_push` | `kimbim live push` | Manual mode: send the held local edits and release their object locks. |  |
 | `live_start` | `kimbim live start` | Create a live session from the current version and join it. |  |
-| `live_status` | `kimbim live status` | The active live session: peers, last sequence, checkpoint, conflicts and connection error. |  |
+| `live_status` | `kimbim live status` | The active live session: mode, peers, pending edits, locks, sequence, checkpoint and conflicts. |  |
 | `live_stop` | `kimbim live stop` | Stop the active live session. |  |
 | `matchline_create` | `kimbim matchline create` | A matchline with its label at the midpoint. | yes |
 | `matchline_delete` | `kimbim matchline delete` | Remove a matchline and its label. | yes |

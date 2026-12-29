@@ -1291,7 +1291,7 @@ def _drafted(svg: str, drawing) -> str:
     fill patterns and line types are project settings, so they are drawn as they are now. D87: and
     their tags, room stamps and symbols (tag styles are settings too); sections their levels.
     W12.1: room colour-scheme fills go behind everything, from the project settings."""
-    from . import drafting, drawgen as G, tags
+    from . import drafting, drawgen as G, fonts, tags
 
     s = G.settings_of(drawing)
     if s is not None and s["kind"] in ("plan", "detail"):
@@ -1305,7 +1305,12 @@ def _drafted(svg: str, drawing) -> str:
                 if fills or legend or area_legend:
                     svg = G._under(svg, "\n".join(
                         fills + ([legend] if legend else []) + ([area_legend] if area_legend else [])))
-    return tags.add_to_drawing(drafting.add_to_drawing(svg, drawing), drawing)  # D87: tags, symbols, stamps
+    svg = tags.add_to_drawing(drafting.add_to_drawing(svg, drawing), drawing)  # D87: tags, symbols, stamps
+    s = G.settings_of(drawing)
+    crop = (s or {}).get("crop")
+    if crop and (s or {}).get("kind") != "detail":  # D190: the hand crop applies to every export too
+        svg = G.crop_to(svg, crop)
+    return fonts.apply(svg)  # D419: the project's fonts, as they are now
 
 
 def generate_drawing(guid: str, include_json: str = "", purpose: str = "") -> str:

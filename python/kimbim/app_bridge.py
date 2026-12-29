@@ -1557,6 +1557,7 @@ _EXPORTS = {
         "overall_dimension",
         "grid_dimension",
         "annotations",
+        "set_annotation_font",
         "set_annotation_pen",
         "set_annotation_size",
         "set_annotation_text",
@@ -1949,6 +1950,13 @@ _EXPORTS = {
         "stair_info",
         "stair_preview",
         "stair_symbols",
+    ),
+    "fonts": (
+        "add_font_file",
+        "font_paths",
+        "fonts",
+        "remove_font_file",
+        "set_fonts",
     ),
     "underlays": (
         "add_underlay",

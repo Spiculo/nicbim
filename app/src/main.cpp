@@ -164,6 +164,10 @@ int main(int argc, char* argv[])
         QStringLiteral("With --export-sheets: only these sheet numbers (comma-separated)."),
         QStringLiteral("numbers"));
     parser.addOption(sheetNumbers);
+    QCommandLineOption settingsFile(QStringLiteral("settings"),
+        QStringLiteral("With --export-sheet(s): the project's settings.json to apply to the IFC (pens, title blocks, fonts)."),
+        QStringLiteral("file"));
+    parser.addOption(settingsFile);
     QCommandLineOption snapshotServer(QStringLiteral("snapshot-server"),
         QStringLiteral("Agent tools (D102): render snapshots for JSON requests read from stdin, one per line, "
                        "without showing a window; exits at the end of input."));
@@ -187,7 +191,8 @@ int main(int argc, char* argv[])
             std::fprintf(stderr, "usage: kimbim-app --export-sheet NUMBER model.ifc out.pdf\n");
             return 2;
         }
-        return kimbim::exportSheetCommand(args.at(0), parser.value(exportSheet), args.at(1));
+        return kimbim::exportSheetCommand(args.at(0), parser.value(exportSheet), args.at(1),
+            parser.value(settingsFile));
     }
 
     if (parser.isSet(exportSheets)) {
@@ -197,7 +202,8 @@ int main(int argc, char* argv[])
             return 2;
         }
         const QStringList numbers = parser.value(sheetNumbers).split(QLatin1Char(','), Qt::SkipEmptyParts);
-        return kimbim::exportSheetsCommand(args.at(0), parser.value(exportSheets), numbers);
+        return kimbim::exportSheetsCommand(args.at(0), parser.value(exportSheets), numbers,
+            parser.value(settingsFile));
     }
 
     if (parser.isSet(snapshotServer))

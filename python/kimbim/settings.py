@@ -71,6 +71,8 @@ DEFAULTS = {
     "underlays": [],  # DXF, PDF and image underlays on levels: file, placement, display (D85)
     "sheet_files": [],  # D98: the picture files placed on sheets (so versions and .nic files keep them)
     "texture_files": [],  # D96: the surfaces' texture pictures (likewise)
+    "fonts": {},  # D419: role -> font family ("body", "heading", own roles); empty: sans-serif
+    "font_files": [],  # D419: the font files kept with the project (likewise)
     "tag_styles": {},  # tag styles by id: the project's own and its edited built-ins (D87)
     "title_block_templates": {},  # reusable title blocks / master layouts by id (D116)
     "keynotes": {},  # the keynote table: code -> {code, text, category}
@@ -295,6 +297,14 @@ def _error(key: str, value) -> str | None:
         return underlays.validate(value)
     if key in ("sheet_files", "texture_files") and not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
         return f"{key} is a list of file names"
+    if key == "fonts":
+        from . import fonts
+
+        return fonts.validate_roles(value)
+    if key == "font_files":
+        from . import fonts
+
+        return fonts.validate_files(value)
     if key == "stair_rules":
         from . import stairs
 

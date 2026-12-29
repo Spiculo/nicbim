@@ -54,6 +54,8 @@
 #include <QVBoxLayout>
 #include <QListWidget>
 #include <QDir>
+#include <QFontComboBox>
+#include <QHash>
 #include <QFormLayout>
 #include <QDateTimeEdit>
 #include <QDialogButtonBox>
@@ -143,6 +145,7 @@
 #include "PreferencesDialog.h"
 #include "GitDialog.h"
 #include "Theme.h"
+#include "ProjectFonts.h"
 #include "ProjectSettingsDialog.h"
 #include "PropertiesPanel.h"
 #include "PythonEngine.h"
@@ -1827,6 +1830,10 @@ void MainWindow::buildMenus()
     attributes->setObjectName(QStringLiteral("actionAttributeManager"));
     attributes->setToolTip(tr("Export or import pens, line types, styles, layers and materials"));
     connect(attributes, &QAction::triggered, this, &MainWindow::attributesDialog);
+    QAction* fontsAction = graphics->addAction(tr("&Fonts...")); // D419
+    fontsAction->setObjectName(QStringLiteral("actionFonts"));
+    fontsAction->setToolTip(tr("The fonts drawings and sheets print with"));
+    connect(fontsAction, &QAction::triggered, this, &MainWindow::fontsDialog);
     graphics->addSeparator();
     // D96: Archicad's element attributes (Surfaces, Building Materials, Composites), one dialog.
     auto materials = [this, graphics](const char* name, const QString& text, MaterialsEdits::Kind kind) {
@@ -10435,6 +10442,100 @@ void MainWindow::attributesDialog()
     dialog.exec();
 }
 
+void MainWindow::fontsDialog()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Fonts"));
+    dialog.resize(560, 380);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    QHash<QString, QFontComboBox*> boxes;
+    const QStringList roles = {QStringLiteral("body"), QStringLiteral("heading")};
+    const QStringList labels = {tr("Body:"), tr("Heading:")};
+    for (int i = 0; i < roles.size(); ++i) {
+        auto* combo = new QFontComboBox(&dialog);
+        combo->setEditable(true);
+        boxes.insert(roles.at(i), combo);
+        form->addRow(labels.at(i), combo);
+    }
+    layout->addLayout(form);
+    auto* files = new QListWidget(&dialog);
+    layout->addWidget(files, 1);
+    auto* fileButtons = new QHBoxLayout;
+    auto* add = new QPushButton(tr("Add font file..."), &dialog);
+    auto* remove = new QPushButton(tr("Remove"), &dialog);
+    fileButtons->addWidget(add);
+    fileButtons->addWidget(remove);
+    fileButtons->addStretch(1);
+    layout->addLayout(fileButtons);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    auto load = [&](bool withRoles) {
+        const QJsonObject r = bridge("fonts");
+        files->clear();
+        for (const auto& value : r.value("files").toArray()) {
+            const QJsonObject f = value.toObject();
+            auto* item = new QListWidgetItem(f.value("available").toBool()
+                    ? QStringLiteral("%1 %2").arg(f.value("family").toString(), f.value("style").toString())
+                    : tr("%1 (missing)").arg(f.value("file").toString()), files);
+            item->setData(Qt::UserRole, f.value("file").toString());
+        }
+        if (!withRoles)
+            return;
+        const QJsonObject set = r.value("roles").toObject();
+        for (auto it = boxes.begin(); it != boxes.end(); ++it) {
+            const QString family = set.value(it.key()).toString();
+            if (family.isEmpty())
+                it.value()->setEditText(QString());
+            else
+                it.value()->setCurrentFont(QFont(family));
+        }
+    };
+    load(true);
+    connect(add, &QPushButton::clicked, &dialog, [&] {
+        const QString path = QFileDialog::getOpenFileName(&dialog, tr("Add font file"), QString(),
+            tr("Fonts (*.ttf *.otf)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("add_font_file", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Fonts"), r.value("error").toString());
+            return;
+        }
+        registerProjectFonts();
+        load(false);
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [&] {
+        const QListWidgetItem* item = files->currentItem();
+        if (!item)
+            return;
+        const QJsonObject r = bridge("remove_font_file", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Fonts"), r.value("error").toString());
+            return;
+        }
+        load(false);
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QJsonObject values;
+    for (auto it = boxes.begin(); it != boxes.end(); ++it)
+        values.insert(it.key(), it.value()->currentText().trimmed());
+    const QJsonObject r = bridge("set_fonts", {QString::fromUtf8(QJsonDocument(values).toJson(QJsonDocument::Compact))});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Fonts"), r.value("error").toString());
+        return;
+    }
+    m_settings = bridge("project_settings").value("settings").toObject();
+    setWindowModified(isDirty());
+    regenerateOpenDrawings();
+    refreshSheets(false);
+    m_status->showMessage(tr("Fonts updated"));
+}
+
 void MainWindow::linkModelDialog()
 {
     const QString path = QFileDialog::getOpenFileName(this, tr("Link model"), QString(),
@@ -15157,6 +15258,7 @@ void MainWindow::offerRecovery()
 void MainWindow::loadProjectSettings()
 {
     m_settings = bridge("project_settings").value("settings").toObject();
+    registerProjectFonts(); // D419: drawings and sheets print with the project's font files
     m_hiddenLayers.clear();
     m_lockedLayers.clear();
     for (const auto& l : m_settings.value("hidden_layers").toArray())

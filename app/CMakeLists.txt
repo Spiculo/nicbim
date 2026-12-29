@@ -42,6 +42,7 @@ qt_add_library(kimbim_core STATIC
     src/DrawingView.cpp src/DrawingView.h
     src/SectionPath.cpp src/SectionPath.h
     src/SheetExport.cpp src/SheetExport.h
+    src/ProjectFonts.cpp src/ProjectFonts.h
     src/SnapshotServer.cpp src/SnapshotServer.h
     src/SheetsPanel.cpp src/SheetsPanel.h
     src/SheetDialog.cpp src/SheetDialog.h

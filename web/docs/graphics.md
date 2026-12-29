@@ -51,6 +51,12 @@ Where elements meet, the material with the higher intersection priority continue
   such as `FireRating is set`. The first rule that matches applies.
 - **Layer combinations…** store which layers are hidden and locked.
 
+## Fonts
+
+*Graphics › Fonts…* sets the font of the text and of the titles on drawings and sheets. *Add font file…* puts a `.ttf` or
+`.otf` file in the project, so the drawings look the same on another computer. Check that the licence of the font lets you
+share it.
+
 ## Move standards between projects
 
 *Attribute manager…* exports pens, line types, styles, layers, materials and surfaces to a JSON file, and

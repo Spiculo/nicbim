@@ -1157,7 +1157,7 @@ def legend_svg(resolved: dict, guids=None, mode=None, max_height=None) -> tuple:
         rows = all_rows
     else:
         rows = used_rows()
-    parts = ['<text x="0" y="5" font-size="4" font-family="sans-serif">Legend</text>']
+    parts = ['<text x="0" y="5" font-size="4" font-family="sans-serif" data-font="heading">Legend</text>']
     y = _TITLE
     if not rows:
         parts.append(f'<text x="0" y="{y + 4:g}" font-size="3" font-family="sans-serif">{_xml(LEGEND_EMPTY)}</text>')

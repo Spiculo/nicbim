@@ -39,6 +39,8 @@ import numpy as np
 
 KINDS = {".dxf": "dxf", ".dwg": "dwg", ".pdf": "pdf", ".png": "image", ".jpg": "image", ".jpeg": "image"}
 FILE_NAME = re.compile(r"[0-9a-f]{40}\.(dxf|dwg|pdf|png|jpg|jpeg)")
+# Any file kept with the project by content hash: underlays, sheet pictures, textures and fonts (D419).
+STORED_NAME = re.compile(r"[0-9a-f]{40}\.(dxf|dwg|pdf|png|jpg|jpeg|ttf|otf)")
 DEFAULT_LAYER = "Underlays"
 TESSELLATION = 0.002  # metres on site: arcs and curves become chords this close to the curve
 PDF_DPI = 150
@@ -106,7 +108,7 @@ def file_path(name: str) -> pathlib.Path | None:
     from . import documents
     from . import versioning as V
 
-    if not FILE_NAME.fullmatch(name or ""):
+    if not STORED_NAME.fullmatch(name or ""):
         return None
     p = store_dir() / name
     if p.is_file():
@@ -132,7 +134,7 @@ def local_path(name: str) -> pathlib.Path | None:
     None. Never reads the version history: safe from the meshing thread (D96 textures)."""
     from . import documents
 
-    if not FILE_NAME.fullmatch(name or ""):
+    if not STORED_NAME.fullmatch(name or ""):
         return None
     for p in (store_dir() / name, documents.data_dir() / "underlays" / name):
         if p.is_file():
@@ -142,8 +144,9 @@ def local_path(name: str) -> pathlib.Path | None:
 
 def referenced(settings: dict) -> list[str]:
     names = {u.get("file", "") for u in settings.get("underlays") or () if FILE_NAME.fullmatch(u.get("file", ""))}
-    names |= {n for n in [*(settings.get("sheet_files") or ()), *(settings.get("texture_files") or ())]
-              if isinstance(n, str) and FILE_NAME.fullmatch(n)}  # D98 sheet pictures, D96 textures
+    names |= {n for n in [*(settings.get("sheet_files") or ()), *(settings.get("texture_files") or ()),
+                          *(settings.get("font_files") or ())]
+              if isinstance(n, str) and STORED_NAME.fullmatch(n)}  # D98 sheet pictures, D96 textures, D419 fonts
     return sorted(names)
 
 

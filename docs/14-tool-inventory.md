@@ -284,6 +284,7 @@ are covered in [24](24-revit-parity-gaps.md).
 | Sheets / layouts with drawings placed at scale | all | ✅ | P1 | Slice 16 (M4 exit): A1/A3, numbered, drag to place (D62) |
 | ISO and US paper sizes | all | ✅ | new | D233: A0–A4 and ANSI B/D, ARCH D/E1/E for sheets (Sheets panel > New > Other paper, sheet settings, project settings) |
 | Title blocks filled from project data | all | ✅ | P1 | Slice 16: a built-in title block; D118: title block templates / master layouts (position, field overrides and paper in project settings; save, apply, rename, delete) |
+| Project fonts (body, heading, per-text) on drawings, sheets and PDFs | AC RV VW | ✅ | new | D419: *Graphics › Fonts...*; font files kept with the project and embedded in PDF exports; agent tools `fonts.*` |
 | Drawing and sheet lists (auto-numbered) | AC RV VW | ✅ | new | D112: Sheets › Place drawing list / Place sheet list (natural sort, live from the project; dragged and removed like drawings) |
 | Revisions / issue management | AC RV VW | ✅ | new | D171: Project > *New revision...* stores revision records (`revisions` setting: code, date, description); a sheet's revision is set in its title block (*Revision:* field) and prints in the title block. Versions and milestones remain the history tools |
 | Print, PDF export | all | ✅ | P1 | Slice 16: PDF and SVG per sheet (Qt, vector) |

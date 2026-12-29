@@ -518,6 +518,27 @@ def set_annotation_pen(guid: str, pen) -> str:
     return B._dump(B._run(action, affects_drawings=not extra_of(a).get("InView")))
 
 
+def set_annotation_font(guid: str, font: str) -> str:
+    """The annotation's font (D419): a font role of the project ("body", "heading", its own) or a family
+    name. Empty returns it to the body font."""
+    a = A._by_guid(guid) if B._model is not None else None
+    data = _read(a) if a is not None and a.is_a("IfcAnnotation") else None
+    if data is None:
+        return A._fail("not an annotation")
+    from . import fonts
+
+    value = str(font or "").strip()
+    if value and (len(value) > 100 or fonts._BAD_FAMILY.search(value)):
+        return A._fail("a font is one role or family name, without quotes or commas")
+
+    def action():
+        pset = ifcopenshell.util.element.get_pset(a, PSET)
+        ifcopenshell.api.pset.edit_pset(B._model, pset=B._model.by_id(pset["id"]), properties={"Font": value or None})
+        return 1, [a.GlobalId], []
+
+    return B._dump(B._run(action))
+
+
 # ---------------------------------------------------------------- shared with drafting (D84) and editing
 
 def extra_of(annotation, effective: bool = False) -> dict:

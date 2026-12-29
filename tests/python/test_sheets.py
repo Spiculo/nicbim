@@ -9,6 +9,7 @@ import ifcopenshell.validate
 import pytest
 
 from kimbim import app_bridge as b
+from kimbim import drawings as D
 from kimbim import sheets as Sh
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
@@ -121,6 +122,39 @@ def test_sheets_are_numbered_and_hold_drawings_at_scale(house):
     assert call("delete_sheet", "A03")["ok"]
     assert [s["number"] for s in call("sheets")["sheets"]] == ["A01", "A02"]
     assert call("undo")["ok"] and len(call("sheets")["sheets"]) == 3
+
+
+def test_a_drawing_with_its_own_scale_keeps_its_size_on_the_sheet(house):
+    """A plan set to 1:250 is generated at 1:250; placed at 1:250 it must not be scaled again (it showed at
+    1:625)."""
+    plan = drawing("Level 2 Floor Plan")
+    assert call("add_sheet", "A1", "Scaled")["number"] == "A02"
+    assert call("place_drawing", "A02", plan, 20, 20, 100)["ok"]
+    w100 = next(s for s in call("sheets")["sheets"] if s["number"] == "A02")["views"][0]["w"]
+    assert json.loads(D.set_drawing_scale(plan, 250))["ok"]
+    assert call("set_placed_scale", "A02", plan, 250)["ok"]
+    svg = call("sheet_svg", "A02")["svg"]  # generates the drawing at 1:250 (sizes refresh after it)
+    k = float(re.search(r'class="kimbim-view" transform="translate\([^)]*\) scale\(([\d.]+)\)', svg).group(1))
+    assert abs(k - 1.0) < 1e-6  # the 1:250 SVG goes on the sheet as it is
+    view = next(s for s in call("sheets")["sheets"] if s["number"] == "A02")["views"][0]
+    # about 1/2.5 of the 1:100 width; labels and margins keep their paper size, so a little more
+    assert 0.38 * w100 < view["w"] < 0.55 * w100, (view["w"], w100)
+
+
+def test_a_cropped_drawing_is_clipped_to_its_crop_on_the_sheet(house):
+    """A section cropped to a 15 m bay drew its slabs right across the sheet: the sheet put the cropped
+    drawing's content in a group without clipping it to the drawing's viewBox."""
+    plan = drawing("Level 2 Floor Plan")
+    assert json.loads(D.set_drawing_crop(plan, 20, 20, 60, 50))["ok"]
+    assert call("add_sheet", "A1", "Cropped")["number"] == "A02"
+    assert call("place_drawing", "A02", plan, 30, 30, 100)["ok"]
+    svg = call("sheet_svg", "A02")["svg"]
+    clip = re.search(r'<defs><clipPath id="(kimbim-view-clip-\d+)"><rect x="20.000" y="20.000" width="40.000" '
+                     r'height="30.000"/></clipPath></defs>', svg)
+    assert clip, svg[:2000]
+    assert f'clip-path="url(#{clip.group(1)})"' in svg
+    from xml.dom import minidom
+    minidom.parseString(svg)  # one id per view, inside <defs> (F15)
 
 
 def test_sheet_settings_change_its_data_and_background(house):
