@@ -34,6 +34,12 @@
 #include <gp_Vec.hxx>
 #include <gp_Trsf.hxx>
 #include <AIS_Shape.hxx>
+#include <AIS_InteractiveObject.hxx>
+#include <Aspect_SkydomeBackground.hxx>
+#include <Graphic3d_CubeMap.hxx>
+#include <Graphic3d_Group.hxx>
+#include <Prs3d_Presentation.hxx>
+#include <SelectMgr_Selection.hxx>
 #include <BRep_Builder.hxx>
 #include <BRepBuilderAPI_MakeEdge.hxx>
 #include <TopoDS_Compound.hxx>
@@ -1176,7 +1182,9 @@ void Viewport::renderOffscreen()
     const bool rendered = throughMain ? (renderThrough(main, w, h, image), !image.IsEmpty())
                                       : m_view->ToPixMap(image, w, h);
     if (rendered) {
-        QImage frame(image.Data(), int(image.SizeX()), int(image.SizeY()), int(image.SizeRowBytes()), QImage::Format_RGB888);
+        // D398: the pixmap is BGR on a little-endian machine; read as RGB, red and blue were swapped.
+        QImage frame(image.Data(), int(image.SizeX()), int(image.SizeY()), int(image.SizeRowBytes()),
+            image.Format() == Image_Format_BGR ? QImage::Format_BGR888 : QImage::Format_RGB888);
         if (!frame.isNull()) {
             // OCCT's buffer holds the bottom row first (the same reason renderImage reads RawValue from
             // the top). Drawing it as it lies showed every macOS view upside down.
@@ -2441,6 +2449,18 @@ void Viewport::setToolOverlay(const Handle(AIS_InteractiveObject)& overlay)
     update();
 }
 
+void Viewport::setDiagramOverlay(const Handle(AIS_InteractiveObject)& overlay)
+{
+    if (!m_diagramOverlay.IsNull())
+        m_context->Remove(m_diagramOverlay, false);
+    m_diagramOverlay = overlay;
+    if (!m_diagramOverlay.IsNull()) {
+        m_context->Display(m_diagramOverlay, 0, -1, false);
+        keepHere(m_diagramOverlay);
+    }
+    update();
+}
+
 bool Viewport::surfacePointAt(const QPointF& widgetPos, gp_Pnt* out)
 {
     if (!ensureWindow())
@@ -2926,13 +2946,21 @@ void Viewport::applyColors(const Handle(ElementBatch)& batch) const
 
 void Viewport::setElementColors(const QHash<QString, QColor>& colors)
 {
+    std::set<int> touched; // only batches with a changed colour: playing the works (D411) colours a few each day
+    const auto note = [&](const QString& guid) {
+        if (const auto it = m_scene->locate.constFind(guid); it != m_scene->locate.constEnd())
+            touched.insert(it->batch);
+    };
+    for (auto it = m_scene->colors.constBegin(); it != m_scene->colors.constEnd(); ++it)
+        if (const auto now = colors.constFind(it.key()); now == colors.constEnd() || *now != *it)
+            note(it.key());
+    for (auto it = colors.constBegin(); it != colors.constEnd(); ++it)
+        if (!m_scene->colors.contains(it.key()))
+            note(it.key());
     m_scene->colors = colors;
-    std::vector<int> touched;
-    for (size_t b = 0; b < m_scene->batches.size(); ++b) {
-        applyColors(m_scene->batches[b]);
-        touched.push_back(int(b));
-    }
-    redisplay(touched);
+    for (const int b : touched)
+        applyColors(m_scene->batches[size_t(b)]);
+    redisplay({touched.begin(), touched.end()});
 }
 
 bool Viewport::applyLayerState(const Handle(ElementBatch)& batch) const
@@ -3427,6 +3455,32 @@ Bnd_Box Viewport::boundsOf(const QStringList& guids) const
     return box;
 }
 
+QStringList Viewport::elementsNear(const QStringList& guids, double gap) const
+{
+    std::vector<Bnd_Box> boxes;
+    Bnd_Box all;
+    for (const QString& g : guids) {
+        const auto it = m_scene->locate.constFind(g);
+        if (it == m_scene->locate.constEnd())
+            continue;
+        Bnd_Box b = m_scene->batches[size_t(it->batch)]->elementBounds(it->index);
+        if (b.IsVoid())
+            continue;
+        b.Enlarge(gap);
+        all.Add(b);
+        boxes.push_back(b);
+    }
+    QStringList out;
+    if (boxes.empty())
+        return out;
+    for (auto it = m_scene->locate.constBegin(); it != m_scene->locate.constEnd(); ++it) {
+        const Bnd_Box b = m_scene->batches[size_t(it->batch)]->elementBounds(it->index);
+        if (!b.IsVoid() && !all.IsOut(b) && std::any_of(boxes.begin(), boxes.end(), [&b](const Bnd_Box& x) { return !x.IsOut(b); }))
+            out << it.key();
+    }
+    return out;
+}
+
 Bnd_Box Viewport::buildingBounds(const QStringList& guids) const
 {
     // The elements' mesh boxes (exact: roofs and gables included, unlike the placements), less the
@@ -3601,6 +3655,31 @@ QImage Viewport::renderPhoto(int width, int height, int depth, bool globalIllumi
 /// The GPU raster profile for a picture: the app's shaded materials with the sun's shadows, a soft sky
 /// gradient, no editing aids (annotations, room labels, grid, cube) and 2x supersampling. It is what
 /// "render" and "pathtrace" mean where the ray tracer cannot run, and it is fast (one frame).
+namespace {
+/// D422: an invisible object that only has bounds. In a photo every model batch is set "infinite" (it draws
+/// and casts shadows, but no longer counts in the scene's bounds), and this box becomes the scene OCCT fits
+/// the sun's shadow map to: the region round the camera's target, not a city context hundreds of metres
+/// wide, which spread the shadow map's texels thin and left blotches on fins.
+class ShadowBounds : public AIS_InteractiveObject
+{
+public:
+    explicit ShadowBounds(const Bnd_Box& box) : m_box(box) {}
+
+private:
+    void Compute(const Handle(PrsMgr_PresentationManager)&, const Handle(Prs3d_Presentation)& prs, const Standard_Integer) override
+    {
+        if (m_box.IsVoid())
+            return;
+        double x0, y0, z0, x1, y1, z1;
+        m_box.Get(x0, y0, z0, x1, y1, z1);
+        Handle(Graphic3d_Group) group = prs->NewGroup();
+        group->SetMinMaxValues(float(x0), float(y0), float(z0), float(x1), float(y1), float(z1));
+    }
+    void ComputeSelection(const Handle(SelectMgr_Selection)&, const Standard_Integer) override {}
+    Bnd_Box m_box;
+};
+} // namespace
+
 QImage Viewport::renderStudio(int width, int height)
 {
     const Graphic3d_RenderingParams previous = m_view->RenderingParams();
@@ -3622,22 +3701,93 @@ QImage Viewport::renderStudio(int width, int height)
     }
     m_context->ClearDetected(false);
     m_scene->setShadows(true);
+    m_scene->setPhotoLighting(true); // D422
+    // D422: physically based materials under a sky dome where the GPU can shade them (PBR), and no
+    // element outlines: a picture shows surfaces, not the lines drawn to read the model on screen.
+    const Handle(OpenGl_GraphicDriver) glDriver = Handle(OpenGl_GraphicDriver)::DownCast(m_view->Viewer()->Driver());
+    // PBR under a sky dome where the GPU shades it. Off on Apple: OCCT's environment baking shader is GLSL
+    // 1.30, which macOS OpenGL refuses, and the renderer crashes; KIMBIM_PHOTO_PBR=1 forces it, =0 turns it off.
+#ifdef __APPLE__
+    const bool pbrDefault = false;
+#else
+    const bool pbrDefault = true;
+#endif
+    const QString pbrEnv = qEnvironmentVariable("KIMBIM_PHOTO_PBR");
+    const bool pbr = (pbrEnv.isEmpty() ? pbrDefault : pbrEnv == QLatin1String("1")) && !glDriver.IsNull()
+        && !glDriver->GetSharedContext().IsNull() && glDriver->GetSharedContext()->HasPBR();
+    ElementBatch::setPhoto(true, pbr);
+    std::vector<Handle(ElementBatch)> outlined;
+    for (const Handle(ElementBatch)& batch : m_scene->batches) {
+        if (batch.IsNull())
+            continue;
+        const bool hadEdges = batch->showEdges();
+        batch->setShowEdges(false);
+        m_context->Redisplay(batch, false);
+        if (hadEdges)
+            outlined.push_back(batch);
+    }
+    // D422: the shadow map fitted to the region round the camera's target (see ShadowBounds)
+    std::vector<Handle(ElementBatch)> madeInfinite;
+    Handle(ShadowBounds) anchor;
+    {
+        const Handle(Graphic3d_Camera)& cam = m_view->Camera();
+        const gp_Pnt c = cam->Center();
+        const double r = std::clamp(cam->Distance() * 1.4, 60.0, 260.0);
+        Bnd_Box roi;
+        roi.Update(c.X() - r, c.Y() - r, c.Z() - std::min(r, 40.0), c.X() + r, c.Y() + r, c.Z() + std::min(r, 60.0));
+        for (const Handle(ElementBatch)& batch : m_scene->batches) {
+            if (batch.IsNull() || batch->IsInfinite())
+                continue;
+            batch->SetInfiniteState(true);
+            madeInfinite.push_back(batch);
+        }
+        anchor = new ShadowBounds(roi);
+        m_context->Display(anchor, 0, -1, false);
+    }
     Graphic3d_RenderingParams params = previous;
     params.Method = Graphic3d_RM_RASTERIZATION;
     params.IsShadowEnabled = true;
-    params.ShadowMapResolution = 4096;
-    params.ShadowMapBias = 0.0025f;
+    // The shadow map covers the whole shown scene (a city context is hundreds of metres): 8192 texels keep
+    // it near 10 cm a texel, where 4096 left blotches on fins and mullions (D422).
+    params.ShadowMapResolution = 8192;
+    params.ShadowMapBias = 0.0018f;
     params.NbMsaaSamples = 4;
     params.IsAntialiasingEnabled = true;
     m_view->ChangeRenderingParams() = params;
-    m_view->SetBgGradientColors(Quantity_Color(0.62, 0.71, 0.82, Quantity_TOC_RGB),
-                                Quantity_Color(0.93, 0.94, 0.95, Quantity_TOC_RGB),
-                                Aspect_GradientFillMethod_Vertical, false);
-    const int w = std::min(width * 2, 8192);
-    const int h = std::min(height * 2, 8192);
+    if (pbr) { // the sky dome is the background and the light (image-based lighting) for the PBR materials
+        const gp_Dir sun = m_scene->sunDirection();
+        Aspect_SkydomeBackground sky(gp_Dir(-sun.X(), -sun.Y(), -sun.Z()), 0.15f, 0.0f, 0.12f, 512);
+        m_view->SetBackgroundSkydome(sky, true);
+        m_view->SetImageBasedLighting(true);
+    } else {
+        m_view->SetBgGradientColors(Quantity_Color(0.42, 0.60, 0.84, Quantity_TOC_RGB),
+                                    Quantity_Color(0.88, 0.92, 0.96, Quantity_TOC_RGB),
+                                    Aspect_GradientFillMethod_Vertical, false);
+    }
+    const int factor = std::max(width, height) * 3 <= 8192 ? 3 : 2; // supersampling, within the GL limit
+    const int w = std::min(width * factor, 8192);
+    const int h = std::min(height * factor, 8192);
     QImage image = renderImage(w, h);
     m_view->ChangeRenderingParams() = previous;
     m_view->SetBackgroundColor(background);
+    if (pbr) {
+        m_view->SetImageBasedLighting(false);
+        m_view->SetBackgroundCubeMap(Handle(Graphic3d_CubeMap)(), false);
+    }
+    ElementBatch::setPhoto(false);
+    for (const Handle(ElementBatch)& batch : m_scene->batches) {
+        if (!batch.IsNull() && std::find(outlined.begin(), outlined.end(), batch) == outlined.end())
+            m_context->Redisplay(batch, false);   // its working materials back (the outlined ones below)
+    }
+    for (const Handle(ElementBatch)& batch : madeInfinite)
+        batch->SetInfiniteState(false);
+    if (!anchor.IsNull())
+        m_context->Remove(anchor, false);
+    for (const Handle(ElementBatch)& batch : outlined) {
+        batch->setShowEdges(true);
+        m_context->Redisplay(batch, false);
+    }
+    m_scene->setPhotoLighting(false);
     m_scene->setShadows(shadows);
     for (const auto& o : setAside)
         m_context->SetViewAffinity(o, m_view, true);

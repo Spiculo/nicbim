@@ -29,9 +29,9 @@ class ChecksPanel : public QWidget {
 public:
     explicit ChecksPanel(QWidget* parent = nullptr);
 
-    // "schema", "ids", "clash", "model": the ticked checks, in that order.
+    // "schema", "ids", "clash", "model", "rules": the ticked checks, in that order.
     QStringList checkedChecks() const;
-    void setChecked(const QString& check, bool on);
+    void setChecked(const QString& check, bool on); // also "express_rules"
     QJsonObject options() const; // {"express_rules": bool}
     void run();                  // the Run button
 
@@ -46,6 +46,12 @@ public:
     QStringList clashSetNames() const;
     // What a clash set side can be: IFC classes, saved criteria sets (D78), selection sets.
     void setChoices(const QStringList& classes, const QStringList& criteria, const QStringList& sets);
+
+    // D413: the project's rules ({name: rule}), what a rule can be about, and the check while drawing.
+    void setRules(const QJsonObject& rules);
+    QStringList ruleNames() const { return m_projectRules.keys(); }
+    void setRuleChoices(const QJsonArray& subjects) { m_ruleSubjects = subjects; }
+    void setLive(bool on);
 
     // Results: one run_check result per check (or {"ok": false, "check", "error"}).
     void clearResults();
@@ -66,6 +72,11 @@ signals:
     void exportReportRequested();
     void saveClashSetRequested(const QString& name, const QJsonObject& set, const QString& replaces);
     void deleteClashSetRequested(const QString& name);
+    void saveRuleRequested(const QString& name, const QJsonObject& rule, const QString& replaces);
+    void rulesChangeRequested(const QStringList& names, const QString& action); // "enable", "disable", "delete"
+    void importRulesRequested();
+    void exportRulesRequested();
+    void liveToggled(bool on);
     void issueActivated(const QStringList& guids);
     void refreshRequested(); // shown: the IDS files, clash sets and choices may be stale
     void precommitChanged(const QJsonArray& entries); // M6: the user picked what runs on Save version
@@ -76,6 +87,8 @@ protected:
 
 private:
     void editClashSet(const QString& name);
+    void editRule(const QString& name);
+    QStringList rulesOf(const QTreeWidgetItem* item) const; // a rule, or all of a set
     void emitPrecommit();
     QList<QTreeWidgetItem*> issueItems() const;
 
@@ -84,15 +97,20 @@ private:
     QCheckBox* m_ids;
     QCheckBox* m_clash;
     QCheckBox* m_model;
+    QCheckBox* m_ruleCheck;
+    QCheckBox* m_live;
     QComboBox* m_saveSchema;
     QComboBox* m_saveIds;
     QComboBox* m_saveClash;
     QComboBox* m_saveModel;
+    QComboBox* m_saveRules;
     QListWidget* m_idsList;
     QListWidget* m_clashList;
+    QTreeWidget* m_ruleList; // the rules, those of a regulation under its name
     QTreeWidget* m_results;
     QLabel* m_summary;
-    QJsonObject m_clashSets;
+    QJsonObject m_clashSets, m_projectRules;
+    QJsonArray m_ruleSubjects;
     QStringList m_classes, m_criteria, m_sets;
 };
 

@@ -12,25 +12,26 @@
 #include <QMouseEvent>
 #include <QPainter>
 #include <QScrollArea>
-#include <QScrollBar>
 #include <QStyleOptionToolButton>
 #include <QStylePainter>
 #include <QToolButton>
 #include <QToolTip>
 #include <QVBoxLayout>
 
+#include <algorithm>
+#include <utility>
+
 namespace kimbim {
 
 namespace {
 
-constexpr int kCorner = 9; // the flyout triangle's hit area, pixels from the bottom-right corner
+constexpr int kCell = 28; // an icon button's side
 
-// A palette button: its label elided to the cell, a letter icon when the action has none, a tooltip
-// with the tool's name, shortcut and description, and for a flyout a corner triangle that opens it.
+// A palette button: its label elided to the cell, a letter icon when the action has none, and a tooltip
+// with the tool's name, shortcut and description.
 class PaletteButton : public QToolButton {
 public:
     using QToolButton::QToolButton;
-    QList<QAction*> members; // a flyout's tools; empty for a single tool
 
 protected:
     void paintEvent(QPaintEvent*) override
@@ -38,49 +39,27 @@ protected:
         QStylePainter p(this);
         QStyleOptionToolButton opt;
         initStyleOption(&opt);
-        opt.features &= ~(QStyleOptionToolButton::HasMenu | QStyleOptionToolButton::PopupDelay
-            | QStyleOptionToolButton::MenuButtonPopup);
-        opt.subControls &= ~QStyle::SC_ToolButtonMenu;
         const QIcon icon = opt.icon.isNull() ? letterIcon(text()) : opt.icon;
-        const QIcon::Mode mode = !isEnabled() ? QIcon::Disabled : QIcon::Normal;
         if (toolButtonStyle() == Qt::ToolButtonIconOnly) {
             opt.icon = icon;
             p.drawComplexControl(QStyle::CC_ToolButton, opt);
-        } else {
-            // The style centres icon and label in the cell; a palette reads better left-aligned.
-            opt.text.clear();
-            opt.icon = QIcon();
-            p.drawComplexControl(QStyle::CC_ToolButton, opt);
-            const QSize is = iconSize();
-            const QRect ir(5, (height() - is.height()) / 2, is.width(), is.height());
-            icon.paint(&p, ir, Qt::AlignCenter, mode, isChecked() ? QIcon::On : QIcon::Off);
-            const int left = ir.right() + 6;
-            const int room = width() - left - (members.isEmpty() ? 3 : kCorner - 2);
-            QString label = text();
-            label.replace(QStringLiteral("&&"), QStringLiteral("&"));
-            p.setPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText));
-            p.drawText(QRect(left, 0, std::max(room, 0), height()), Qt::AlignLeft | Qt::AlignVCenter,
-                fontMetrics().elidedText(label, Qt::ElideRight, std::max(room, 0)));
-        }
-        if (!members.isEmpty()) {
-            QColor c = palette().color(QPalette::WindowText);
-            c.setAlphaF(isEnabled() ? 0.75 : 0.3);
-            p.setRenderHint(QPainter::Antialiasing);
-            p.setPen(Qt::NoPen);
-            p.setBrush(c);
-            const QPointF br(width() - 2.5, height() - 2.5);
-            p.drawPolygon(QPolygonF({br, br - QPointF(5, 0), br - QPointF(0, 5)}));
-        }
-    }
-
-    void mousePressEvent(QMouseEvent* e) override
-    {
-        if (!members.isEmpty() && e->button() == Qt::LeftButton && e->pos().x() >= width() - kCorner
-            && e->pos().y() >= height() - kCorner) {
-            showMenu(); // the corner opens the flyout at once; elsewhere press and hold
             return;
         }
-        QToolButton::mousePressEvent(e);
+        // The style centres icon and label in the cell; a palette reads better left-aligned.
+        opt.text.clear();
+        opt.icon = QIcon();
+        p.drawComplexControl(QStyle::CC_ToolButton, opt);
+        const QSize is = iconSize();
+        const QRect ir(5, (height() - is.height()) / 2, is.width(), is.height());
+        icon.paint(&p, ir, Qt::AlignCenter, isEnabled() ? QIcon::Normal : QIcon::Disabled,
+            isChecked() ? QIcon::On : QIcon::Off);
+        const int left = ir.right() + 6;
+        const int room = std::max(width() - left - 3, 0);
+        QString label = text();
+        label.replace(QStringLiteral("&&"), QStringLiteral("&"));
+        p.setPen(palette().color(isEnabled() ? QPalette::Active : QPalette::Disabled, QPalette::ButtonText));
+        p.drawText(QRect(left, 0, room, height()), Qt::AlignLeft | Qt::AlignVCenter,
+            fontMetrics().elidedText(label, Qt::ElideRight, room));
     }
 
     bool event(QEvent* e) override
@@ -93,7 +72,7 @@ protected:
     }
 
 private:
-    QString tipFor(const QAction* a) const
+    static QString tipFor(const QAction* a)
     {
         QString tip = QStringLiteral("<b>%1</b>").arg(a->iconText().toHtmlEscaped());
         if (!a->shortcut().isEmpty())
@@ -101,49 +80,7 @@ private:
                        .arg(a->shortcut().toString(QKeySequence::NativeText).toHtmlEscaped());
         if (!a->toolTip().isEmpty() && a->toolTip() != a->iconText())
             tip += QStringLiteral("<br>") + a->toolTip().toHtmlEscaped();
-        if (!members.isEmpty()) {
-            QStringList others;
-            for (const QAction* m : members)
-                if (m != a)
-                    others << m->iconText().toHtmlEscaped();
-            tip += QStringLiteral("<br><i>%1</i>")
-                       .arg(ToolPalette::tr("Press and hold, or click the corner, for: %1").arg(others.join(QStringLiteral(", "))));
-        }
         return QStringLiteral("<p style=\"white-space:pre-wrap\">%1</p>").arg(tip);
-    }
-};
-
-// A group's header: a small chevron, the title and a hairline to the edge (Archicad's Toolbox
-// section titles), no button face; click to fold the group.
-class PaletteHeader : public QToolButton {
-public:
-    using QToolButton::QToolButton;
-
-protected:
-    void paintEvent(QPaintEvent*) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        QColor ink = palette().color(QPalette::WindowText);
-        if (!underMouse())
-            ink.setAlphaF(0.72);
-        const int h = height();
-        const qreal cx = 7.5, cy = h / 2.0;
-        QPen pen(ink, 1.3);
-        p.setPen(pen);
-        if (isChecked())
-            p.drawPolyline(QPolygonF({{cx - 3, cy - 1.5}, {cx, cy + 1.5}, {cx + 3, cy - 1.5}}));
-        else
-            p.drawPolyline(QPolygonF({{cx - 1.5, cy - 3}, {cx + 1.5, cy}, {cx - 1.5, cy + 3}}));
-        p.setFont(font());
-        const QRect tr(14, 0, width() - 14, h);
-        p.drawText(tr, Qt::AlignLeft | Qt::AlignVCenter, text());
-        const int after = 14 + fontMetrics().horizontalAdvance(text()) + 6;
-        QColor line = ink;
-        line.setAlphaF(0.25);
-        p.setPen(QPen(line, 1));
-        if (after < width() - 2)
-            p.drawLine(QPointF(after, cy + 0.5), QPointF(width() - 2, cy + 0.5));
     }
 };
 
@@ -155,21 +92,32 @@ ToolPalette::ToolPalette(QWidget* parent)
     setObjectName(QStringLiteral("toolPalette"));
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSizeConstraint(QLayout::SetNoConstraint); // minimumSizeHint: one column, not the scroll area's
     m_scroll = new QScrollArea(this);
     m_scroll->setWidgetResizable(true);
     m_scroll->setFrameShape(QFrame::NoFrame);
     m_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    auto* inner = new QWidget(m_scroll);
-    m_column = new QVBoxLayout(inner);
-    m_column->setContentsMargins(3, 2, 3, 3);
-    m_column->setSpacing(0);
-    m_column->addStretch(1);
-    m_scroll->setWidget(inner);
+    m_scroll->setMinimumSize(0, 0);
+    m_scroll->setFocusPolicy(Qt::NoFocus);
+    m_body = new QWidget(m_scroll);
+    m_grid = new QGridLayout(m_body);
+    m_grid->setContentsMargins(3, 2, 3, 3);
+    m_grid->setSpacing(1);
+    m_scroll->setWidget(m_body);
     m_scroll->viewport()->installEventFilter(this);
     outer->addWidget(m_scroll);
 
     m_menu = new QMenu(this);
     m_menu->setObjectName(QStringLiteral("paletteMenu"));
+    m_remove = m_menu->addAction(QString());
+    m_remove->setObjectName(QStringLiteral("actionPaletteRemove"));
+    m_remove->setVisible(false);
+    connect(m_remove, &QAction::triggered, this, [this] {
+        QStringList left = m_tools;
+        left.removeAll(m_remove->data().toString());
+        setTools(left);
+    });
+    m_menu->addSeparator();
     m_looks = new QActionGroup(this);
     const struct {
         Mode mode;
@@ -189,6 +137,12 @@ ToolPalette::ToolPalette(QWidget* parent)
     }
 }
 
+QSize ToolPalette::minimumSizeHint() const
+{
+    const QMargins m = m_grid->contentsMargins();
+    return QSize(kCell + m.left() + m.right(), kCell + m.top() + m.bottom());
+}
+
 QString ToolPalette::iconName(const QAction* action)
 {
     QString n = action->objectName();
@@ -205,180 +159,17 @@ QString ToolPalette::iconName(const QAction* action)
     return out;
 }
 
-ToolPalette::Group* ToolPalette::group(const QString& id)
+void ToolPalette::addGroup(const QString& id, const QList<QAction*>& actions)
 {
-    for (Group& g : m_groups)
-        if (g.id == id)
-            return &g;
-    return nullptr;
-}
-
-const ToolPalette::Group* ToolPalette::group(const QString& id) const
-{
-    for (const Group& g : m_groups)
-        if (g.id == id)
-            return &g;
-    return nullptr;
-}
-
-void ToolPalette::styleHeader(QToolButton* h) const
-{
-    QFont f = font();
-    f.setBold(true);
-    f.setPointSizeF(f.pointSizeF() * 0.85);
-    h->setFont(f);
-    h->setFixedHeight(QFontMetrics(f).height() + 4);
-    h->setIconSize(QSize(8, 8));
-}
-
-void ToolPalette::addGroup(const QString& id, const QString& title, const QList<QAction*>& actions)
-{
-    Group g;
-    g.id = id;
-    g.header = new PaletteHeader(this);
-    g.header->setObjectName(QStringLiteral("toolGroup_") + id);
-    g.header->setText(title);
-    g.header->setCheckable(true);
-    g.header->setChecked(true);
-    g.header->setArrowType(Qt::DownArrow);
-    g.header->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    g.header->setAutoRaise(true);
-    g.header->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-    styleHeader(g.header);
-    g.body = new QWidget(this);
-    g.grid = new QGridLayout(g.body);
-    g.grid->setContentsMargins(0, 0, 0, 3);
-    g.grid->setSpacing(1);
+    Group g{id, {}};
     for (QAction* a : actions)
         if (a) {
             if (a->icon().isNull()) // D90: :/icons/tool-<name>.svg, "actionSlabOpeningTool" -> "tool-slab-opening"
                 a->setIcon(themedIcon(iconName(a)));
             g.actions << a;
-            g.items << QList<QAction*>{a};
         }
-    QToolButton* header = g.header;
-    QWidget* body = g.body;
-    connect(header, &QToolButton::toggled, this, [header, body](bool open) {
-        body->setVisible(open);
-        header->setArrowType(open ? Qt::DownArrow : Qt::RightArrow);
-    });
-    const int at = m_column->count() - 1; // before the stretch
-    m_column->insertWidget(at, g.header);
-    m_column->insertWidget(at + 1, g.body);
     m_groups.append(g);
-    rebuild(m_groups.last());
-}
-
-void ToolPalette::addFlyout(const QString& id, const QList<QAction*>& members)
-{
-    Group* g = group(id);
-    if (!g)
-        return;
-    QList<QAction*> folded;
-    int at = -1;
-    for (int i = 0; i < g->items.size(); ++i) {
-        const QList<QAction*>& item = g->items.at(i);
-        if (item.size() == 1 && members.contains(item.first())) {
-            if (at < 0)
-                at = i;
-            folded << item.first();
-        }
-    }
-    if (folded.size() < 2)
-        return; // nothing to fold (a tool another build doesn't have)
-    QList<QList<QAction*>> items;
-    for (int i = 0; i < g->items.size(); ++i) {
-        const QList<QAction*>& item = g->items.at(i);
-        if (i == at)
-            items << folded;
-        else if (!(item.size() == 1 && folded.contains(item.first())))
-            items << item;
-    }
-    g->items = items;
-    rebuild(*g);
-}
-
-void ToolPalette::styleButton(QToolButton* b) const
-{
-    b->setToolButtonStyle(m_mode == Mode::Icons ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
-    b->setIconSize(QSize(16, 16));
-    b->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
-    const int h = m_mode == Mode::Icons ? 28 : (m_mode == Mode::List ? 22 : 24);
-    b->setFixedHeight(h);
-    b->setMinimumWidth(m_mode == Mode::Icons ? 26 : 40);
-}
-
-void ToolPalette::rebuild(Group& g)
-{
-    qDeleteAll(g.buttons);
-    g.buttons.clear();
-    for (const QList<QAction*>& item : std::as_const(g.items)) {
-        auto* b = new PaletteButton(g.body);
-        b->setObjectName(QStringLiteral("toolButton"));
-        b->setAutoRaise(true);
-        if (item.size() > 1) {
-            b->members = item;
-            auto* menu = new QMenu(b);
-            menu->addActions(item);
-            b->setMenu(menu);
-            b->setPopupMode(QToolButton::DelayedPopup);
-            QAction* face = item.first();
-            for (QAction* a : item)
-                if (a->isChecked())
-                    face = a;
-            b->setDefaultAction(face);
-            for (QAction* a : item) {
-                // The last one used takes the button (Archicad's and Revit's flyouts).
-                connect(a, &QAction::triggered, b, [b, a] { b->setDefaultAction(a); });
-                connect(a, &QAction::toggled, b, [b, a](bool on) {
-                    if (on)
-                        b->setDefaultAction(a);
-                });
-            }
-        } else {
-            b->setDefaultAction(item.first());
-        }
-        styleButton(b);
-        g.buttons << b;
-    }
-    relayout(true);
-}
-
-void ToolPalette::relayout(bool force)
-{
-    const int avail = m_scroll->viewport()->width() - m_column->contentsMargins().left()
-        - m_column->contentsMargins().right();
-    int cols = 1;
-    if (m_mode == Mode::Icons)
-        cols = std::max(1, avail / 30);
-    else if (m_mode == Mode::IconsAndLabels)
-        cols = std::max(1, avail / 72);
-    if (cols == m_columns && !force)
-        return;
-    m_columns = cols;
-    for (Group& g : m_groups) {
-        for (QToolButton* b : std::as_const(g.buttons))
-            g.grid->removeWidget(b);
-        for (int c = 0; c < g.grid->columnCount(); ++c)
-            g.grid->setColumnStretch(c, 0);
-        for (int i = 0; i < g.buttons.size(); ++i)
-            g.grid->addWidget(g.buttons.at(i), i / cols, i % cols);
-        for (int c = 0; c < cols; ++c)
-            g.grid->setColumnStretch(c, 1);
-    }
-}
-
-bool ToolPalette::eventFilter(QObject* watched, QEvent* event)
-{
-    if (watched == m_scroll->viewport() && event->type() == QEvent::Resize)
-        relayout();
-    return QWidget::eventFilter(watched, event);
-}
-
-void ToolPalette::contextMenuEvent(QContextMenuEvent* event)
-{
-    m_menu->popup(event->globalPos());
-    event->accept();
+    rebuild();
 }
 
 QStringList ToolPalette::groups() const
@@ -391,35 +182,177 @@ QStringList ToolPalette::groups() const
 
 QList<QAction*> ToolPalette::actions(const QString& id) const
 {
-    const Group* g = group(id);
-    return g ? g->actions : QList<QAction*>();
+    for (const Group& g : m_groups)
+        if (g.id == id)
+            return g.actions;
+    return {};
 }
 
-QList<QToolButton*> ToolPalette::buttons(const QString& id) const
+QList<QAction*> ToolPalette::allActions() const
 {
-    const Group* g = group(id);
-    return g ? g->buttons : QList<QToolButton*>();
+    QList<QAction*> out;
+    for (const Group& g : m_groups)
+        out << g.actions;
+    return out;
+}
+
+QAction* ToolPalette::find(const QString& name) const
+{
+    for (const Group& g : m_groups)
+        for (QAction* a : g.actions)
+            if (a->objectName() == name)
+                return a;
+    return nullptr;
+}
+
+void ToolPalette::setTools(const QStringList& names)
+{
+    QStringList wanted = names;
+    wanted.removeDuplicates();
+    if (wanted == m_tools)
+        return;
+    m_tools = wanted;
+    rebuild();
+    emit toolsChanged(m_tools);
 }
 
 QToolButton* ToolPalette::buttonFor(const QAction* action) const
 {
-    for (const Group& g : m_groups)
-        for (int i = 0; i < g.items.size(); ++i)
-            if (g.items.at(i).contains(const_cast<QAction*>(action)))
-                return g.buttons.value(i);
+    for (QToolButton* b : m_buttons)
+        if (b->defaultAction() == action)
+            return b;
     return nullptr;
 }
 
-void ToolPalette::setCollapsed(const QString& id, bool collapsed)
+void ToolPalette::styleButton(QToolButton* b) const
 {
-    if (Group* g = group(id))
-        g->header->setChecked(!collapsed);
+    const bool icons = m_mode == Mode::Icons;
+    b->setToolButtonStyle(icons ? Qt::ToolButtonIconOnly : Qt::ToolButtonTextBesideIcon);
+    b->setIconSize(QSize(18, 18));
+    b->setSizePolicy(icons ? QSizePolicy::Fixed : QSizePolicy::Ignored, QSizePolicy::Fixed);
+    b->setFixedHeight(icons ? kCell : 24);
+    b->setMinimumWidth(kCell);
+    b->setMaximumWidth(icons ? kCell : QWIDGETSIZE_MAX);
 }
 
-bool ToolPalette::isCollapsed(const QString& id) const
+void ToolPalette::rebuild()
 {
-    const Group* g = group(id);
-    return g && !g->header->isChecked();
+    m_pressed = nullptr;
+    m_dragging = false;
+    for (QToolButton* b : std::as_const(m_buttons)) {
+        b->hide();
+        b->deleteLater(); // the change can come from a button's own menu
+    }
+    m_buttons.clear();
+    for (const QString& name : std::as_const(m_tools)) {
+        QAction* a = find(name);
+        if (!a)
+            continue;
+        auto* b = new PaletteButton(m_body);
+        b->setObjectName(QStringLiteral("toolButton"));
+        b->setAutoRaise(true);
+        b->setFocusPolicy(Qt::NoFocus); // the view keeps the keyboard
+        b->setDefaultAction(a);
+        b->installEventFilter(this);
+        connect(b, &QToolButton::clicked, this, &ToolPalette::used);
+        styleButton(b);
+        b->show();
+        m_buttons << b;
+    }
+    relayout(true);
+}
+
+void ToolPalette::relayout(bool force)
+{
+    const QMargins m = m_grid->contentsMargins();
+    const int avail = m_scroll->viewport()->width() - m.left() - m.right() + m_grid->spacing();
+    int cols = 1;
+    if (m_mode == Mode::Icons)
+        cols = std::max(1, avail / (kCell + m_grid->spacing()));
+    else if (m_mode == Mode::IconsAndLabels)
+        cols = std::max(1, avail / 90);
+    if (cols == m_columns && !force)
+        return;
+    m_columns = cols;
+    while (QLayoutItem* item = m_grid->takeAt(0))
+        delete item;
+    for (int c = 0; c < m_grid->columnCount(); ++c)
+        m_grid->setColumnStretch(c, 0);
+    for (int r = 0; r < m_grid->rowCount(); ++r)
+        m_grid->setRowStretch(r, 0);
+    for (int i = 0; i < m_buttons.size(); ++i)
+        m_grid->addWidget(m_buttons.at(i), i / cols, i % cols);
+    if (m_mode == Mode::Icons)
+        m_grid->setColumnStretch(cols, 1); // icons keep to the left
+    else
+        for (int c = 0; c < cols; ++c)
+            m_grid->setColumnStretch(c, 1);
+    m_grid->setRowStretch(int(m_buttons.size()) / cols + 1, 1);
+}
+
+void ToolPalette::moveButton(int from, int to)
+{
+    m_buttons.move(from, to);
+    // The names of tools this build doesn't have keep their places.
+    int next = 0;
+    for (QString& name : m_tools)
+        if (find(name))
+            name = m_buttons.at(next++)->defaultAction()->objectName();
+    relayout(true);
+    m_grid->activate();
+}
+
+bool ToolPalette::dragButton(QToolButton* b, QEvent* event)
+{
+    if (event->type() == QEvent::MouseButtonPress) {
+        m_pressed = static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton ? b : nullptr;
+        m_dragging = false;
+    } else if (event->type() == QEvent::MouseMove && b == m_pressed) {
+        const auto* e = static_cast<QMouseEvent*>(event);
+        if (!m_dragging && b->rect().marginsAdded({4, 4, 4, 4}).contains(e->position().toPoint()))
+            return false; // a click that trembles stays a click
+        m_dragging = true;
+        b->setDown(false);
+        b->raise();
+        const QPoint at = m_body->mapFromGlobal(e->globalPosition().toPoint());
+        for (int i = 0; i < m_buttons.size(); ++i)
+            if (m_buttons.at(i) != b && m_buttons.at(i)->geometry().contains(at)) {
+                moveButton(int(m_buttons.indexOf(b)), i);
+                break;
+            }
+        m_scroll->ensureWidgetVisible(b, 0, kCell);
+        return true;
+    } else if (event->type() == QEvent::MouseButtonRelease && b == m_pressed) {
+        m_pressed = nullptr;
+        if (m_dragging) {
+            m_dragging = false;
+            emit toolsChanged(m_tools);
+            return true; // not a click
+        }
+    }
+    return false;
+}
+
+bool ToolPalette::eventFilter(QObject* watched, QEvent* event)
+{
+    if (watched == m_scroll->viewport() && event->type() == QEvent::Resize)
+        relayout();
+    else if (auto* b = qobject_cast<QToolButton*>(watched); b && dragButton(b, event))
+        return true;
+    return QWidget::eventFilter(watched, event);
+}
+
+void ToolPalette::contextMenuEvent(QContextMenuEvent* event)
+{
+    const auto* b = qobject_cast<QToolButton*>(childAt(event->pos()));
+    const QAction* tool = b ? b->defaultAction() : nullptr;
+    m_remove->setVisible(tool);
+    if (tool) {
+        m_remove->setText(tr("&Remove %1").arg(tool->iconText()));
+        m_remove->setData(tool->objectName());
+    }
+    m_menu->popup(event->globalPos());
+    event->accept();
 }
 
 void ToolPalette::setMode(Mode mode)
@@ -429,9 +362,8 @@ void ToolPalette::setMode(Mode mode)
     for (QAction* a : m_looks->actions())
         a->setChecked(a->objectName() == (mode == Mode::Icons ? QLatin1String("actionPaletteIcons")
                 : mode == Mode::List ? QLatin1String("actionPaletteList") : QLatin1String("actionPaletteLabels")));
-    for (const Group& g : std::as_const(m_groups))
-        for (QToolButton* b : g.buttons)
-            styleButton(b);
+    for (QToolButton* b : std::as_const(m_buttons))
+        styleButton(b);
     relayout(true);
     if (changed)
         emit modeChanged(mode);
@@ -440,22 +372,22 @@ void ToolPalette::setMode(Mode mode)
 QString ToolPalette::modeKey(Mode mode)
 {
     switch (mode) {
-    case Mode::Icons:
-        return QStringLiteral("icons");
+    case Mode::IconsAndLabels:
+        return QStringLiteral("labels");
     case Mode::List:
         return QStringLiteral("list");
     default:
-        return QStringLiteral("labels");
+        return QStringLiteral("icons");
     }
 }
 
 ToolPalette::Mode ToolPalette::modeFromKey(const QString& key)
 {
-    if (key == QLatin1String("icons"))
-        return Mode::Icons;
+    if (key == QLatin1String("labels"))
+        return Mode::IconsAndLabels;
     if (key == QLatin1String("list"))
         return Mode::List;
-    return Mode::IconsAndLabels;
+    return Mode::Icons;
 }
 
 } // namespace kimbim

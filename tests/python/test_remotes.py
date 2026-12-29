@@ -277,6 +277,38 @@ def test_https_token_auth_arguments_never_reach_the_command_line(tmp_path, monke
     assert gitremote._auth_args("git@example.com:o/p.git", "ana", "secret") == ([], {})
 
 
+def test_every_network_command_gets_the_token(tmp_path, monkeypatch):
+    """git runs without the token when it does not know the server's address."""
+    from kimbim import gitremote
+
+    project, _, _ = make_project(tmp_path)
+    project.add_remote("origin", "https://nicgit.example.com/ana/casa.git")
+    calls, real = [], gitremote.run
+
+    def run(args, **kwargs):
+        if args[0] not in ("fetch", "push"):
+            return real(args, **kwargs)
+        calls.append((args[0], gitremote._auth_args(kwargs.get("url", ""), kwargs["username"], kwargs["token"])[1]))
+        return subprocess.CompletedProcess(args, 0, "", "")
+
+    monkeypatch.setattr(gitremote, "run", run)
+    project.fetch("origin", "ana", "secret")
+    project.push("origin", "main", username="ana", token="secret")
+    project.push_tags("origin", "ana", "secret")
+    project.delete_remote_branch("origin", "main", "ana", "secret")
+    assert [c[0] for c in calls] == ["fetch", "push", "push", "push"]
+    assert all(env.get("NICBIM_GIT_TOKEN") == "secret" for _, env in calls)
+
+
+def test_a_refused_push_says_why():
+    from kimbim import gitremote
+
+    text = ("remote: NicGit: design option 'main' is protected: combine a proposal into it instead        \n"
+            "To https://nicgit.example.com/ana/casa.git\n ! [remote rejected] main -> main (pre-receive hook declined)\n"
+            "error: failed to push some refs to 'https://nicgit.example.com/ana/casa.git'")
+    assert gitremote._friendly(text, "") == "NicGit: design option 'main' is protected: combine a proposal into it instead"
+
+
 def test_the_git_child_does_not_inherit_the_launcher_library_path(monkeypatch):
     import sys
     from kimbim import gitremote
@@ -288,3 +320,23 @@ def test_the_git_child_does_not_inherit_the_launcher_library_path(monkeypatch):
         assert "DYLD_LIBRARY_PATH" not in env
     else:
         assert "LD_LIBRARY_PATH" not in env
+
+
+def test_the_app_gets_the_reason_of_a_refused_push(tmp_path, monkeypatch):
+    """A refused push is an answer for the app, not an exception."""
+    import json
+
+    from kimbim import versioning
+
+    project, _, _ = make_project(tmp_path)
+    remote = bare_remote(tmp_path)
+    hook = remote / "hooks" / "pre-receive"
+    hook.write_text("#!/bin/sh\necho \"NicGit: design option 'main' is protected\" >&2\nexit 1\n")
+    hook.chmod(0o755)
+    project.add_remote("origin", str(remote))
+    monkeypatch.setattr(versioning, "_project", project)
+    out = json.loads(versioning.push("origin", "main"))
+    assert out == {"ok": False, "error": "NicGit: design option 'main' is protected"}
+    assert json.loads(versioning.push("nope", "main"))["ok"] is False
+    with pytest.raises(KimbimError):
+        project.push_tags("nope")

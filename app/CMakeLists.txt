@@ -42,6 +42,7 @@ qt_add_library(kimbim_core STATIC
     src/DrawingView.cpp src/DrawingView.h
     src/SectionPath.cpp src/SectionPath.h
     src/SheetExport.cpp src/SheetExport.h
+    src/ProjectFonts.cpp src/ProjectFonts.h
     src/SnapshotServer.cpp src/SnapshotServer.h
     src/SheetsPanel.cpp src/SheetsPanel.h
     src/SheetDialog.cpp src/SheetDialog.h
@@ -49,12 +50,15 @@ qt_add_library(kimbim_core STATIC
     src/DockLayout.cpp src/DockLayout.h
     src/Scene.cpp src/Scene.h
     src/ViewHost.cpp src/ViewHost.h
-    src/ToolPalette.cpp src/ToolPalette.h
+    src/ToolPalette.cpp src/ToolPalette.h src/ToolbarDialog.cpp src/ToolbarDialog.h
     src/ToolOptionsBar.cpp src/ToolOptionsBar.h
     src/StatusStrip.cpp src/StatusStrip.h
     src/ProposalBar.cpp src/ProposalBar.h
     src/ProposalDialog.cpp src/ProposalDialog.h
-    src/AssistantPanel.cpp src/AssistantPanel.h
+    src/ExchangeDialog.cpp src/ExchangeDialog.h src/Exchange.cpp
+    src/GeneratorDialog.cpp src/GeneratorDialog.h src/Generator.cpp
+    src/AssistantPanel.cpp src/AssistantPanel.h src/AgentAppSettings.cpp src/DrawingDraft.cpp src/QuantitySheets.cpp
+    src/StudioPanel.cpp src/StudioPanel.h
     src/TitleBar.cpp src/TitleBar.h
     src/ShortcutsDialog.cpp src/ShortcutsDialog.h
     src/Graphics.cpp src/Graphics.h
@@ -66,8 +70,9 @@ qt_add_library(kimbim_core STATIC
     src/GitDialog.cpp src/GitDialog.h
     src/Theme.cpp src/Theme.h
     src/FindSelectPanel.cpp src/FindSelectPanel.h src/SelectionTools.cpp
-    src/ChecksPanel.cpp src/ChecksPanel.h src/Checks.cpp
+    src/ChecksPanel.cpp src/ChecksPanel.h src/Checks.cpp src/RuleDialog.cpp src/RuleDialog.h
     src/ConsolePanel.cpp src/ConsolePanel.h src/ConsoleTools.cpp
+    src/LiveSessionTools.cpp
     src/DxfExportDialog.cpp src/DxfExportDialog.h src/DxfExport.cpp
     src/Underlay.cpp src/Underlay.h src/ViewportUnderlays.cpp
     src/UnderlayDialogs.cpp src/UnderlayDialogs.h src/Underlays.cpp
@@ -80,6 +85,8 @@ qt_add_library(kimbim_core STATIC
     src/QolTools.cpp src/QolTools.h
     src/Engineering.cpp
     src/Walkthrough.cpp
+    src/ConstructionPanel.cpp src/ConstructionPanel.h src/ConstructionSequence.cpp
+    src/CostPanel.cpp src/CostPanel.h src/CostEstimate.cpp
     src/Units.cpp src/Units.h
     src/NodeGraph.cpp src/NodeGraph.h
 )
@@ -135,6 +142,10 @@ kimbim_test(test_selection_tools)
 kimbim_test(test_library)
 kimbim_test(test_checks)
 kimbim_test(test_console)
+kimbim_test(test_construction)
+kimbim_test(test_cost)
+kimbim_test(test_exchange)
+kimbim_test(test_generator)
 kimbim_test(test_properties_panel)
 kimbim_test(test_levels_bar)
 kimbim_test(test_snapper)

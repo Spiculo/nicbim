@@ -80,8 +80,13 @@ public:
     static TopoDS_Shape meshFace(const MeshChunk& chunk, int element);
     static void setBackground(const Quantity_Color& color) { s_background = color; }
     static Quantity_Color background() { return s_background; }
+    /// D422: photo materials while a picture is taken (PBR lit by the sky where the GPU shades it, else
+    /// glossy glass); redisplay after changing it.
+    static void setPhoto(bool on, bool pbr = false) { s_photo = on; s_pbr = on && pbr; }
+    static bool photo() { return s_photo; }
     // Previews skip border lines (computing them on every mouse move made drawing lag).
     void setShowEdges(bool show) { m_showEdges = show; }
+    bool showEdges() const { return m_showEdges; }
     void setXray(bool on) { m_xray = on; } // D206: surfaces see-through so every edge reads
 
     // Element ids as colours (Ids mode): 6 bits per channel stored as value*4+2, so +-1 of colour
@@ -206,6 +211,8 @@ private:
     std::vector<gp_Pnt> m_edgePoints;    // segment end points of all elements' border lines
     std::vector<uint32_t> m_edgeOffsets; // per element: first segment, one past the last (size n+1)
     static Quantity_Color s_background;
+    static bool s_photo;
+    static bool s_pbr;
     int m_idBase = 0;
     bool m_showEdges = true;
     bool m_xray = false; // D206

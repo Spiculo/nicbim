@@ -184,6 +184,8 @@ QString SchedulesDialog::translatedLabel(const QString& english)
         {QStringLiteral("Thickness"), tr("Thickness")}, {QStringLiteral("Perimeter"), tr("Perimeter")},
         {QStringLiteral("Area"), tr("Area")}, {QStringLiteral("Gross area"), tr("Gross area")},
         {QStringLiteral("Net area"), tr("Net area")}, {QStringLiteral("Section area"), tr("Section area")},
+        {QStringLiteral("Kind"), tr("Kind")}, {QStringLiteral("Unit"), tr("Unit")},
+        {QStringLiteral("Unit price"), tr("Unit price")}, {QStringLiteral("Cost"), tr("Cost")},
         {QStringLiteral("Gross side area"), tr("Gross side area")}, {QStringLiteral("Net side area"), tr("Net side area")},
         {QStringLiteral("Inside face length"), tr("Inside face length")},
         {QStringLiteral("Outside face length"), tr("Outside face length")},

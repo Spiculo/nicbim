@@ -57,8 +57,10 @@ Scene::Scene(QObject* parent)
     Handle(V3d_DirectionalLight) sun = new V3d_DirectionalLight(gp_Dir(-0.3, 0.5, -0.8), Quantity_NOC_WHITE);
     sun->SetIntensity(0.75f);
     m_sun = sun;
+    m_ambient = ambient;
     Handle(V3d_DirectionalLight) fill = new V3d_DirectionalLight(gp_Dir(0.6, -0.25, -0.35), Quantity_NOC_WHITE);
     fill->SetIntensity(0.25f);
+    m_fill = fill;
     for (const Handle(V3d_Light)& light : {Handle(V3d_Light)(ambient), Handle(V3d_Light)(sun), Handle(V3d_Light)(fill)})
         m_viewer->AddLight(light);
     m_viewer->SetLightOn();
@@ -100,6 +102,27 @@ void Scene::setShadows(bool on)
     }
     m_viewer->UpdateLights();
     emit redrawRequested();
+}
+
+void Scene::setPhotoLighting(bool on)
+{
+    // D422: the working light (flat grey ambient 0.42, white sun 0.75, fill 0.25) reads shapes well on screen
+    // but washes colours out in a picture. Photo light: a sun warm and strong enough to model the
+    // facades, a cooler and lower ambient for the sky, and a sky-blue fill from the other side.
+    if (on) {
+        m_ambient->SetColor(Quantity_Color(0.36, 0.39, 0.45, Quantity_TOC_RGB));
+        m_sun->SetColor(Quantity_Color(1.00, 0.95, 0.86, Quantity_TOC_RGB));
+        m_sun->SetIntensity(1.08f);
+        m_fill->SetColor(Quantity_Color(0.62, 0.72, 0.88, Quantity_TOC_RGB));
+        m_fill->SetIntensity(0.30f);
+    } else {
+        m_ambient->SetColor(Quantity_Color(0.42, 0.42, 0.42, Quantity_TOC_RGB));
+        m_sun->SetColor(Quantity_NOC_WHITE);
+        m_sun->SetIntensity(0.75f);
+        m_fill->SetColor(Quantity_NOC_WHITE);
+        m_fill->SetIntensity(0.25f);
+    }
+    m_viewer->UpdateLights();
 }
 
 void Scene::setSunDirection(double x, double y, double z)

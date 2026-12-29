@@ -7,6 +7,7 @@
 
 class QCheckBox;
 class QComboBox;
+class QLineEdit;
 class QCheckBox;
 class QDoubleSpinBox;
 class QSpinBox;
@@ -21,6 +22,8 @@ public:
     ProjectSettingsDialog(const QJsonObject& settings, bool kept, QWidget* parent);
     QJsonObject changes() const; // only the settings that differ from the ones passed in
     // D93: the renovation style presets to choose from (the active one is a project setting).
+    // D399: a lock beside the fields (by object name) where a change needs approval.
+    void lockFields(const QStringList& names);
     void setRenovationPresets(const QStringList& presets);
 
 private:
@@ -30,6 +33,8 @@ private:
     QComboBox* m_scale;
     QComboBox* m_paper;
     QComboBox* m_unit;
+    QComboBox* m_documentLanguage = nullptr; // D400
+    QLineEdit* m_currency = nullptr;
     QComboBox* m_areaUnit; // D92
     QComboBox* m_levelReference; // D92: project zero, level or sea level
     QDoubleSpinBox* m_seaLevel; // D92: project zero above sea level

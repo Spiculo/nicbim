@@ -95,8 +95,8 @@ backlog · angle input: absolute (default), relative to previous segment, bearin
 metres (default) or project unit [preferences] · dragged and permanent guides: backlog · Tab cycling reaches
 annotations [option, on] · navigation presets (precision touchpad, Mac trackpad, mouse) [preferences].
 
-**Tool palette (owner)**: look already a setting (keep icons and labels) · add Split / Trim / Join and Slab / Slab
-opening flyouts; users can pin any panel as a permanent tab · panels shrink first on small screens [option, off] ·
+**Tool palette (owner)**: replaced by D407: a toolbar with the user's own tools, order and shortcuts, icons only by
+default, no groups or flyouts; users can pin any panel as a permanent tab · panels shrink first on small screens [option, off] ·
 vertical icon strip with titles [option, off].
 
 **Python console (owner)**: every run is one undo step, dropped when it changed nothing (no empty steps) · Scripting
@@ -123,5 +123,8 @@ Most of these were settled while building; the remaining ones are marked open.
 | IFC2X3: convert on import or store by schema? | Settled: a project keeps its file's schema; changing it is an explicit, checked step (D241). New projects are IFC4 or IFC4X3 |
 | Where saved views, drawings and library references live | Settled: in the model (`KIMBIM_Views` on `IfcProject`, D57; drawings as `IfcAnnotation`, D60) and in the versioned project settings (D72) |
 | Undo across *Save version* | Open: not decided; restoring a saved version is the documented way back past one ([04](04-app-features.md)) |
+| IFC round trip (D414) | Open: needed from the owner: one recent IFC export from Revit and one from Archicad, and someone who can open a NicBim file in both programs and send it back |
+| Building generator (D415) | Open: L-shaped plans, lifts and parking are not made; the owner decides which comes first after using it |
+| Uruguay rules (D413) | Partly settled: the owner approved the Montevideo dwelling values (2026-12-28), and they are a file to load ([rules](rules/README.md)). Open: compare them with the live official site from Uruguay; the rule for one room of 10 m² in each dwelling; if the national minimum areas (Ley 13.728, art. 18) apply to private permits |
 | Spanish variant | Open: one Spanish translation (`kimbim_es`); presets default to Uruguay (D93) |
 | Community: channel, relationship with OSArch / IfcOpenShell | Partly settled: code on GitHub (D226); channel and upstreaming plan still open |

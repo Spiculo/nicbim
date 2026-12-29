@@ -45,7 +45,8 @@ def local_axes(pi: np.ndarray, pj: np.ndarray, zref=None) -> tuple[np.ndarray, f
     return np.vstack([x, y, z]), L
 
 
-def local_stiffness(E, G, A, Iy, Iz, J, L) -> np.ndarray:
+def local_stiffness(E, G, A, Iy, Iz, J, L, shear=0.0) -> np.ndarray:
+    """`shear`: 12 E Iy / (G As L²), how much a deep member (a wall) also deforms in shear along its local z (D402)."""
     k = np.zeros((12, 12))
     ea, gj = E * A / L, G * J / L
     k[0, 0] = k[6, 6] = ea
@@ -58,7 +59,8 @@ def local_stiffness(E, G, A, Iy, Iz, J, L) -> np.ndarray:
                       (7, 7): a, (7, 11): -b, (11, 11): c}.items():
         k[r, s] = k[s, r] = v
     # bending in x-z (uz, ry) with Iy
-    a, b, c, d = 12 * E * Iy / L ** 3, 6 * E * Iy / L ** 2, 4 * E * Iy / L, 2 * E * Iy / L
+    q = E * Iy / (1 + shear)
+    a, b, c, d = 12 * q / L ** 3, 6 * q / L ** 2, (4 + shear) * q / L, (2 - shear) * q / L
     for (r, s), v in {(2, 2): a, (2, 4): -b, (2, 8): -a, (2, 10): -b, (4, 4): c, (4, 8): b, (4, 10): d,
                       (8, 8): a, (8, 10): b, (10, 10): c}.items():
         k[r, s] = k[s, r] = v
@@ -143,6 +145,33 @@ def _particular(feq: np.ndarray, loads: list, L: float, E: float, Iy: float, Iz:
     return np.interp(xs, fine, v), np.interp(xs, fine, w)
 
 
+def geometric_stiffness(N: float, L: float) -> np.ndarray:
+    """What an axial force N (tension positive) adds to the bending stiffness: the P-delta effect (D403)."""
+    k = np.zeros((12, 12))
+    a, b, c, d = 6 / (5 * L), 1 / 10, 2 * L / 15, -L / 30
+    for (r, s), v in {(1, 1): a, (1, 5): b, (1, 7): -a, (1, 11): b, (5, 5): c, (5, 7): -b, (5, 11): d,
+                      (7, 7): a, (7, 11): -b, (11, 11): c,
+                      (2, 2): a, (2, 4): -b, (2, 8): -a, (2, 10): -b, (4, 4): c, (4, 8): b, (4, 10): d,
+                      (8, 8): a, (8, 10): b, (10, 10): c}.items():
+        k[r, s] = k[s, r] = N * v
+    return k
+
+
+def _floor_stiffness(nodes: np.ndarray, floor: list[int], stiffness: float):
+    """(dofs, matrix) that keep the nodes of a floor moving together in plan, as one rigid plate."""
+    P = np.asarray(nodes)[floor, :2]
+    d = P - P.mean(axis=0)
+    m = len(floor)
+    modes = np.zeros((2 * m, 3))
+    modes[0::2, 0] = 1.0
+    modes[1::2, 1] = 1.0
+    modes[0::2, 2], modes[1::2, 2] = -d[:, 1], d[:, 0]
+    lengths = np.linalg.norm(modes, axis=0)
+    Q = modes[:, lengths > 1e-9] / lengths[lengths > 1e-9]
+    dofs = np.array([6 * n + i for n in floor for i in (0, 1)])
+    return dofs, stiffness * (np.eye(2 * m) - Q @ Q.T)
+
+
 def _assemble(nodes, members, supports, spin):
     n = len(nodes)
     ndof = 6 * n
@@ -151,7 +180,7 @@ def _assemble(nodes, members, supports, spin):
     for m in members:
         R, L = local_axes(nodes[m["i"]], nodes[m["j"]], m.get("zref"))
         T = _transform(R)
-        k = local_stiffness(m["E"], m["G"], m["A"], m["Iy"], m["Iz"], m["J"], L)
+        k = local_stiffness(m["E"], m["G"], m["A"], m["Iy"], m["Iz"], m["J"], L, m.get("shear", 0.0))
         dofs = np.r_[6 * m["i"]:6 * m["i"] + 6, 6 * m["j"]:6 * m["j"] + 6]
         K[np.ix_(dofs, dofs)] += T.T @ k @ T
         data.append({"R": R, "T": T, "k": k, "L": L, "dofs": dofs})
@@ -174,10 +203,18 @@ def _assemble(nodes, members, supports, spin):
     return K, data, fixed
 
 
+def _spring_reactions(full: np.ndarray, U: np.ndarray, supports: dict) -> None:
+    """A spring is part of the stiffness, so it leaves no residual: its force on the structure is -k u."""
+    for node, restrained in supports.items():
+        for i, r in enumerate(restrained):
+            if r and r is not True:
+                full[6 * node + i] = -float(r) * U[6 * node + i]
+
+
 def _check_inputs(members, supports):
     if not members:
         raise Unstable("there are no members to analyse")
-    if not supports or not any(v is True for r in supports.values() for v in r):
+    if not supports or not any(v for r in supports.values() for v in r):  # held, or on springs
         raise Unstable("the structure has no supports")
     used = {m["i"] for m in members} | {m["j"] for m in members}
     for node in supports:
@@ -232,7 +269,8 @@ def solve_many(nodes, members: list[dict], supports: dict, cases: list[tuple[dic
     U = np.zeros((ndof, len(cases)))
     if free.any():
         U[free] = np.linalg.solve(Kff, F[free])  # one factorisation for all the cases
-    full = K @ U - F  # springs included: their force is part of the support's reaction
+    full = K @ U - F
+    _spring_reactions(full, U, supports)
     out = []
     for c in range(len(cases)):
         u = U[:, c]
@@ -276,3 +314,47 @@ def solve(nodes, members: list[dict], supports: dict, node_loads: dict | None = 
     deflection relative to the chord (m).
     """
     return solve_many(nodes, members, supports, [(node_loads or {}, member_loads or [])], stations, spin)[0]
+
+
+def solve_nodal(nodes, members: list[dict], supports: dict, loads: list[dict], stations: int = 10, spin: dict | None = None,
+                axial=None, floors: list[list[int]] = (), floor_stiffness: float = 1e7) -> dict:
+    """Solve many load cases of node forces at once (D402). `axial`: the force in each member that the P-delta effect
+    is taken from; `floors`: lists of nodes that move together in plan. Returns arrays, case first: `displacements`
+    (c, n, 6), `reactions` {node: (c, 6)} and N, Vy, Vz, T, My, Mz (c, members, stations + 1)."""
+    nodes = np.asarray(nodes, float)
+    _check_inputs(members, supports)
+    K, data, fixed = _assemble(nodes, members, supports, spin)
+    for floor in floors:
+        if len(floor) > 1:
+            dofs, k = _floor_stiffness(nodes, floor, floor_stiffness)
+            K[np.ix_(dofs, dofs)] += k
+    if axial is not None:
+        for d, N in zip(data, axial):
+            if N:
+                d["k"] = d["k"] + geometric_stiffness(float(N), d["L"])
+                K[np.ix_(d["dofs"], d["dofs"])] += d["T"].T @ geometric_stiffness(float(N), d["L"]) @ d["T"]
+    F = np.zeros((6 * len(nodes), len(loads)))
+    for c, case in enumerate(loads):
+        for node, load in case.items():
+            F[6 * node:6 * node + 6, c] += np.asarray(load, float)
+    free = ~fixed
+    U = np.zeros_like(F)
+    try:
+        np.linalg.cholesky(K[np.ix_(free, free)])
+        U[free] = np.linalg.solve(K[np.ix_(free, free)], F[free])
+    except np.linalg.LinAlgError:
+        raise Unstable("it cannot carry these loads: it buckles or it is a mechanism") from None
+    full = K @ U - F
+    _spring_reactions(full, U, supports)
+    dofs = np.array([d["dofs"] for d in data])
+    T = np.array([d["T"] for d in data])
+    k = np.array([d["k"] for d in data])
+    f = np.einsum("mij,mjk,mkc->cmi", k, T, U[dofs])
+    x = np.broadcast_to(np.linspace(0.0, 1.0, max(2, int(stations)) + 1), (len(loads), len(members), max(2, int(stations)) + 1))
+    one = np.ones_like(x)
+    end = lambda i: f[:, :, i, None]  # noqa: E731
+    return {"displacements": U.T.reshape(len(loads), -1, 6),
+            "reactions": {n: full[6 * n:6 * n + 6].T for n in supports},
+            "N": -end(0) * one, "Vy": -end(1) * one, "Vz": -end(2) * one, "T": -end(3) * one,
+            # from end to end: the moments at both ends have the part of the axial force on the moved member
+            "My": -end(4) * (1 - x) + end(10) * x, "Mz": -end(5) * (1 - x) + end(11) * x}

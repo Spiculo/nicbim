@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 
+from ... import quantitysheets as QS
 from ... import drawings as DR
 from ... import legendviews as LV
 from ... import matchlines as ML
@@ -351,6 +352,22 @@ def sheets_place_schedule(session, sheet, schedule, at=None, width=180):
     x, y = _at(at)
     r = bridge(SH.place_schedule, number, _scheme(schedule)["id"], x, y, float(width))
     return {"sheet": number, "index": r["index"]}
+
+
+@tool("sheets.quantities", {"properties": {
+    "paper": {"type": "string", "description": "Paper size (default A3, or that of the sheets made before)."},
+    "sections": {"type": "array", "items": {"type": "string", "enum": [s["id"].removeprefix("quantities-") for s in QS.SECTIONS]},
+                 "description": "Tables to include (default every kind of element the model has)."},
+    "title": {"type": "string", "description": "Title of new sheets (default Quantities)."},
+    "prices": {"type": "boolean", "description": "Add the unit price and the cost of each row, and a cost summary (default false)."},
+    "language": {"type": "string", "enum": ["en", "es"], "description": "Language of the tables on every sheet of the project."},
+    "currency": {"type": "string", "description": "Shown with the prices, e.g. EUR."}}}, writes=True)
+def sheets_quantities(session, paper="", sections=None, title="", prices=False, language="", currency=None):
+    """Make or update the bill-of-quantities sheets: counts, lengths, surfaces and volumes by type, materials, rooms."""
+    options = {"paper": paper, "title": title, "prices": bool(prices), "language": language or None, "currency": currency}
+    if sections is not None:
+        options["sections"] = [f"quantities-{s}" for s in sections]
+    return {"sheets": bridge(QS.create_quantity_sheets, json.dumps(options))["sheets"]}
 
 
 # ---------------------------------------------------------------- schedule definitions

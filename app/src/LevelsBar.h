@@ -23,6 +23,8 @@ public:
     // [{guid, name, elevation (m), model}] from app_bridge.storeys: building levels by elevation,
     // then the models (owner feedback: a dedicated "model" section on the levels).
     void setStoreys(const QJsonArray& storeys);
+    // D399: a lock beside each level when a change to the levels needs approval on the project's server.
+    void setLocked(bool locked);
     bool activeIsModel() const;
     bool activeIsWorksheet() const; // D98
     QString activeName() const;
@@ -62,6 +64,7 @@ private:
     QAction* m_levels;
     QString m_active;
     bool m_filling = false;
+    bool m_locked = false;
 };
 
 } // namespace kimbim

@@ -2,8 +2,11 @@
 #pragma once
 
 #include <QSize>
+#include <QPixmap>
 #include <QString>
 #include <QStringList>
+
+class QWidget;
 
 namespace kimbim {
 
@@ -52,5 +55,9 @@ struct SelfTestOptions {
 // Returns the process exit code (0 = ok). Used by CI and by people reporting performance.
 int runSelfTest(const SelfTestOptions& options);
 int runRealOpen(const SelfTestOptions& options, const QString& path); // SelfTestRealOpen.cpp
+
+// A picture of the window. macOS: drawn by the window itself, because a screen grab there shows any
+// other window in front of it. Elsewhere: a screen grab, which includes the OpenGL view.
+QPixmap windowPicture(QWidget& window);
 
 } // namespace kimbim

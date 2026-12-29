@@ -408,3 +408,23 @@ def test_the_bridge_wires_linked_models(tmp_path):
     assert call(B.update_link, made["guid"])["ok"]
     assert call(B.unlink, made["guid"])["ok"]
     assert call(B.list_links)["links"] == []
+
+
+def test_geometry_from_a_file_in_metres_keeps_its_size():
+    """The shape copied from a link in another unit has the size it has there."""
+    def column(x, height):
+        level = call(B.storeys)["storeys"][0]["guid"]
+        return call(B.create_column, level, call(B.column_types)["types"][0]["guid"], x, 3.0, height)["guid"]
+
+    def size(e):
+        return np.ptp(np.array(ifcopenshell.geom.create_shape(ifcopenshell.geom.settings(), e).geometry.verts).reshape(-1, 3), axis=0)
+
+    call(B.new_project, "Source")
+    theirs = column(5.0, 3.0)
+    source = ifcopenshell.util.unit.convert_file_length_units(B._model, "METRE")
+    call(B.new_project, "Host")  # millimetres
+    ours = B._model.by_guid(column(1.0, 2.0))
+    B._begin()
+    L._copy_geometry(ours, source.by_guid(theirs), B._model, np.eye(4))
+    assert size(source.by_guid(theirs)) == pytest.approx([0.3, 0.3, 3.0])
+    assert size(ours) == pytest.approx([0.3, 0.3, 3.0])

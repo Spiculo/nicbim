@@ -576,7 +576,8 @@ def stair(session, level, start, end, width="1m", height=None, shape="straight",
         options["points"] = [list(point(session, p, "walking_line")) for p in walking_line]
     r = bridge(ST.create_stair, storey, x, y, _direction((x, y), (ex, ey)),
                lengths(session, width)[0], h, json.dumps(options))
-    return {"guids": [r["guid"]], "height_m": round(h, 6), "risers": r.get("risers"),
+    guids = r["guids"] if "guids" in r else [r["guid"]]  # D339: storeys > 1 makes one stair per level
+    return {"guids": guids, "height_m": round(h, 6), "risers": r.get("risers"),
             "riser_m": r.get("riser"), "warnings": r.get("warnings", [])}
 
 

@@ -262,12 +262,49 @@ def _signature(product) -> str:
     return hashlib.sha1(payload.encode("utf-8")).hexdigest()
 
 
+class _Part(list):
+    """Some entities of a file, for ifcopenshell's unit functions, which take a file."""
+    schema_identifier = ""
+
+
+def to_units_of(dst_file, copies: list, src_file) -> None:
+    """Give `copies`, geometry that was just copied from `src_file`, the lengths and angles of `dst_file`."""
+    scale = ifcopenshell.util.unit.calculate_unit_scale
+    length = scale(src_file) / scale(dst_file)
+    angle = scale(src_file, "PLANEANGLEUNIT") / scale(dst_file, "PLANEANGLEUNIT")
+    factors = [(k, v) for k, v in (("IfcLengthMeasure", length), ("IfcPlaneAngleMeasure", angle))
+               if not math.isclose(v, 1.0, rel_tol=1e-9)]
+    if not factors:
+        return
+    entities = list({e.id(): e for c in copies for e in dst_file.traverse(c)}.values())
+    contexts = {x.id() for e in entities if e.is_a("IfcRepresentationContext") for x in dst_file.traverse(e)}
+    part = _Part(e for e in entities if e.id() and e.id() not in contexts)
+    part.schema_identifier = dst_file.schema_identifier
+
+    def times(value, k):
+        return tuple(times(v, k) for v in value) if isinstance(value, tuple) else value * k
+
+    for measure, k in factors:
+        for e, attribute, value in list(ifcopenshell.util.unit.iter_element_and_attributes_per_type(part, measure)):
+            if isinstance(value, ifcopenshell.entity_instance):
+                value.wrappedValue = times(value.wrappedValue, k)
+            else:
+                setattr(e, attribute.name(), times(value, k))
+    if not math.isclose(angle, 1.0, rel_tol=1e-9):  # an arc is cut at angles that are written as plain numbers
+        for curve in part:
+            if curve.is_a("IfcTrimmedCurve") and curve.BasisCurve.is_a("IfcConic"):
+                for end in ("Trim1", "Trim2"):
+                    setattr(curve, end, [dst_file.create_entity("IfcParameterValue", t.wrappedValue * angle)
+                                         if t.is_a("IfcParameterValue") else t for t in getattr(curve, end)])
+
+
 def _copy_geometry(dst_element, src_element, dst_file, matrix) -> None:
     """Copy `src_element`'s representation and placement into `dst_element` in `dst_file`, applying
     `matrix` (metres) to the source placement."""
     if src_element.Representation is None:
         return
     definition = ifcopenshell.util.element.copy_deep(dst_file, src_element.Representation)
+    to_units_of(dst_file, [definition], src_element.file)
     reps = list(definition.Representations or ())
     if dst_element.Representation is not None:
         for old in list(dst_element.Representation.Representations or ()):

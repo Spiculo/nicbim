@@ -32,7 +32,9 @@
 #include "TitleBar.h"
 #include <QComboBox>
 #include <QColor>
+#include <QCryptographicHash>
 #include <QDialog>
+#include <QDialogButtonBox>
 #include <QLineEdit>
 #include <QLocale>
 #include <QSpinBox>
@@ -855,15 +857,15 @@ private slots:
         QVERIFY(action(w, "actionPlanCut")->isChecked());
     }
 
-    // D71: tools on the left in four groups; each tool in exactly one.
+    // D71: the tools the toolbar can show, in groups; each tool in exactly one.
     void everyToolIsInOnePaletteGroup()
     {
         kimbim::MainWindow w(nullptr, true);
         kimbim::ToolPalette* p = w.toolPalette();
-        QCOMPARE(p->groups(), QStringList({"3d", "plane", "view", "edit"}));
+        QCOMPARE(p->groups(), QStringList({"3d", "plane", "view", "edit", "mep"}));
         const QHash<QString, QStringList> expected = {
             {"3d", {"actionSelectTool", "actionWallTool", "actionSlabTool", "actionColumnTool", "actionBeamTool", "actionCurtainWallTool", "actionDoorTool",
-                       "actionWindowTool", "actionStairTool", "actionRailingTool", "actionRoofTool", "actionRoomTool",
+                       "actionWindowTool", "actionStairTool", "actionRailingTool", "actionRoofTool", "actionRoomTool", "actionRoomSeparatorTool", "actionAreaTool",
                        "actionSlabOpeningTool", "actionPlaceModelTool", "actionObjectTool"}},
             {"plane", {"actionTextTool", "actionDimensionTool", "actionLeaderTool", "actionMarkTool", "actionGridTool",
                           "actionLineTool", "actionPolylineTool", "actionArcTool", "actionRectangleTool", "actionFillTool",
@@ -871,7 +873,9 @@ private slots:
                           "actionNorthArrowTool", "actionScaleBarTool", "actionCloudTool"}},
             {"view", {"actionSectionTool", "actionElevationTool", "actionDetailTool", "actionNewPlanTab", "actionNewSheet"}},
             {"edit", {"actionMoveTool", "actionRotateTool", "actionStretchTool", "actionSplitTool", "actionTrimTool",
-                         "actionJoinTool", "actionMirror", "actionCopyToLevel", "actionMeasureTool"}}};
+                         "actionJoinTool", "actionMirror", "actionCopyToLevel", "actionMeasureTool"}},
+            {"mep", {"actionPlaceMepTerminal", "actionDuct", "actionPipe", "actionDrainRun", "actionFlexRun", "actionCableTray",
+                        "actionSprinklerHead"}}}; // D394
         QStringList seen;
         for (const QString& g : p->groups()) {
             QStringList names;
@@ -887,9 +891,9 @@ private slots:
         QCOMPARE(w.tool(), kimbim::MainWindow::Tool::None); // nothing selected: refused, as before
     }
 
-    // D90: an icon for every tool, flyouts for related tools, a palette that fits 800 px; icon panel
-    // tabs; the rarely used panels in View > Panels (and the panel area's Panels button).
-    void paletteFlyoutsAndPanelTabs()
+    // D407: the default tools in one column of icons on the left; D90: icon panel tabs; the rarely used
+    // panels in View > Panels (and the panel area's Panels button).
+    void toolbarAndPanelTabs()
     {
         kimbim::MainWindow w(nullptr, true);
         w.resize(1500, 860);
@@ -898,22 +902,20 @@ private slots:
         QCoreApplication::processEvents();
         kimbim::ToolPalette* p = w.toolPalette();
         for (const QString& g : p->groups())
-            for (QAction* a : p->actions(g)) {
+            for (QAction* a : p->actions(g))
                 QVERIFY2(!a->icon().isNull(), qPrintable(a->objectName()));
-                QVERIFY2(p->buttonFor(a), qPrintable(a->objectName()));
-            }
-        QToolButton* dims = p->buttonFor(action(w, "actionDimensionTool"));
-        QCOMPARE(p->buttonFor(action(w, "actionAngleDimensionTool")), dims);
-        QCOMPARE(p->buttonFor(action(w, "actionLevelDimensionTool")), dims);
-        QCOMPARE(p->buttonFor(action(w, "actionArcTool")), p->buttonFor(action(w, "actionLineTool")));
-        QCOMPARE(p->buttonFor(action(w, "actionCloudTool")), p->buttonFor(action(w, "actionNorthArrowTool")));
-        QCOMPARE(p->buttonFor(action(w, "actionElevationTool")), p->buttonFor(action(w, "actionSectionTool")));
-        action(w, "actionRadialDimensionTool")->trigger(); // the last one used shows on the flyout
-        QCOMPARE(dims->defaultAction(), action(w, "actionRadialDimensionTool"));
-        w.setTool(kimbim::MainWindow::Tool::None);
-        QCOMPARE(p->columns(), 2);
-        QWidget* inner = p->findChild<QScrollArea*>()->widget();
-        QVERIFY2(inner->sizeHint().height() <= 800, qPrintable(QString::number(inner->sizeHint().height())));
+        QCOMPARE(p->tools(), kimbim::Preferences::defaultToolbar());
+        QCOMPARE(p->buttons().size(), p->tools().size()); // each default is a real tool
+        QCOMPARE(p->columns(), 1);
+        QVERIFY2(p->findChild<QScrollArea*>()->widget()->sizeHint().height() <= 700,
+            qPrintable(QString::number(p->findChild<QScrollArea*>()->widget()->sizeHint().height())));
+        p->buttonFor(action(w, "actionWallTool"))->click();
+        QCOMPARE(w.tool(), kimbim::MainWindow::Tool::Wall);
+        p->buttonFor(action(w, "actionSelectTool"))->click();
+        QCOMPARE(w.tool(), kimbim::MainWindow::Tool::None);
+        p->setTools({"actionDuct", "actionSelectTool"}); // kept as the user's preference
+        QCOMPARE(w.preferences().toolbarTools(), QStringList({"actionDuct", "actionSelectTool"}));
+        QVERIFY(p->buttonFor(action(w, "actionDuct")));
 
         ads::CDockWidget* tree = w.dockLayout()->manager()->findDockWidget("tree");
         QVERIFY(!tree->icon().isNull());
@@ -927,8 +929,16 @@ private slots:
         action(w, "actionFindSelect")->trigger();
         QVERIFY(w.dockLayout()->isPanelShown(QStringLiteral("findselect")));
         QCOMPARE(w.dockLayout()->manager()->findDockWidget("findselect")->dockAreaWidget(), tree->dockAreaWidget());
-        // The lone tool palette has no title row.
-        QVERIFY(!w.dockLayout()->manager()->findDockWidget("tools")->dockAreaWidget()->titleBar()->isVisible());
+        // The toolbar has a grip to drag it by; floated, it comes back from its menu.
+        ads::CDockWidget* tools = w.dockLayout()->manager()->findDockWidget("tools");
+        QVERIFY(tools->dockAreaWidget()->titleBar()->isVisible());
+        QVERIFY2(tools->dockAreaWidget()->width() <= 60, qPrintable(QString::number(tools->dockAreaWidget()->width())));
+        action(w, "actionFloatTools")->trigger();
+        QVERIFY(tools->isFloating());
+        action(w, "actionDockTools")->trigger();
+        QVERIFY(!tools->isFloating());
+        QCoreApplication::processEvents();
+        QVERIFY2(tools->dockAreaWidget()->width() <= 60, qPrintable(QString::number(tools->dockAreaWidget()->width())));
     }
 
     void aWindowLargerThanTheScreenIsClamped()
@@ -1701,6 +1711,75 @@ private slots:
         w.gitDialog(0);
     }
 
+    // D402-D405: the structure's dialog has the members, walls, slabs and footings, and the code and the loads at hand.
+    void structureDialog()
+    {
+        kimbim::MainWindow w(nullptr, true);
+        QVERIFY(w.newProject());
+        auto& py = kimbim::PythonEngine::instance();
+        const auto call = [&py](const char* f, const QStringList& a) { return py.callJson(f, a, nullptr).object(); };
+        const auto type = [&](const char* f) { return call(f, {}).value("types").toArray().first().toObject().value("guid").toString(); };
+        const QString level = call("storeys", {}).value("storeys").toArray().first().toObject().value("guid").toString();
+        const QString upper = call("add_storey", {"Level 2", "3.0"}).value("guid").toString();
+        const QVector<QPointF> c{{0, 0}, {5, 0}, {5, 5}, {0, 5}};
+        const auto n = [](double v) { return QString::number(v); };
+        for (int i = 0; i < 4; ++i) {
+            const QPointF a = c[i], b = c[(i + 1) % 4];
+            QVERIFY(call("create_column", {level, type("column_types"), n(a.x()), n(a.y()), "3.0"}).value("ok").toBool());
+            QVERIFY(call("create_beam", {level, type("beam_types"), n(a.x()), n(a.y()), n(b.x()), n(b.y()), "3.0"}).value("ok").toBool());
+        }
+        QVERIFY(call("create_slab", {upper, type("slab_types"), "[[0,0],[5,0],[5,5],[0,5]]"}).value("ok").toBool());
+        bool seen = false;
+        QTimer::singleShot(0, &w, [&] {
+            auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(d);
+            const auto done = qScopeGuard([d] { d->reject(); });
+            auto* show = d->findChild<QComboBox*>("engineeringTarget");
+            auto* table = d->findChild<QTableWidget*>("engineeringTable");
+            QVERIFY(show && table);
+            QCOMPARE(table->rowCount(), 8);
+            if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                d->grab().save(shot + "/structure.png");
+            show->setCurrentIndex(show->findData("slabs"));
+            QCOMPARE(table->rowCount(), 1);
+            show->setCurrentIndex(show->findData("footings"));
+            QCOMPARE(table->rowCount(), 4);
+            d->findChild<QDoubleSpinBox*>("structureWind")->setValue(35.0);
+            auto* code = d->findChild<QComboBox*>("structureCode");
+            code->setCurrentIndex(code->findData("cirsoc"));
+            emit code->activated(code->currentIndex());
+            const QJsonObject s = call("engineering_settings", {"structure_settings"}).value("settings").toObject();
+            QCOMPARE(s.value("wind_speed").toDouble(), 35.0);
+            QCOMPARE(s.value("design_code").toString(), QStringLiteral("cirsoc"));
+            QCOMPARE(s.value("uls").toObject().value("G").toDouble(), 1.2);
+            if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                d->grab().save(shot + "/footings.png");
+            seen = true;
+        });
+        action(w, "actionAnalyseStructure")->trigger();
+        QVERIFY(seen);
+
+        seen = false;
+        QTimer::singleShot(0, &w, [&] {
+            auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(d);
+            const auto done = qScopeGuard([d] { d->reject(); });
+            d->findChild<QComboBox*>()->setCurrentIndex(5); // structure
+            auto* table = d->findChild<QTableWidget*>("engineeringSettingsTable");
+            for (int i = 0; i < table->rowCount(); ++i)
+                if (table->item(i, 0)->text() == QLatin1String("second_order")) {
+                    auto* box = qobject_cast<QComboBox*>(table->cellWidget(i, 1));
+                    QVERIFY(box);
+                    QCOMPARE(box->count(), 3);
+                    seen = true;
+                }
+            if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                d->grab().save(shot + "/settings.png");
+        });
+        action(w, "actionEngineeringSettings")->trigger();
+        QVERIFY(seen);
+    }
+
     // Slice 8: versioned projects: enable, save versions, history, compare colours, options.
     void versionedProjectFlow()
     {
@@ -1766,6 +1845,93 @@ private slots:
         QCOMPARE(versions->text(), QStringLiteral("Option B"));
         QCOMPARE(w.viewport()->elementCount(), 1);
         QVERIFY(w.close());
+    }
+
+    // D399: the stored policy of the project's server. A member on the protected option is told once which
+    // areas need approval, and Save version offers a new option; the work goes there.
+    void protectedAreasWarnAndOfferAnOption()
+    {
+        auto call = [](const char* fn, const QStringList& args) {
+            return kimbim::PythonEngine::instance().callJson(fn, args, nullptr).object();
+        };
+        QTemporaryDir tmp;
+        const QString url = QStringLiteral("https://nicgit.example.com/ana/casa");
+        const QString file = QString::fromLatin1(QCryptographicHash::hash(url.toUtf8(), QCryptographicHash::Sha256).toHex().first(32));
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        const auto restore = qScopeGuard([&] { call("set_app_paths", {QString()}); });
+        QVERIFY(call("set_app_paths", {tmp.filePath("data")}).value("ok").toBool());
+        QVERIFY(QDir(tmp.path()).mkpath("data/policies"));
+        QFile policy(tmp.filePath("data/policies/" + file + ".json"));
+        QVERIFY(policy.open(QIODevice::WriteOnly));
+        policy.write(QJsonDocument(QJsonObject{{"url", url}, {"time", 1}, {"role", "member"}, {"default_option", "main"},
+            {"options", QJsonObject{{"main", QJsonObject{{"rules", "all"}, {"levels", "all"}, {"project", "all"}, {"graphics", "changes"}}}}}}).toJson());
+        policy.close();
+
+        QVERIFY(w.newProject());
+        QVERIFY(w.enableVersioning(tmp.filePath("casa")));
+        QVERIFY(w.setProjectSettings({{"check_clearance", 0.06}}));
+        QCoreApplication::processEvents();
+        auto* strip = w.findChild<kimbim::StatusStrip*>();
+        QVERIFY(strip);
+        const QString rules = QCoreApplication::translate("kimbim::MainWindow", "Rules");
+        const QString warning = QCoreApplication::translate("kimbim::MainWindow", "Needs approval from a lead: %1").arg(rules);
+        QVERIFY(strip->message() != warning); // no remote, no policy
+
+        QVERIFY(call("add_remote", {"origin", url + ".git"}).value("ok").toBool());
+        QVERIFY(w.setProjectSettings({{"check_clearance", 0.07}}));
+        QTRY_COMPARE(strip->message(), warning);
+        strip->showMessage(QString());
+        QVERIFY(w.setProjectSettings({{"check_clearance", 0.08}}));
+        QCoreApplication::processEvents();
+        QVERIFY(strip->message() != warning); // once
+
+        // Locks: on the levels, in the dialogs, and beside the settings of a protected area.
+        QVERIFY(!w.levelsBar()->combo()->itemIcon(0).isNull());
+        auto lockIn = [&](const char* name, const char* object, const char* shotName) {
+            bool found = false;
+            QTimer::singleShot(0, &w, [&] {
+                auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                if (!d)
+                    return;
+                auto* lock = d->findChild<QWidget*>(object);
+                found = lock && !lock->isHidden() && !lock->toolTip().isEmpty();
+                if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                    d->grab().save(shot + "/" + shotName + ".png");
+                d->reject();
+            });
+            action(w, name)->trigger();
+            return found;
+        };
+        QVERIFY(lockIn("actionPenSets", "policyLock", "lock-pens"));
+        QVERIFY(lockIn("actionLevels", "policyLock", "lock-levels"));
+        QVERIFY(lockIn("actionProjectSettings", "seaLevelLock", "lock-settings"));
+        QVERIFY(!lockIn("actionBuildingMaterials", "policyLock", "no-lock")); // types are not protected here
+
+        bool seen = false;
+        QTimer::singleShot(0, &w, [&] {
+            auto* d = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            QVERIFY(d);
+            auto done = qScopeGuard([d] { d->reject(); });
+            auto* option = d->findChild<QLineEdit*>("versionOption");
+            auto* save = d->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save);
+            QVERIFY(option && save);
+            QCOMPARE(d->findChild<QLabel*>("versionApproval")->text(), warning);
+            QCOMPARE(option->text(), QStringLiteral("main 2"));
+            option->clear();
+            QVERIFY(!save->isEnabled());
+            option->setText(QStringLiteral("Clearances"));
+            d->findChild<QLineEdit*>("versionMessage")->setText(QStringLiteral("Wider clearance"));
+            if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty())
+                d->grab().save(shot + "/save-version.png");
+            done.dismiss();
+            save->click();
+            seen = true;
+        });
+        action(w, "actionSaveVersion")->trigger();
+        QVERIFY(seen);
+        QVERIFY(w.windowTitle().contains(QStringLiteral("Clearances")));
+        QCOMPARE(w.history().size(), 2);
+        QVERIFY(!w.isDirty());
     }
 
     // M5 exit (Slice 22): two design options are created, edited separately, compared and combined
@@ -2256,6 +2422,155 @@ private slots:
         QVERIFY(!svg.isEmpty());
         QVERIFY(svg.contains("<svg"));
         QVERIFY(svg.contains("<path"));
+    }
+
+    // D395: the bill of quantities on sheets, from one command.
+    void quantitySheetsAreMadeAndOpened()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        action(w, "actionQuantitySheets")->trigger(); // an empty model: nothing happens
+        auto& py = kimbim::PythonEngine::instance();
+        const auto sheets = [&py] { return py.callJson("sheets", {}, nullptr).object().value("sheets").toArray(); };
+        const int before = int(sheets().size());
+        w.setTool(kimbim::MainWindow::Tool::Wall);
+        w.wallTool()->setTolerance(0.05);
+        for (const QPointF& p : {QPointF(0, 0), QPointF(8, 0)})
+            w.wallTool()->click(p);
+        w.setTool(kimbim::MainWindow::Tool::None);
+        action(w, "actionQuantitySheets")->trigger();
+        QCOMPARE(int(sheets().size()), before + 1);
+        action(w, "actionQuantitySheets")->trigger(); // the same sheet again
+        QCOMPARE(int(sheets().size()), before + 1);
+        action(w, "actionUndo")->trigger();
+        action(w, "actionUndo")->trigger();
+        QCOMPARE(int(sheets().size()), before);
+    }
+
+    // D393: the palette's 2D tools draw on the elevation in the front tab, with its snaps and undo.
+    void toolsDrawOnAnElevation()
+    {
+        kimbim::MainWindow w(nullptr, /*quiet=*/true);
+        w.resize(1300, 850);
+        QVERIFY(w.newProject());
+        w.show();
+        QVERIFY(QTest::qWaitForWindowExposed(&w));
+        w.setTool(kimbim::MainWindow::Tool::Wall);
+        w.wallTool()->setTolerance(0.05);
+        for (const QPointF& p : {QPointF(0, 0), QPointF(8, 0)})
+            w.wallTool()->click(p);
+        w.setTool(kimbim::MainWindow::Tool::None);
+
+        auto& py = kimbim::PythonEngine::instance();
+        const auto south = [&py] {
+            for (const auto& v : py.callJson("drawings", {}, nullptr).object().value("drawings").toArray())
+                if (v.toObject().value("side").toString() == QLatin1String("south"))
+                    return v.toObject().value("guid").toString();
+            return QString();
+        };
+        if (south().isEmpty())
+            py.callJson("create_drawings", {}, nullptr);
+        const QString guid = south();
+        QVERIFY(!guid.isEmpty());
+        QVERIFY(w.openDrawing(guid));
+        kimbim::DrawingView* view = w.drawingView(guid);
+        QTRY_VERIFY_WITH_TIMEOUT(view->hasDrawing() && !view->isStale(), 60000);
+        QVERIFY(view->isDrawable());
+
+        // The pointer and view coordinates agree both ways, and the wall's corners snap.
+        const QPointF p(3.0, 1.5), back = view->widgetToView(view->viewToWidget(p));
+        QVERIFY(std::hypot(back.x() - p.x(), back.y() - p.y()) < 1e-6);
+        QVERIFY(!view->snapPoints().isEmpty());
+
+        const auto click = [view](QPointF at) {
+            QTest::mouseClick(view, Qt::LeftButton, {}, view->viewToWidget(at).toPoint());
+        };
+        w.setTool(kimbim::MainWindow::Tool::Line);
+        click({2.0, 1.0});
+        click({6.0, 1.0});
+        QTRY_COMPARE(view->marks().size(), 1);
+        QVERIFY(!view->isStale()); // the linework was not generated again
+        const QString line = view->marks().first().guid;
+        QVERIFY(view->svg().contains(line.toUtf8()));
+        const QVector<QPointF> ends = view->marks().first().curves.first();
+        QVERIFY(std::abs(std::abs(ends.first().x() - ends.last().x()) - 4.0) < 0.1);
+        QVERIFY(std::abs(ends.first().y() - 1.0) < 0.1);
+
+        w.setTool(kimbim::MainWindow::Tool::Dimension);
+        for (const QPointF& q : {QPointF(2.0, 1.0), QPointF(6.0, 1.0), QPointF(4.0, 2.0)})
+            click(q);
+        QTRY_COMPARE(view->marks().size(), 2);
+
+        // Without a tool a click selects the line, a drag moves it and Delete removes it.
+        w.setTool(kimbim::MainWindow::Tool::None);
+        QVERIFY(!w.viewport()->isVisible());
+        click({3.0, ends.first().y()});
+        QCOMPARE(view->selectedMark(), line);
+        QCOMPARE(w.selection(), QStringList{line});
+        const QPoint from = view->viewToWidget({3.0, ends.first().y()}).toPoint();
+        QTest::mousePress(view, Qt::LeftButton, {}, from);
+        QTest::mouseMove(view, from + QPoint(0, 30));
+        QTest::mouseRelease(view, Qt::LeftButton, {}, from + QPoint(0, 30));
+        const auto lineY = [&] {
+            for (const auto& m : view->marks())
+                if (m.guid == line)
+                    return m.curves.first().first().y();
+            return 1e9;
+        };
+        QTRY_VERIFY(lineY() < ends.first().y() - 0.01);
+        action(w, "actionDelete")->trigger();
+        QTRY_COMPARE(view->marks().size(), 1);
+        action(w, "actionUndo")->trigger();
+        QTRY_COMPARE(view->marks().size(), 2);
+
+        // D401: a handle of the selected line moves its end; Trim cuts it at a drawn line.
+        const auto mark = [&](const QString& guid) {
+            for (const auto& m : view->marks())
+                if (m.guid == guid)
+                    return m;
+            return kimbim::DrawingView::Mark{};
+        };
+        const double y = mark(line).points.first().y();
+        click({3.0, y});
+        QCOMPARE(view->selectedMark(), line);
+        const QPointF end = mark(line).points.last();
+        QVERIFY(view->handleAt(view->viewToWidget(end)).has_value());
+        const QPoint grip = view->viewToWidget(end).toPoint();
+        QTest::mousePress(view, Qt::LeftButton, {}, grip);
+        QTest::mouseMove(view, grip + QPoint(-40, -25));
+        QTest::mouseRelease(view, Qt::LeftButton, {}, grip + QPoint(-40, -25));
+        QTRY_VERIFY(mark(line).points.last().y() > y + 0.01);
+        QCOMPARE(mark(line).points.first().y(), y);
+        action(w, "actionUndo")->trigger();
+        QTRY_COMPARE(mark(line).points.last(), end);
+
+        w.setTool(kimbim::MainWindow::Tool::Line);
+        click({4.0, 0.3});
+        click({4.0, 2.7});
+        QTRY_COMPARE(view->marks().size(), 3);
+        w.setTool(kimbim::MainWindow::Tool::Trim);
+        click({4.0, 2.4});
+        click({3.0, y}); // the side to keep
+        QTRY_VERIFY(std::abs(mark(line).points.last().x() - 4.0) < 0.1);
+
+        // Alt+click with the Fill tool fills the wall's face; the Tag tool names the wall.
+        w.setTool(kimbim::MainWindow::Tool::Fill);
+        QTest::mouseClick(view, Qt::LeftButton, Qt::AltModifier, view->viewToWidget({7.0, 2.8}).toPoint());
+        QTRY_COMPARE(view->marks().size(), 4);
+        w.setTool(kimbim::MainWindow::Tool::Tag);
+        click({7.0, 2.5});
+        QTRY_COMPARE(view->marks().size(), 5);
+
+        if (const QString shot = qEnvironmentVariable("SHOT"); !shot.isEmpty()) {
+            w.setTool(kimbim::MainWindow::Tool::None);
+            click({3.4, y});
+            view->grab().save(shot + "/elevation.png");
+        }
+        // The options strip is on the drawing while a tool draws; closing the tab keeps it alive.
+        w.setTool(kimbim::MainWindow::Tool::Line);
+        emit w.dockLayout()->closeRequested(w.dockLayout()->current());
+        w.setTool(kimbim::MainWindow::Tool::Line);
+        w.setTool(kimbim::MainWindow::Tool::None);
     }
 
     void sectionPathsAndObliqueCuts()
@@ -3395,25 +3710,6 @@ private slots:
         QVERIFY(w.close());
     }
 
-    // D92: related tools share a flyout button.
-    void relatedToolsShareFlyouts()
-    {
-        kimbim::MainWindow w(nullptr, /*quiet=*/true);
-        QVERIFY(w.newProject());
-        auto* p = w.toolPalette();
-        auto act = [&w](const char* name) { return w.findChild<QAction*>(QLatin1String(name)); };
-        QAction* split = act("actionSplitTool");
-        QAction* trim = act("actionTrimTool");
-        QAction* join = act("actionJoinTool");
-        QAction* slab = act("actionSlabTool");
-        QAction* opening = act("actionSlabOpeningTool");
-        QVERIFY(split && trim && join && slab && opening);
-        QVERIFY(p->buttonFor(split) == p->buttonFor(trim) && p->buttonFor(trim) == p->buttonFor(join));
-        QVERIFY(p->buttonFor(slab) == p->buttonFor(opening));
-        QVERIFY(p->buttonFor(split)->menu() && p->buttonFor(split)->menu()->actions().size() == 3);
-        QVERIFY(p->buttonFor(slab)->menu() && p->buttonFor(slab)->menu()->actions().size() == 2);
-    }
-
     // D92: on a small screen the side panels shrink first, when asked.
     void panelsShrinkFirstWhenAsked()
     {
@@ -3428,12 +3724,10 @@ private slots:
         w.resize(900, 700);
         QApplication::processEvents();
         QVERIFY(widths.count() >= 1);
-        QCOMPARE(widths.last().at(0).toInt(), 168); // the tool palette shrinks first
-        QCOMPARE(widths.last().at(1).toInt(), 220); // and the panels
+        QCOMPARE(widths.last().at(1).toInt(), 220); // the panels shrink
         w.resize(1300, 800);
         QApplication::processEvents();
-        QCOMPARE(widths.last().at(0).toInt(), 216); // back to their normal width
-        QCOMPARE(widths.last().at(1).toInt(), 280);
+        QCOMPARE(widths.last().at(1).toInt(), 280); // back to their normal width
     }
 
     void projectSettingsDialogReportsOnlyChanges()

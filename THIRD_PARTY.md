@@ -17,12 +17,13 @@ NicBim is GPL-3.0-or-later. These are the components it uses, how each is linked
 | odfpy | Apache-2.0 | IfcTester's ODS report (installed, not offered) | Dynamic |
 | bcf-client | LGPL-3.0-or-later | IfcTester's BCF report (installed, not offered yet) | Dynamic |
 | Flask | BSD-3-Clause | IfcTester's web app (installed as its dependency, never started) | Dynamic |
-| ezdxf (and pyparsing, fonttools) | MIT | Drawings and sheets exported to DXF (D83) | Dynamic |
+| ezdxf (and pyparsing, fonttools) | MIT | Drawings and sheets exported to DXF (D83); fontTools also reads the family name of a project's font files (D419) | Dynamic |
 | pypdfium2 (and PDFium) | Apache-2.0 / BSD-3-Clause (PDFium: BSD-3-Clause, Apache-2.0) | PDF underlay pages rendered to images (D85) | Dynamic |
 | PyMuPDF (and MuPDF) | AGPL-3.0-or-later (combines with GPL-3.0-or-later under GPLv3 §13) | PDF vector linework for vector underlays (D132) | Dynamic |
 | lazrs-python (and lazrs) | MIT / Apache-2.0 | LAZ (compressed LAS) point-cloud import (D132) | Dynamic |
 | libe57format | BSD-3-Clause | E57 point-cloud import through the `e57dump` C++ bridge (D148) | Dynamic (helper executable) |
 | pyassimp (and Assimp) | BSD-3-Clause | Binary FBX mesh import (D133) | Dynamic |
+| Anthropic Python SDK (`anthropic`) 2.12 (macOS: 2.25) and its dependencies `docstring_parser`, `jiter`, `sniffio`, `distro` | MIT (`distro` and later versions of the SDK: Apache-2.0) | Studio agents with an Anthropic model (D423); loaded only when that provider is used | Dynamic (Python module) |
 | MCP Python SDK (`mcp`, `mcp-types`) 2.3 | MIT | `kimbim mcp`: the agent tools as an MCP server for AI clients (D102) | Dynamic (Python module) |
 | anyio, httpx, pydantic, starlette, sse-starlette, uvicorn, jsonschema, PyJWT, rich, typer, opentelemetry-api, cryptography, pywin32 (and their dependencies) | MIT / BSD-3-Clause / Apache-2.0 / PSF-2.0 | Dependencies of the MCP SDK (only its stdio server is used) | Dynamic |
 | Git | GPL-2.0-only (program) | `git fast-import`, repack, branch | Separate program |

@@ -19,7 +19,9 @@ QString renovationLabel(const QString& key);
 
 // Properties of the selection (one or many elements, M2): name, property sets and quantities.
 // Values shared by all selected elements are shown; differing ones show "(varies)". Editing a
-// value applies it to every selected element (bulk edit). IFC names and values are never translated.
+// value applies it to every selected element (bulk edit). D391: it starts with what an architect asks for
+// (type, level, sizes, areas, volume, in the project's units), the common properties follow with readable
+// names (the IFC name is in the tooltip), and every other property set sits in a closed "IFC data" group.
 class PropertiesPanel : public QWidget {
     Q_OBJECT
 public:
@@ -54,6 +56,9 @@ signals:
     void customiseCopyRequested();     // D101: Customise a copy..., beside Edit...
 
 private:
+    void addPset(QTreeWidgetItem* parent, const QString& name, const QJsonObject& props, const QJsonObject& merged);
+    void addSummary(QTreeWidgetItem* element, const QJsonObject& merged);
+    void addQuantities(QTreeWidgetItem* group, const QJsonArray& quantities);
     void onItemChanged(QTreeWidgetItem* item, int column);
     void showContextMenu(const QPoint& pos);
 
@@ -62,6 +67,7 @@ private:
     QComboBox* m_status = nullptr;
     QComboBox* m_material = nullptr;
     bool m_building = false;
+    bool m_ifcDataOpen = false; // the "IFC data" group stays as the user left it
 };
 
 } // namespace kimbim

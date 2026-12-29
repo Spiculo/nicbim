@@ -20,8 +20,8 @@ Three items need a business or scope decision before they can reach L2:
 
 - **RVT/RFA exchange** needs a proprietary SDK or an Autodesk agreement. That conflicts with the
   project rule against proprietary dependencies in the GPL core ([06](06-reuse-and-licensing.md)).
-- **Worksharing** needs a security and permissions model. [08](08-future.md) currently says
-  "security is not a goal".
+- **Worksharing** needs a security and permissions model. [33](33-organization-policy.md) (D399) defines it
+  for protected options on NicGit. Live sessions, leases and worksets still need one.
 - **Cloud/CDE** means a hosted server product. NicGit can close the workflow gap; it cannot be
   Autodesk Construction Cloud.
 
@@ -479,7 +479,7 @@ budget; the benchmark runs in CI on a reference machine.
 | Gate | Question | Options | Recommendation | Blocks |
 |---|---|---|---|---|
 | **G1** | How do we exchange RVT/RFA? | A. Optional proprietary reader on ODA BIM plus an optional Revit add-in for write, separate distribution; B. IFC-only with better mapping; C. APS cloud translation | **A** if Revit exchange is a product requirement; otherwise B | W0 |
-| **G2** | Do we change "security is not a goal" to support worksharing? | A. Central sessions with auth, worksets, leases and roles; B. keep Git-only and accept the gap | **A**, with AGPL server components | W2, W10 |
+| **G2** | Do we change "security is not a goal" to support worksharing? | A. Central sessions with auth, worksets, leases and roles; B. keep Git-only and accept the gap | **A**, with AGPL server components. **Partly decided (D399):** roles and approval for protected options ([33](33-organization-policy.md)). Open: live sessions, leases, worksets | W2, W10 |
 | **G3** | Build or reuse a 2D constraint solver? | A. SolveSpace `libslvs` (GPL-3); B. FreeCAD `planegcs` (LGPL-2.1); C. build | **A or B after a 2-week spike** | W1 |
 | **G4** | Build or reuse rebar logic? | A. Port from Bonsai/IfcOpenShell if present; B. build on IFC entities | **A after a scan; B if no reusable code** | W3 |
 | **G5** | What is the CDE? | A. Self-hosted NicGit CDE (web viewer, issues, review); B. optional ACC connector | **A**; B only for enterprise demand | W10 |

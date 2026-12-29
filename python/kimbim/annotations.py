@@ -43,7 +43,7 @@ KINDS = {"text": (1, 1), "dimension": (3, None), "mark": (1, 1), "leader": (2, N
          # the annotation pack (D87, module symbols): tags, north arrows, scale bars, revision clouds,
          # angle, radius, diameter, level and spot-elevation dimensions
          **S.POINTS}
-EXTRA = D.EXTRA + S.EXTRA + ("Drawing", "AreaBoundary")  # pset keys beside Kind/Text/Points/Size/Pen
+EXTRA = D.EXTRA + S.EXTRA + ("Drawing", "AreaBoundary", "OnlyInDrawing", "InView")  # pset keys beside Kind/Text/Points/Size/Pen
 TEXT_SIZE = 2.5  # millimetres on paper (Slice 15: text size in paper units, doc 13)
 DRAWING_SCALE = 100  # 1:100 until drawings get a scale setting
 MARK_RADIUS = 0.4  # metres
@@ -428,11 +428,8 @@ def annotations(storey_guid: str) -> str:
                 if boundary is not None:
                     from . import areas
 
-                    boundary_points = world_points(boundary)
-                    if len(boundary_points) >= 3:
-                        data = ifcopenshell.util.element.get_pset(boundary, areas.AREA_PSET) or {}
-                        text = (f"{str(data.get('Scheme') or 'rentable').title()} "
-                                f"{areas._area_of(boundary_points):.2f} m²")
+                    if len(world_points(boundary)) >= 3:
+                        text = areas.tag_text(boundary)
             item = {"guid": a.GlobalId, "kind": kind, "text": text, "points": points, "size": size, "pen": pen}
             if kind == "detail":  # the drawing its marker calls out (drawings.create_detail)
                 item["drawing"] = extra_of(a).get("Drawing") or ""
@@ -476,7 +473,7 @@ def set_annotation_text(guid: str, text: str) -> str:
         a.Name = (text or S.NAMES.get(kind, kind))[:60]
         return 1, [a.GlobalId], []
 
-    return B._dump(B._run(action))
+    return B._dump(B._run(action, affects_drawings=not extra_of(a).get("InView")))
 
 
 def set_annotation_size(guid: str, size) -> str:
@@ -497,7 +494,7 @@ def set_annotation_size(guid: str, size) -> str:
         _set(a, kind, text, local, size)
         return 1, [a.GlobalId], []
 
-    return B._dump(B._run(action))
+    return B._dump(B._run(action, affects_drawings=not extra_of(a).get("InView")))
 
 
 def set_annotation_pen(guid: str, pen) -> str:
@@ -516,6 +513,27 @@ def set_annotation_pen(guid: str, pen) -> str:
 
     def action():
         _set(a, kind, text, local, size, pen)
+        return 1, [a.GlobalId], []
+
+    return B._dump(B._run(action, affects_drawings=not extra_of(a).get("InView")))
+
+
+def set_annotation_font(guid: str, font: str) -> str:
+    """The annotation's font (D419): a font role of the project ("body", "heading", its own) or a family
+    name. Empty returns it to the body font."""
+    a = A._by_guid(guid) if B._model is not None else None
+    data = _read(a) if a is not None and a.is_a("IfcAnnotation") else None
+    if data is None:
+        return A._fail("not an annotation")
+    from . import fonts
+
+    value = str(font or "").strip()
+    if value and (len(value) > 100 or fonts._BAD_FAMILY.search(value)):
+        return A._fail("a font is one role or family name, without quotes or commas")
+
+    def action():
+        pset = ifcopenshell.util.element.get_pset(a, PSET)
+        ifcopenshell.api.pset.edit_pset(B._model, pset=B._model.by_id(pset["id"]), properties={"Font": value or None})
         return 1, [a.GlobalId], []
 
     return B._dump(B._run(action))

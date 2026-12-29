@@ -109,6 +109,7 @@ struct PointPick {
     int count = 1;   // 0: as many as the user clicks, Enter finishes once there are `minimum`
     int minimum = 1;
     bool rectangle = false;
+    bool repeat = false; // D394: picking starts again after each one, until Esc
     QStringList hints; // one per point still to click
     QVector<QPointF> points;
     QString wall;

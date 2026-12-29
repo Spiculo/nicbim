@@ -25,6 +25,7 @@ MESSAGES = {
                          "es": "Esa configuración solo la puede cambiar el usuario."},
     "scripts_off": {"en": "Scripts are turned off for this project.",
                     "es": "Los scripts están desactivados en este proyecto."},
+    "declined": {"en": "The user declined the change.", "es": "El usuario rechazó el cambio."},
     "needs_app": {"en": "This needs the NicBim app to be running.",
                   "es": "Esto requiere que la aplicación NicBim esté en ejecución."},
     "render_failed": {"en": "The view could not be rendered.", "es": "No se pudo generar la vista."},

@@ -47,6 +47,8 @@ flask = "*"
 typing_extensions = "*"
 # MCP server for AI agents (D102): the official Python SDK, MIT (pulls anyio, httpx, pydantic, starlette...)
 mcp = ">=2.3,<3"
+# Studio agent sessions (D423): the official Anthropic SDK, MIT (Apache-2.0 in later versions)
+anthropic = ">=2.12,<3"
 isodate = ">=0.7.2,<0.8"
 # Point clouds: LAZ decompression (lazrs, MIT) and PDF vector linework for underlays (PyMuPDF, AGPL-3.0,
 # compatible with this GPL-3.0 project through GPLv3 section 13). Guards in docs/decisions.md D132.
@@ -141,10 +143,12 @@ kimbim = { cmd = "python -m kimbim", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/py
 # result at http://localhost:8090/.
 site-build = "python tools/build_site.py"
 site = "python tools/build_site.py && python -m http.server 8090 --directory build/site"
+# web/docs/command-reference.md, from `kimbim help --markdown`.
+site-commands = { cmd = "python tools/build_cli_reference.py", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/python" } }
 # Live protocol v0 development relay. Set LIVE_DEV_TOKEN first; defaults to 127.0.0.1:8095.
 live = "cargo run -p kimbim-live --bin kimbim-live"
 live-build = "cargo build -p kimbim-live --bin kimbim-live"
-live-test = { cmd = "pytest tests/python/test_live_client.py tests/python/test_live_e2e.py tests/python/test_live_runtime.py -q", depends-on = ["live-build"] }
+live-test = { cmd = "pytest tests/python/test_live.py tests/python/test_live_client.py tests/python/test_live_e2e.py tests/python/test_live_project.py tests/python/test_live_runtime.py tests/python/test_live_session.py -q", depends-on = ["build", "live-build"] }
 
 # Spike S2 (viewer): OCCT AIS viewer through pythonocc-core, same OCCT (8.0.1) as ifcopenshell 0.9
 [feature.s2.dependencies]

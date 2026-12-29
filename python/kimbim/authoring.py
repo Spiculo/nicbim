@@ -495,8 +495,12 @@ def delete_elements(guids_json: str) -> str:
     if B._model is None:
         return _fail("no model open")
     elements = [e for e in B._elements(guids_json) if e.is_a("IfcProduct")]
+    from . import viewdraft
+
+    # D393: deleting only what was drawn on a section or elevation keeps the generated drawings
+    flat = bool(elements) and all(e.is_a("IfcAnnotation") and viewdraft.in_view(e) for e in elements)
     try:
-        r = B._run(lambda: _delete_cascade(elements))
+        r = B._run(lambda: _delete_cascade(elements), affects_drawings=not flat)
     except LockedError as ex:
         return _fail(str(ex))
     except Exception as ex:
@@ -526,8 +530,10 @@ def _delete_cascade(elements) -> tuple:
                 openings.append(opening)
             for void in getattr(opening, "VoidsElements", ()) or ():
                 hosts.append(void.RelatingBuildingElement)
-    from . import sheets
+    from . import sheets, viewdraft
 
+    for e in [e for e in elements if drawgen.is_drawing(e)]:  # D393: a drawing takes what was drawn on it
+        elements += [a for a in viewdraft.drawn_on(e.GlobalId) if a not in elements]
     pinned = locked([*elements, *openings])
     if pinned:
         raise LockedError(f"{len(pinned)} element(s) are locked")
@@ -1005,6 +1011,7 @@ def add_slab_edge(slab_guid: str, width=0.02, depth=0.2) -> str:
 
 
 CURTAIN_PSET = "KIMBIM_CurtainWall"
+PANEL_KINDS = ("glass", "vent", "solid", "open")  # vent (D406): glass with a part that opens
 
 
 def _curtain_bounds(length: float, spacing: float, spacings=None) -> list:
@@ -1065,8 +1072,10 @@ def _curtain_members(f, wall, p1, p2, base, height, spacing, mullion_width=0.05,
     def member(name, along, z, length_, height_, thickness_, profile="rectangle"):
         m = ifcopenshell.api.root.create_entity(f, ifc_class="IfcMember", name=name)
         if profile == "circle":
-            origin = f.createIfcAxis2Placement2D(f.createIfcCartesianPoint((0.0, 0.0)), None)
-            circle = f.createIfcCircleProfileDef("AREA", None, origin, min(length_, thickness_) / 2.0)
+            unit = _scale()  # a profile is in the project's unit; centred where the rectangle would be
+            origin = f.createIfcAxis2Placement2D(
+                f.createIfcCartesianPoint((length_ / 2.0 / unit, thickness_ / 2.0 / unit)), None)
+            circle = f.createIfcCircleProfileDef("AREA", None, origin, min(length_, thickness_) / 2.0 / unit)
             rep = ifcopenshell.api.geometry.add_profile_representation(
                 f, context=_body_context(), profile=circle, depth=height_)
         else:
@@ -1085,7 +1094,8 @@ def _curtain_members(f, wall, p1, p2, base, height, spacing, mullion_width=0.05,
     for t in _curtain_bounds(length, spacing, spacings)[:-1]:
         member("Curtain wall mullion", t, base, mullion_width, height, mullion_depth,
                mullion_profile)
-    member("Curtain wall mullion", max(length - mullion_width, 0.0), base, mullion_width, height, mullion_depth)
+    member("Curtain wall mullion", max(length - mullion_width, 0.0), base, mullion_width, height, mullion_depth,
+           mullion_profile)
     member("Curtain wall bottom rail", 0.0, base, length, rail_depth, rail_depth)
     member("Curtain wall top rail", 0.0, base + height - rail_depth, length, rail_depth, rail_depth)
     return parts
@@ -1114,7 +1124,7 @@ def _parse_panels(value) -> dict:
         if not isinstance(item, dict):
             continue
         kind = str(item.get("kind") or "glass").lower()
-        if kind not in ("glass", "solid", "open"):
+        if kind not in PANEL_KINDS:
             kind = "glass"
         entry = {"kind": kind}
         if item.get("thickness") is not None:
@@ -1369,8 +1379,8 @@ def update_curtain_wall(guid: str, changes_json: str) -> str:
             if not isinstance(entry, dict):
                 return _fail("a panel override must be an object")
             kind = str(entry.get("kind") or (panels.get(str(index)) or {}).get("kind") or "glass").lower()
-            if kind not in ("glass", "solid", "open"):
-                return _fail("a panel kind is glass, solid or open")
+            if kind not in PANEL_KINDS:
+                return _fail("a panel kind is glass, vent, solid or open")
             update = {"kind": kind}
             if entry.get("thickness") is not None:
                 try:

@@ -248,6 +248,33 @@ private slots:
         QCOMPARE(w.viewport()->draftingCount(), 0);
     }
 
+    // D392: the Area tool makes the boundary and its tag in one step; a room separator is a 2D line.
+    void areaAndRoomSeparatorTools()
+    {
+        MainWindow w(nullptr, /*quiet=*/true);
+        QVERIFY(w.newProject());
+        w.findChild<QAction*>(QStringLiteral("actionPlanView"))->trigger();
+        kimbim::Viewport* v = w.viewport();
+        const int before = v->annotationCount();
+        w.setTool(MainWindow::Tool::Area);
+        auto* name = w.findChild<QLineEdit*>(QStringLiteral("areaName"));
+        QVERIFY(name && name->isVisibleTo(&w));
+        name->setText(QStringLiteral("Shop"));
+        for (const QPointF p : {QPointF(0, 0), QPointF(4, 0), QPointF(4, 3), QPointF(0, 3), QPointF(0, 0)})
+            emit v->workPointClicked(p, 0.01, Qt::NoModifier);
+        QCOMPARE(v->annotationCount(), before + 2); // the outline and the tag
+        QVERIFY(name->text().isEmpty());
+        w.findChild<QAction*>(QStringLiteral("actionUndo"))->trigger();
+        QCOMPARE(v->annotationCount(), before);
+
+        w.setTool(MainWindow::Tool::RoomSeparator);
+        QVERIFY(!name->isVisibleTo(&w));
+        for (const QPointF p : {QPointF(0, 0), QPointF(4, 0), QPointF(4, 0)}) // a double click ends it
+            emit v->workPointClicked(p, 0.01, Qt::NoModifier);
+        QCOMPARE(v->draftingCount(), 1);
+        w.setTool(MainWindow::Tool::None);
+    }
+
     // D92: dragging a rectangle's corner can keep it rectangular.
     void rectangleGripsKeepItRectangularWhenAsked()
     {

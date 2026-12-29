@@ -39,7 +39,7 @@ KEY = "schedules"
 # Attributes a schedule can show; the editable ones are written back from the table.
 ATTRIBUTES = ["Name", "Tag", "LongName", "Description", "ObjectType", "PredefinedType", "GlobalId"]
 EDITABLE_ATTRIBUTES = {"Name", "Tag", "LongName", "Description", "ObjectType"}
-INFO = ["class", "type", "level", "material", "key", "key_schedule"]  # W5.4: applied key schedule values
+INFO = ["class", "category", "type", "level", "material", "key", "key_schedule", "price_unit"]  # W5.4: applied key schedule values
 # Quantity name -> (kind, summed when merging)
 QUANTITIES = {
     "length": ("length", True), "height": ("length", False), "width": ("length", False),
@@ -47,12 +47,15 @@ QUANTITIES = {
     "inside_face_length": ("length", True), "outside_face_length": ("length", True),
     "area": ("area", True), "gross_area": ("area", True),
     "gross_side_area": ("area", True), "net_side_area": ("area", True), "opening_area": ("area", True),
+    "surface_area": ("area", True),  # D395: every face of the element's body
     "volume": ("volume", True), "gross_volume": ("volume", True), "count": ("count", True),
+    "price": ("money", False), "cost": ("money", True),  # D400: from the project's cost rates
 }
 LABELS = {  # English labels; the app translates these (custom labels show as typed)
     "attribute:Name": "Name", "attribute:Tag": "Mark", "attribute:LongName": "Long name",
     "attribute:Description": "Description", "attribute:ObjectType": "Object type",
     "attribute:PredefinedType": "Predefined type", "attribute:GlobalId": "GlobalId",
+    "info:category": "Kind", "info:price_unit": "Unit", "quantity:price": "Unit price", "quantity:cost": "Cost",
     "info:class": "Class", "info:type": "Type", "info:level": "Level", "info:material": "Building material",
     "info:key": "Key", "info:key_schedule": "Key schedule",
     "quantity:length": "Length", "quantity:height": "Height", "quantity:width": "Width",
@@ -61,6 +64,7 @@ LABELS = {  # English labels; the app translates these (custom labels show as ty
     "quantity:inside_face_length": "Inside face length", "quantity:outside_face_length": "Outside face length",
     "quantity:gross_area": "Gross area", "quantity:gross_side_area": "Gross side area",
     "quantity:net_side_area": "Net side area", "quantity:opening_area": "Opening area",
+    "quantity:surface_area": "Surface area",
     "quantity:volume": "Volume", "quantity:gross_volume": "Gross volume", "quantity:count": "Count",
 }
 
@@ -800,6 +804,7 @@ def _geometry(elements) -> dict:
     cache = _geo_cache["values"]
     todo = [e for e in elements if e.GlobalId not in cache and getattr(e, "Representation", None)]
     floors = {e.GlobalId for e in todo if _family(e) in ("IfcSlab", "IfcSpace", "IfcCovering")}
+    roofs = {e.GlobalId for e in todo if e.is_a("IfcRoof")}
     if todo:
         st = ifcopenshell.geom.settings()
         it = ifcopenshell.geom.iterator(st, B._model, max(1, min(8, multiprocessing.cpu_count())), include=todo)
@@ -810,6 +815,9 @@ def _geometry(elements) -> dict:
                 try:
                     v = {"volume": abs(float(S.get_volume(g))), "height": float(S.get_z(g))}
                     v["gross_volume"] = v["volume"]
+                    v["surface_area"] = float(S.get_area(g))
+                    if shape.guid in roofs:  # D395: the slope's own area, not its plan
+                        v["area"] = v["gross_area"] = float(S.get_side_area(g, axis="Z", angle=85))
                     if shape.guid in floors:
                         v["footprint"] = float(S.get_footprint_area(g))
                 except Exception:
@@ -953,9 +961,25 @@ def _stair_part(e) -> bool:
     return whole is not None and (whole.is_a("IfcStair") or whole.is_a("IfcRamp"))
 
 
-def collect_elements(elements, fields, ctx: _Ctx | None = None) -> list[dict]:
-    """The field values of these elements (D87's tags use it): one record per element, as _collect."""
+def collect_elements(elements, fields, ctx: _Ctx | None = None, geometry: bool = True) -> list[dict]:
+    """The field values of these elements (D87's tags use it): one record per element, as _collect.
+    `geometry` false leaves out what only a tessellated shape could tell (D391: large selections)."""
     ctx = ctx or _Ctx()
+    money = [f for f in fields if field_key(f) in ("quantity:price", "quantity:cost", "info:price_unit")]
+    if money:  # D400, D412: the cost estimate's, before the formulas see them
+        from . import costing
+
+        prices = costing.prices(elements)
+        rest = [f for f in fields if f not in money]
+        formulas = [f for f in rest if f.get("source") == "formula"]
+        records = collect_elements(elements, [f for f in rest if f not in formulas], ctx, geometry)
+        for e, rec in zip(elements, records):
+            unit, price, amount = prices.get(e.id(), (None, None, None))
+            rec["values"].update({"info:price_unit": unit, "quantity:price": price,
+                                  "quantity:cost": None if price is None or amount is None else price * amount})
+            for f in formulas:
+                rec["values"][field_key(f)] = _formula_value(f.get("name"), rec["values"])
+        return records
     _values_cache.clear()
     wanted_q = {f["name"] for f in fields if f.get("source") == "quantity"} - {"count"}
     records, missing = [], []
@@ -972,6 +996,10 @@ def collect_elements(elements, fields, ctx: _Ctx | None = None) -> list[dict]:
             elif src == "info":
                 if name == "class":
                     values[k] = e.is_a()
+                elif name == "category":
+                    from . import quantitysheets
+
+                    values[k] = quantitysheets.category(e)
                 elif name == "material":
                     from . import materials
 
@@ -1012,9 +1040,9 @@ def collect_elements(elements, fields, ctx: _Ctx | None = None) -> list[dict]:
         storey = storey or _level(e)
         rec = {"guid": e.GlobalId, "values": values, "elevation": ctx.elevation(storey)}
         records.append(rec)
-        if any(values.get(f"quantity:{n}") is None for n in wanted_q & _geometric(family)):
+        if any(values.get(f"quantity:{n}") is None for n in wanted_q & _geometric(family, e)):
             missing.append((e, rec, family, quantities or {}))
-    if missing:  # the last resort: one geometry pass for every element still lacking a quantity
+    if missing and geometry:  # the last resort: one geometry pass for every element still lacking a quantity
         geo = _geometry([m[0] for m in missing])
         for e, rec, family, q in missing:
             g = dict(geo.get(e.GlobalId, {}))
@@ -1026,7 +1054,7 @@ def collect_elements(elements, fields, ctx: _Ctx | None = None) -> list[dict]:
                          gross_volume=gross * q["thickness"])
             elif family in ("IfcSlab", "IfcSpace", "IfcCovering") and g.get("footprint"):
                 g.update(area=g["footprint"], gross_area=g["footprint"])
-            for n in wanted_q & _geometric(family):
+            for n in wanted_q & _geometric(family, e):
                 k = f"quantity:{n}"
                 if rec["values"].get(k) is None and g.get(n) is not None:
                     rec["values"][k] = g[n]
@@ -1037,13 +1065,13 @@ def collect_elements(elements, fields, ctx: _Ctx | None = None) -> list[dict]:
     return records
 
 
-def _geometric(family: str) -> set:
+def _geometric(family: str, e=None) -> set:
     """Quantities the geometry pass can supply for this kind of element."""
     if family == "IfcWall":
-        return {"volume", "gross_volume", "height", "gross_side_area", "net_side_area"}
-    if family in ("IfcSlab", "IfcSpace", "IfcCovering"):
-        return {"volume", "gross_volume", "height", "area", "gross_area"}
-    return {"volume", "gross_volume", "height"}
+        return {"volume", "gross_volume", "height", "gross_side_area", "net_side_area", "surface_area"}
+    if family in ("IfcSlab", "IfcSpace", "IfcCovering") or (e is not None and e.is_a("IfcRoof")):
+        return {"volume", "gross_volume", "height", "area", "gross_area", "surface_area"}
+    return {"volume", "gross_volume", "height", "surface_area"}
 
 
 def _qto_scale(name: str, ctx: _Ctx) -> float:
@@ -1363,6 +1391,8 @@ def unit_suffix(kind: str, unit: str) -> str:
         return f" ({unit}²)"
     if kind == "volume":
         return f" ({unit}³)"
+    if kind == "money" and (currency := str(settings.current().get("currency") or "")):
+        return f" ({currency})"
     return ""
 
 

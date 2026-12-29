@@ -543,6 +543,31 @@ def _run(action, affects_drawings: bool = True) -> dict:
     return _commit(*changed, affects_drawings=affects_drawings)
 
 
+def _one_step(action, look=None):
+    """Run `action()`, which can call other commands and returns a count, as one undo step. With `look`, roll it back
+    instead and return what `look()` saw in the changed model."""
+    global _step
+    if _step is not None:
+        raise RuntimeError("a step is open")
+    _begin()
+    _step = ([], [])  # the commands called inside join it
+    try:
+        count = action()
+        removed = list(dict.fromkeys(_step[1]))
+        changed = [g for g in dict.fromkeys(_step[0]) if g not in removed]
+        _step = None
+        result = _follow_ups(count, changed, removed)
+        seen = look() if look is not None else None
+    except BaseException as failure:
+        _step = None
+        _abort(failure)
+        raise
+    if look is None:
+        return _commit(*result)
+    _abort(RuntimeError("a trial"))
+    return seen
+
+
 def _run_settings(action, affects_drawings: bool = False) -> dict:
     """Run `action()` as one undoable transaction whose settings change is undone with it (D92: underlay
     edits). `action()` returns the usual count (or tuple); the settings it changes are snapshotted."""
@@ -556,11 +581,23 @@ def _run_settings(action, affects_drawings: bool = False) -> dict:
         _pending_settings = None
 
 
+_before_step: list = [[], []]  # ifcopenshell's history and future when the open step began
+
+
 def _begin() -> None:
     """Open the transaction of one undo step (`_run`, and the console's `edit()`)."""
     if _inconsistent:
         raise RuntimeError(INCONSISTENT)
     _model.begin_transaction()
+    _before_step[:] = list(_model.history), _model.future
+
+
+def _drop_step() -> None:
+    """Roll back the open step. The steps before it can be undone and redone as if it had not been: ending a transaction
+    empties ifcopenshell's list of steps to redo."""
+    _model.end_transaction()
+    _model.undo()
+    _model.history[:], _model.future = _before_step
 
 
 def _follow_ups(count, geo_changed, geo_removed) -> tuple:
@@ -573,9 +610,7 @@ def _follow_ups(count, geo_changed, geo_removed) -> tuple:
 def _end_step_without_change() -> None:
     """Close a step whose transaction changed nothing and drop it from the history, so a run that made no
     change leaves no empty undo step (D92)."""
-    _model.end_transaction()
-    _model.undo()
-    _model.future.pop()
+    _drop_step()
 
 
 def _abort(failure: BaseException) -> None:
@@ -586,10 +621,8 @@ def _abort(failure: BaseException) -> None:
 
         settings.restore(_pending_settings)
         _pending_settings = None
-    _model.end_transaction()
     try:
-        _model.undo()
-        _model.future.pop()
+        _drop_step()
     except Exception:
         # ifcopenshell could not undo the partial transaction: say so, never carry on silently.
         _inconsistent = True
@@ -610,9 +643,22 @@ def _abort(failure: BaseException) -> None:
         raise RuntimeError(INCONSISTENT) from failure
 
 
-def _commit(count, geo_changed, geo_removed, affects_drawings: bool = True) -> dict:
+# Set by live_runtime while a manual live session is active: returns the GlobalIds a remote peer
+# has locked. The transaction is rolled back before it is committed when any changed element is locked.
+_live_locked = None
+
+
+def _commit(count, geo_changed, geo_removed, affects_drawings: bool = True,
+            check_locks: bool = True) -> dict:
     """Close the step's transaction and record it in the undo history."""
     global _next_id, _base_id, _base_drawing_id, _pending_settings
+    if check_locks and _live_locked is not None:
+        changed = list(dict.fromkeys([*geo_changed, *geo_removed]))
+        locked = _live_locked(changed)
+        if locked:
+            message = "locked by a live peer: " + ", ".join(locked[:3])
+            _abort(RuntimeError(message))
+            raise RuntimeError(message)
     _model.end_transaction()
     _ids.append(_next_id)
     _deltas.append(list(dict.fromkeys([*geo_changed, *geo_removed])))
@@ -658,6 +704,15 @@ def _elements(guids_json: str) -> list:
         except RuntimeError:
             pass
     return out
+
+
+def _refuse_locked(elements) -> None:
+    """Hard lock for manual live sessions: a remote peer is editing these objects."""
+    if _live_locked is None:
+        return
+    locked = _live_locked([e.GlobalId for e in elements])
+    if locked:
+        raise RuntimeError("locked by a live peer: " + ", ".join(locked[:3]))
 
 
 def _model_content(elements) -> list:
@@ -828,6 +883,7 @@ def set_property(guids_json: str, pset: str, prop: str, value_json: str) -> str:
         return _dump({"ok": False, "error": "no model open"})
     try:
         elements = _elements(guids_json)
+        _refuse_locked(elements)
         value = json.loads(value_json)
         # Decide every element's IFC type and convert ALL values before touching the model,
         # so invalid input changes nothing (no partial edit, no undo step).
@@ -858,6 +914,7 @@ def remove_property(guids_json: str, pset: str, prop: str) -> str:
     if _model is None:
         return _dump({"ok": False, "error": "no model open"})
     targets = [e for e in _elements(guids_json) if _own_property(e, pset, prop) is not None]
+    _refuse_locked(targets)
 
     def action():
         for e in targets:
@@ -957,6 +1014,7 @@ def set_name(guids_json: str, name: str) -> str:
     if _model is None:
         return _dump({"ok": False, "error": "no model open"})
     elements = _elements(guids_json)
+    _refuse_locked(elements)
 
     def action():
         for e in elements:
@@ -1166,7 +1224,9 @@ def properties_multi(guids_json: str) -> str:
             present = [d[name] for d in per_dims if name in d]
             values = [round(v, 6) for v, _ in present]
             varies = len(present) != len(per_dims) or any(v != values[0] for v in values)
-            group[name] = {"value": None if varies else values[0], "varies": varies, "ifc_type": "IfcLengthMeasure",
+            # D391: a slope in % and the risers of a flight are listed with the dimensions but are no lengths
+            measure = "IfcReal" if name in ("Slope %", "Flight split") else "IfcLengthMeasure"
+            group[name] = {"value": None if varies else values[0], "varies": varies, "ifc_type": measure,
                            "editable": all(ed for _, ed in present), "source": "dimension", "type_value": None}
         psets = {authoring.DIMENSIONS: group, **psets}
     # D86/D100: a library object's parameters: a read-only summary (its type, then the first visible
@@ -1198,7 +1258,7 @@ def properties_multi(guids_json: str) -> str:
         psets = {**{k: v for k, v in psets.items() if k == authoring.DIMENSIONS}, library.PARAMETERS: group,
                  **{k: v for k, v in psets.items() if k != authoring.DIMENSIONS}}
     outdated = len(library._outdated(elements))  # D99: objects whose library definition changed
-    from . import renovation
+    from . import renovation, summary
 
     statuses = [renovation.status_of(e) for e in elements if not e.is_a("IfcAnnotation")]
     status = {"value": statuses[0] if statuses and len(set(statuses)) == 1 else None, "varies": len(set(statuses)) > 1}
@@ -1246,6 +1306,8 @@ def properties_multi(guids_json: str) -> str:
         "material": _materials.merged(elements),  # D96: the Material row (None: not shown)
         "classifications": _classifications.summary_for(elements),
         "psets": _with_settings(psets, elements),
+        **summary.heading(elements),  # D391: what the panel shows first
+        "quantities": summary.quantities(elements),
     }
     if outdated:
         payload["library_update"] = outdated
@@ -1375,6 +1437,7 @@ from . import areas as _areas  # noqa: E402
 from . import templates as _templates  # noqa: E402
 from . import guides as _guides  # noqa: E402
 from . import plugins as _plugins  # noqa: E402
+from . import policy as _policy  # noqa: E402
 from . import costing as _costing  # noqa: E402
 from . import sequencing as _sequencing  # noqa: E402
 from . import webshare as _webshare  # noqa: E402
@@ -1495,6 +1558,7 @@ _EXPORTS = {
         "overall_dimension",
         "grid_dimension",
         "annotations",
+        "set_annotation_font",
         "set_annotation_pen",
         "set_annotation_size",
         "set_annotation_text",
@@ -1589,13 +1653,23 @@ _EXPORTS = {
         "set_sheet_revision",
         "sheet_revision",
     ),
-    "areas": ("area_plan", "massing_report", "create_area_boundary", "mark_area_boundary", "area_boundaries",
+    "areas": ("area_plan", "massing_report", "create_area", "create_area_boundary", "mark_area_boundary", "area_boundaries",
               "delete_area_boundary", "create_area_tag", "area_color_scheme", "set_area_color_scheme"),
+    "structdiagrams": ("structure_diagrams",),
+    "naturalvent": ("natural_ventilation",),
+    "quantitysheets": ("quantity_sections", "create_quantity_sheets"),
+    "viewdraft": ("add_view_annotation", "view_annotations", "move_view_annotations", "delete_view_annotations",
+                  "redraw_view_drawing", "set_view_points", "trim_view_annotation", "offset_view_annotation",
+                  "fill_view_at", "element_at", "tag_on_view", "apply_fill"),
     "guides": ("add_guide", "clear_guides", "guides", "remove_guide"),
     "plugins": ("load_plugins", "plugins_folder", "plugins_state", "install_plugin", "plugin_registry",
                 "set_plugin_enabled", "uninstall_plugin", "verify_plugins"),
-    "costing": ("cost_estimate", "set_cost_rates"),
-    "sequencing": ("assign_phase", "delete_phase", "phases", "save_phase"),
+    "policy": ("policy_refresh", "policy_state"),  # D399
+    "costing": ("cost_estimate", "set_cost_rates", "set_cost_currency", "cost_over_time", "export_cost_ifc"),  # D213, D412
+    "sequencing": ("construction_schedule", "save_construction_task", "delete_construction_tasks",
+                   "assign_construction_task", "unassign_construction_task", "set_construction_calendar",
+                   "construction_unscheduled", "generate_construction_schedule", "import_construction_schedule",
+                   "construction_timeline", "construction_day", "construction_frames"),  # D411
     "webshare": ("export_web", "share_html"),
     "templates": (
         "view_templates",
@@ -1627,6 +1701,7 @@ _EXPORTS = {
     ),
     "rooms": (
         "create_room",
+        "create_room_separator",
         "edit_room",
         "export_room_schedule",
         "room_schedule",
@@ -1773,6 +1848,9 @@ _EXPORTS = {
         "set_show_on",
         "visible_on",
     ),
+    "rules": ("rule_choices", "rule_list", "save_rule", "change_rules", "propose_rules", "export_rules", "import_rules", "live_check"),  # D413
+    "exchange": ("review_file", "apply_changes"),  # D414
+    "generator": ("building_defaults", "generate_buildings", "create_building"),  # D415
     "checks": (
         "_write_sample_house",
         "cancel_checks",
@@ -1873,6 +1951,13 @@ _EXPORTS = {
         "stair_info",
         "stair_preview",
         "stair_symbols",
+    ),
+    "fonts": (
+        "add_font_file",
+        "font_paths",
+        "fonts",
+        "remove_font_file",
+        "set_fonts",
     ),
     "underlays": (
         "add_underlay",
@@ -1994,7 +2079,7 @@ _EXPORTS = {
     "structanalysis": (  # D247
         "analyse_structure",
         "structure_results",
-        "utilisation_colours",
+        "utilisation_colours", "toggle_load_bearing",
     ),
     "structural": (
         "analysis_model",
@@ -2217,11 +2302,12 @@ def _live_inactive() -> str:
     return _dump({"ok": True, "active": False})
 
 
-def live_collab_start(server: str, token: str, option: str = "", peer: str = "") -> str:
+def live_collab_start(server: str, token: str, option: str = "", peer: str = "",
+                      mode: str = "auto") -> str:
     global _live_collab_active
     from . import live_runtime
 
-    result = live_runtime.start(server, token, option, peer)
+    result = live_runtime.start(server, token, option, peer, mode)
     _live_collab_active = bool(result.get("active"))
     return _dump(result)
 
@@ -2253,6 +2339,59 @@ def live_collab_status() -> str:
     return _dump(live_runtime.status())
 
 
+def live_collab_push() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.push())
+
+
+def live_collab_pull() -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.pull())
+
+
+def live_apply(changes_json: str) -> str:
+    """Apply remote rooted-record changes to the open model as one undo step.
+
+    Returns the geometry changed/removed for `afterEdit`. `needs_reload` is true when the change
+    touches a shared node or anchor, or a structure this applier cannot update in place.
+    """
+    if _model is None:
+        return _dump({"ok": False, "error": "no model open"})
+    from . import live_apply as apply
+
+    try:
+        changes = json.loads(changes_json)
+        if not isinstance(changes, list):
+            raise ValueError("changes must be a list")
+    except ValueError as ex:
+        return _dump({"ok": False, "error": f"bad live changes: {ex}"})
+    _begin()
+    try:
+        result = apply.apply_changes(_model, changes)
+    except apply.NeedsReload as ex:
+        _abort(ex)
+        return _dump({"ok": False, "needs_reload": True, "error": str(ex)})
+    except BaseException as ex:  # noqa: BLE001  (a failed remote apply must roll back cleanly)
+        _abort(ex)
+        return _dump({"ok": False, "error": f"{type(ex).__name__}: {ex}"})
+    return _dump(_commit(len(result["changed"]), result["changed"], result["removed"],
+                         check_locks=False))
+
+
+def live_presence(selection_json: str) -> str:
+    if not _live_collab_active:
+        return _live_inactive()
+    from . import live_runtime
+
+    return _dump(live_runtime.presence(selection_json))
+
+
 def live_collab_pending() -> str:
     if not _live_collab_active:
         return _live_inactive()
@@ -2279,6 +2418,13 @@ def live_collab_checkpoint(branch: str, message: str) -> str:
 
 def agent_live_pending() -> str:
     from .agent import live; return live.pending()
+
+
+def agent_live_app_answer(request_id: str, answer_json: str) -> str:
+    """D390: the app's answer to an agent's app.* request (shortcuts, preferences)."""
+    from .agent import live
+
+    return live.app_answer(request_id, answer_json)
 
 
 def agent_live_run(request_id: str = "") -> str:
@@ -2352,6 +2498,46 @@ def agent_sessions(project: str = "", include_archived: str = "true") -> str:
         return _dump(ex.envelope())
     except OSError as ex:
         return _dump({"ok": False, "error": {"code": "bridge_error", "message": str(ex)}})
+
+
+def _open_source() -> str:
+    from . import documents
+
+    return str(documents.state_fields().get("path") or "")  # the open .nic, folder or IFC
+
+
+def studio_list(project: str = "") -> str:
+    """D423: the open project's studio agents for the Studio panel."""
+    from .agent import studio
+
+    return studio.ui_list(project or _open_source())
+
+
+def studio_feed(session_id: str, since: str = "0") -> str:
+    from .agent import studio
+
+    return studio.ui_feed(session_id, int(since or 0))
+
+
+def studio_send(session_id: str, kind: str, text: str = "") -> str:
+    from .agent import studio
+
+    return studio.ui_send(session_id, kind, text)
+
+
+def studio_start(brief: str, effort: str = "high") -> str:
+    from .agent import studio
+
+    source = _open_source()
+    if not source:
+        return _dump({"ok": False, "error": {"code": "needs_app", "message": "Open a project first."}})
+    return studio.ui_start(source, brief, effort or "high")
+
+
+def studio_resume(session_id: str) -> str:
+    from .agent import studio
+
+    return studio.ui_resume(session_id)
 
 
 def agent_session_new(project: str = "", title: str = "", provider: str = "", model: str = "") -> str:

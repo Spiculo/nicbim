@@ -23,4 +23,22 @@ private:
     QString m_label;
 };
 
+// Lines and labels over the model (D396): the members' force diagrams. Display only, like the above.
+class DiagramOverlay : public AIS_InteractiveObject {
+public:
+    struct Label {
+        MeasurePoint at;
+        QString text;
+    };
+    // `outline`: the diagrams' curves; `hatch`: pairs of points from the member to its curve.
+    DiagramOverlay(QVector<QVector<MeasurePoint>> outline, QVector<MeasurePoint> hatch, QVector<Label> labels);
+    void Compute(const Handle(PrsMgr_PresentationManager)&, const Handle(Prs3d_Presentation)& prs, const int) override;
+    void ComputeSelection(const Handle(SelectMgr_Selection)&, const int) override {}
+
+private:
+    QVector<QVector<MeasurePoint>> m_outline;
+    QVector<MeasurePoint> m_hatch;
+    QVector<Label> m_labels;
+};
+
 } // namespace kimbim

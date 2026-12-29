@@ -1392,6 +1392,10 @@ section[id] {
   border-radius: 12px;
 }
 
+.doc-body .article-body img {
+  border: 1px solid var(--line);
+}
+
 .article-body figure {
   margin: 28px 0;
 }
@@ -1482,15 +1486,21 @@ section[id] {
 .doc-nav {
   position: sticky;
   top: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-top: 10px;
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
   border-top: 1px solid var(--line-strong);
 }
 
-.doc-nav-title {
-  margin-bottom: 8px;
+.doc-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 10px 0 24px;
+}
+
+.doc-nav-section {
+  margin: 18px 0 6px;
+  padding: 0 10px;
   font-family: var(--font-mono);
   font-size: 0.62rem;
   letter-spacing: 0.12em;
@@ -1498,10 +1508,32 @@ section[id] {
   color: var(--muted);
 }
 
+.doc-nav-toggle {
+  display: none;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.doc-nav-toggle::after {
+  content: "+";
+  float: right;
+}
+
+.doc-nav-toggle[aria-expanded="true"]::after {
+  content: "\2212";
+}
+
 .doc-nav a {
-  padding: 8px 10px;
+  padding: 6px 10px;
   border-radius: 8px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   line-height: 1.3;
   color: var(--muted);
   text-decoration: none;
@@ -1533,6 +1565,14 @@ section[id] {
 .doc-body .article-body {
   padding-top: 16px;
   padding-bottom: 0;
+}
+
+.doc-body .article-body em {
+  color: var(--ink);
+}
+
+.doc-body .article-body td:first-child > code:only-child {
+  white-space: nowrap;
 }
 
 .doc-pager {
@@ -1843,15 +1883,19 @@ section[id] {
 
   .doc-nav {
     position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 4px;
-    padding: 0 0 12px;
-    border-top: 0;
+    max-height: none;
     border-bottom: 1px solid var(--line);
   }
 
-  .doc-nav-title {
+  .doc-nav.is-collapsible .doc-nav-toggle {
+    display: block;
+  }
+
+  .doc-nav.is-collapsible .doc-nav-list {
     display: none;
+  }
+
+  .doc-nav.is-collapsible.is-open .doc-nav-list {
+    display: flex;
   }
 }

@@ -7,7 +7,7 @@ add for full *user -> agent* parity, and how sessions should be stored. The day-
 
 ## 1. What the agent has today
 
-263 tools, all from one catalogue (`kimbim.agent.catalogue`), available first in the in-app **Assistant**, and also
+560 tools, all from one catalogue (`kimbim.agent.catalogue`), available first in the in-app **Assistant**, and also
 over the `kimbim` CLI and MCP. Every write is one undo step; every change goes through a task and (by default) a
 reviewable design option. `dry_run` reports without changing. The count is the exposed set (`_owner_save` is
 internal): 159 registered, 158 listed by `kimbim help --markdown` and `list_tools`.
@@ -105,7 +105,8 @@ tool; *gap* is missing; *gated* is deliberate.
 | Saved views (camera, cut planes, section box, style) | `views.list`, `views.save` (level, plan cut, 3D cut planes, layers, style; or `capture` in the app), `views.apply` (app), `views.delete` | section box |
 | Hide/isolate/show all, zoom, view modes | `view.hide`, `view.isolate`, `view.show_all`, `view.zoom` (app; display only) | view modes outside a saved view |
 | Panels, dialogs, menus, drag and drop | out of scope | none: agents never drive the GUI |
-| Preferences, API keys, scripts switch | out of scope | owner-only settings |
+| Shortcuts and app preferences | `app.shortcuts`, `app.set_shortcuts`, `app.preferences`, `app.set_preferences` (D390; the open app, each change confirmed by the user) | none |
+| API keys, `agent_changes`, `agent_scripts` | out of scope | owner-only settings; keys and tokens are never shown |
 | Accept/reject proposals | out of scope | owner-only by design |
 
 ### The short list for "full control"
@@ -189,6 +190,15 @@ session; `kimbim mcp --session ID` does the same for MCP.
 - Deleting a session deletes its transcript and worktree; its branch only when the owner also asks for that, so a
   proposal under review is never lost silently (a `ready` session needs an explicit confirmation).
 
+### Studio sessions (D423)
+
+A stored session can also run a **studio agent**: a long-running runner process (`kimbim.agent.studio`) that plans,
+builds, draws and delivers while the architect works in the app, steered at any time from `kimbim studio say/task`
+or the app's **Studio** panel. It keeps `studio.json`, `inbox.jsonl`, `plan.md`, `notes.md` and `summary.md`
+beside the session's transcript, opens one task for the whole session, runs helper agents in parallel
+(`studio_spawn`) and sends snapshots back to the model as pictures. How to run a session:
+[23](35-studio-session-playbook.md); design: [spec](superpowers/specs/2026-11-21-studio-sessions-design.md).
+
 ### Remote (future, opt-in)
 
 - The same `session.json` + `transcript.jsonl` shape, synced to a server; the model history goes through the Git
@@ -268,7 +278,7 @@ The Assistant needs none of this. These are the external-agent paths and what is
 | MCP clients | `kimbim setup` writes Claude Desktop, Claude Code and opencode | Verified configs for other MCP clients (Cursor, VS Code, Windsurf, Zed, Continue…); they can start `kimbim mcp` by hand, but setup does not write their files |
 | Transport | stdio only (`kimbim mcp`) | HTTP/SSE or streamable HTTP for a remote agent, and authentication for it (local stdio needs none) |
 | Config writer | Merges JSON, keeps other servers and settings; refuses a commented `opencode.jsonc` and prints a paste-ready snippet | In-place JSONC editing |
-| MCP surface | 263 tools and the `kimbim://project/info` resource | More resources or prompts (current selection, current view, task state) to save round trips |
+| MCP surface | 560 tools and the `kimbim://project/info` resource | More resources or prompts (current selection, current view, task state) to save round trips |
 
 ### Tool surface still to integrate
 
@@ -279,7 +289,10 @@ D250 closed the rest: **trace reference** (`view.trace` below/above/off), **fit 
 `fit_to_walls`, the app's `fitObjectToWall` in Python as `library.fit_to_wall`), **the section box** (`view.section_box`
 around elements or a box, and `views.save` with `section_box`), **view modes outside a saved view** (`view.style`:
 lines only, white model, sketch, x-ray, shadows, perspective; `view.camera`) and **pictures in 3D**
-(`objects.place_picture`). D249 added the walkthrough tools (`walkthrough.*`).
+(`objects.place_picture`). D249 added the walkthrough tools (`walkthrough.*`)
+D411 the construction schedule (`sequence.*`), D412 the cost estimate (`cost.*`) D413 the project rules (`rules.*`), D414 the
+IFC round trip (`exchange.*`) and D415 the building generator (`generator.*`: the agent fills in the brief, NicBim
+calculates the plans).
 
 The view tools (`views.apply`, `view.*`, `views.save` with `capture`) need the app running (live mode): they
 answer `needs_app` offline. They change only what the window shows, after the call (after the reload when the

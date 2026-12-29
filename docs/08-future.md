@@ -38,7 +38,7 @@ How Live fits into Git-style history:
 
 ## Security and permissions
 
-**Decided (owner answer 5):** security is not a goal for now.
+**Decided (owner answer 5, amended by D399):** security is not a goal for now, with one exception: the server controls what enters a protected option. The design is in [33](33-organization-policy.md).
 
 - The spec item "the host cannot read encrypted data" is **dropped**.
 - Fine-grained permissions do not fit a model where every peer holds a full copy. Permissions are instead:

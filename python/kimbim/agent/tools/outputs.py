@@ -6,7 +6,9 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import pathlib
+import shutil
 import subprocess
 import tempfile
 
@@ -15,10 +17,12 @@ from ... import checks as C
 from ... import documents as D
 from ... import drawings as DR
 from ... import schedules as SC
+from ... import settings as S
 from ... import sheets as SH
+from ... import underlays as U
 from .. import messages
 from ..catalogue import AgentError, bridge, tool
-from ..render import app_binary
+from ..render import app_binary, app_env
 from .common import level_guid, point
 
 _OUT = {"type": "string", "description": "Path of the file to write."}
@@ -228,9 +232,21 @@ def _pdf(number: str, out: str) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         ifc = str(pathlib.Path(tmp) / "model.ifc")
         bridge(D.export_ifc, ifc)
+        # D419: the app opens a plain IFC copy, so the project's settings (pens, purposes, title blocks,
+        # fonts) go beside it, and the files they name (fonts, sheet pictures) into the helper's data folder.
+        settings = pathlib.Path(tmp) / "settings.json"
+        settings.write_bytes(S.to_bytes())
+        data = pathlib.Path(tmp) / "data"
+        store = data / "underlays"
+        for name in U.referenced(S.current()):
+            source = U.file_path(name)
+            if source is not None:
+                store.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, store / name)
+        env = {**app_env(), "KIMBIM_DATA_DIR": str(data)}
         try:
-            done = subprocess.run([str(app), "--export-sheet", number, ifc, out], capture_output=True, text=True,
-                                  timeout=300)
+            done = subprocess.run([str(app), "--export-sheet", number, "--settings", str(settings), ifc, out],
+                                  capture_output=True, text=True, timeout=300, env=env)
         except (OSError, subprocess.SubprocessError) as ex:
             raise AgentError("render_failed", hint=str(ex)) from None
     if done.returncode != 0 or not pathlib.Path(out).exists():
@@ -313,8 +329,9 @@ def schedules_export(session, schedule, out, merge=False):
     "checks": {"type": "array", "items": {"type": "string", "enum": list(C.CHECKS)}, "minItems": 1},
     "options": {"type": "object", "description": "Options per check, {check: {...}} (clash: mode, clearance...)."}}})
 def checks_run(session, checks, options=None):
-    """Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model
-    (duplicates, rooms, zero-length walls...). Returns the issues of each."""
+    """Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model
+    (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see
+    rules.list). Returns the issues of each."""
     out = []
     for name in checks:
         r = bridge(C.run_check, name, json.dumps((options or {}).get(name) or {}))

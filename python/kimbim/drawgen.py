@@ -376,6 +376,17 @@ def settings_of(drawing) -> dict | None:
             "crop": _crop_of(data.get("Crop"))}
 
 
+def fitted(s, bounds):
+    """An auto template elevation's marker follows the model (D61): its stored points were fitted when the
+    drawing was made (an empty new project has default bounds), so anything that shows the marker refits it."""
+    if s is not None and s.get("auto") and s.get("side") and bounds is not None:
+        s = dict(s)
+        points, look = auto_marker(s["side"], bounds)
+        s["points"] = [[float(x), float(y)] for x, y in points]  # plain numbers: the settings go to JSON
+        s["look"] = [float(v) for v in look]
+    return s
+
+
 def auto_marker(side: str, bounds):
     """Points and look point of a template elevation marker (D61) outside the model's bounds.
     `side` is where the viewer stands: north looks south, and so on."""
@@ -894,31 +905,46 @@ def plan_annotations(storey, to_paper, size_default=TEXT_SIZE, drawing_guid=None
         m = ifcopenshell.util.placement.get_local_placement(a.ObjectPlacement)
         size = float(data.get("Size") or size_default)
         text = data.get("Text") or ""
+        if kind == "text" and data.get("AreaBoundary"):  # D392: an area's tag shows its area as it is now
+            from . import areas
+            from . import authoring
+
+            boundary = authoring._by_guid(data["AreaBoundary"])
+            text = areas.tag_text(boundary) if boundary is not None else text
         pen = data.get("Pen")
-        pen_attr = f' data-pen="{int(pen)}"' if isinstance(pen, int) and not isinstance(pen, bool) else ""
-        out.append(f'<g data-kind="annotation" ifc:guid="{a.GlobalId}"{pen_attr}>')
         pts = []
         for lx, ly in local:
             w = m @ np.array([lx / unit, ly / unit, 0.0, 1.0]) * unit
             pts.append(to_paper(w[0], w[1], w[2]))
-        if kind == "text":
-            out.append(_text(pts[0][0], pts[0][1], text, size, anchor="start"))
-        elif kind == "mark":
-            (cx, cy), r = pts[0], 0.4 * 1000 / SCALE
-            out.append(f'<circle cx="{_f(cx)}" cy="{_f(cy)}" r="{_f(r)}" fill="none"/>')
-            out.append(_text(cx, cy, text, size, baseline="central"))
-        elif kind == "leader" and len(pts) >= 2:
-            out.append(_path(pts))
-            (ax, ay), (bx, by) = pts[0], pts[1]
-            ang = math.atan2(ay - by, ax - bx)
-            head = 1.5
-            out.append(_path([(ax - head * math.cos(ang - 0.35), ay - head * math.sin(ang - 0.35)), (ax, ay),
-                              (ax - head * math.cos(ang + 0.35), ay - head * math.sin(ang + 0.35))]))
-            end = pts[-1]
-            out.append(_text(end[0] + 1.0, end[1], text, size, anchor="start", baseline="central"))
-        elif kind == "dimension" and len(pts) >= 3:
-            out += dimension_chain(pts[:-1], pts[-1], segment_labels(text, len(pts) - 2), size)
-        out.append("</g>")
+        out += note_svg(a.GlobalId, kind, text, pts, size, pen, data.get("Font"))
+    return out
+
+
+def note_svg(guid: str, kind: str, text: str, pts, size: float, pen=None, font=None) -> list:
+    """SVG of a text, mark, leader or dimension chain; `pts` in paper millimetres. `font`: a role or a family (D419),
+    resolved when the drawing is served."""
+    pen_attr = f' data-pen="{int(pen)}"' if isinstance(pen, int) and not isinstance(pen, bool) else ""
+    if font := str(font or "").strip():
+        pen_attr += ' data-font="%s"' % font.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    out = [f'<g data-kind="annotation" ifc:guid="{guid}"{pen_attr}>']
+    if kind == "text":
+        out.append(_text(pts[0][0], pts[0][1], text, size, anchor="start"))
+    elif kind == "mark":
+        (cx, cy), r = pts[0], 0.4 * 1000 / SCALE
+        out.append(f'<circle cx="{_f(cx)}" cy="{_f(cy)}" r="{_f(r)}" fill="none"/>')
+        out.append(_text(cx, cy, text, size, baseline="central"))
+    elif kind == "leader" and len(pts) >= 2:
+        out.append(_path(pts))
+        (ax, ay), (bx, by) = pts[0], pts[1]
+        ang = math.atan2(ay - by, ax - bx)
+        head = 1.5
+        out.append(_path([(ax - head * math.cos(ang - 0.35), ay - head * math.sin(ang - 0.35)), (ax, ay),
+                          (ax - head * math.cos(ang + 0.35), ay - head * math.sin(ang + 0.35))]))
+        end = pts[-1]
+        out.append(_text(end[0] + 1.0, end[1], text, size, anchor="start", baseline="central"))
+    elif kind == "dimension" and len(pts) >= 3:
+        out += dimension_chain(pts[:-1], pts[-1], segment_labels(text, len(pts) - 2), size)
+    out.append("</g>")
     return out
 
 
@@ -1026,10 +1052,14 @@ def dimension_chain(points, through, texts, size):
 def markers(f, to_paper, z):
     """Section and elevation markers in a plan drawing (Archicad style, as in the 3D view's plan)."""
     out = []
+    bounds = None
     for d in f.by_type("IfcAnnotation"):
         if not is_drawing(d):
             continue
         s = settings_of(d)
+        if s is not None and s.get("auto") and s.get("side"):
+            bounds = bounds if bounds is not None else model_bounds(f)
+            s = fitted(s, bounds)
         if s is None or s["kind"] not in ("section", "elevation") or len(s["points"]) != 2:
             continue
         (x1, y1), (x2, y2) = s["points"]
@@ -1135,6 +1165,82 @@ def plan_display(e, plan_symbols: bool = True) -> str:
     if value in ("symbol", "body"):
         return value
     return "symbol" if plan_symbols else "body"
+
+
+def _view_maps(t) -> dict:
+    """D426: the type's front/side 2D view representation maps by key."""
+    out = {}
+    for rep_map in getattr(t, "RepresentationMaps", None) or ():
+        ident = rep_map.MappedRepresentation.RepresentationIdentifier
+        if ident in ("FrontView", "SideView"):
+            out["front" if ident == "FrontView" else "side"] = rep_map
+    return out
+
+
+def view_objects(f, products) -> dict:
+    """Library objects among `products` whose type has 2D views (D426): GlobalId -> (element, views)."""
+    out = {}
+    wanted = {p.id() for p in products}
+    for t in f.by_type("IfcTypeProduct"):
+        maps = _view_maps(t)
+        if not maps:
+            continue
+        for e in ifcopenshell.util.element.get_types(t):
+            if e.id() in wanted and e.ObjectPlacement is not None:
+                out[e.GlobalId] = (e, maps)
+    return out
+
+
+def object_views(f, s, objects: dict, to_paper) -> list:
+    """D426: sections and elevations draw these objects from their hand-drawn front or side view (the one
+    facing the viewer), placed where the object stands, instead of their 3D bodies. An object on the near
+    side of a section's cut is left out, as the cut removes it."""
+    if not objects or len(s.get("points") or []) < 2:
+        return []
+    unit = ifcopenshell.util.unit.calculate_unit_scale(f)
+    (x1, y1), (x2, y2) = s["points"][:2]
+    look = s["look"]
+    length = math.hypot(x2 - x1, y2 - y1)
+    if length < 1e-9:
+        return []
+    nx, ny = -(y2 - y1) / length, (x2 - x1) / length
+    if (look[0] - x1) * nx + (look[1] - y1) * ny < 0:
+        nx, ny = -nx, -ny  # the viewing direction (towards what is seen)
+    depth = s.get("depth")
+    out = []
+    for guid, (e, maps) in objects.items():
+        m = ifcopenshell.util.placement.get_local_placement(e.ObjectPlacement)
+        ox, oy = m[0, 3] * unit, m[1, 3] * unit
+        ahead = (ox - x1) * nx + (oy - y1) * ny
+        if ahead < -0.05 or (depth is not None and depth >= 0 and ahead > depth + 0.05):
+            continue
+        ex, ey = m[0, :2], m[1, :2]  # the object's x and y axes in the plan
+        along_x = abs(ex[0] * nx + ex[1] * ny)
+        along_y = abs(ey[0] * nx + ey[1] * ny)
+        key = "front" if along_y >= along_x else "side"
+        rep_map = maps.get(key) or maps.get("front") or maps.get("side")
+        key = "front" if rep_map is maps.get("front") else "side"
+        mm = m
+        if rep_map.MappingOrigin is not None and rep_map.MappingOrigin.is_a("IfcAxis2Placement3D"):
+            mm = m @ ifcopenshell.util.placement.get_axis2placement(rep_map.MappingOrigin)
+
+        def paper(u, h, mm=mm, key=key):
+            local = np.array([u, 0.0, h, 1.0]) if key == "front" else np.array([0.0, u, h, 1.0])
+            w = mm @ local
+            return to_paper(w[0] * unit, w[1] * unit, w[2] * unit)
+
+        parts = []
+        for item in rep_map.MappedRepresentation.Items:
+            for c in _curves(item):
+                if c[0] == "poly" and len(c[1]) >= 2:
+                    parts.append(_path([paper(x, y) for x, y in c[1]]))
+                elif c[0] == "circle":
+                    pts = [(c[1] + c[3] * math.cos(a), c[2] + c[3] * math.sin(a))
+                           for a in np.linspace(0, 2 * math.pi, 33)]
+                    parts.append(_path([paper(x, y) for x, y in pts]))
+        if parts:
+            out += [f'<g class="projection" data-kind="object" ifc:guid="{guid}">', *parts, "</g>"]
+    return out
 
 
 def symbol_objects(f, plan_symbols: bool = True) -> dict:
@@ -1346,7 +1452,8 @@ def _scheme_legend(svg: str, scheme: dict, default_title: str, marker: str,
              'fill="#000000" stroke="none">',
              f'<rect x="{left:.3f}" y="{top:.3f}" width="{box_width:.3f}" height="{box_height:.3f}" '
              'fill="#ffffff" fill-opacity="0.9" stroke="#000000" stroke-width="0.25"/>',
-             f'<text x="{left + 3:.3f}" y="{top + 4.6:.3f}" font-weight="bold">{escape(title)}</text>']
+             f'<text x="{left + 3:.3f}" y="{top + 4.6:.3f}" font-weight="bold" data-font="heading">'
+             f'{escape(title)}</text>']
     for i, (label, colour) in enumerate(rows):
         row_top = top + 3.0 + row_height * (i + 1)
         parts.append(f'<rect x="{left + 3:.3f}" y="{row_top + 0.8:.3f}" width="8.0" height="3.6" '
@@ -1440,10 +1547,13 @@ def overlay(f, drawing, s, svg: str, include=None, plan_symbols: bool = True) ->
     crop = s.get("annotation_crop")
     if crop:
         x0, y0, x1, y1 = (float(v) for v in crop)
-        clip = (f'<clipPath id="kimbim-annotation-crop"><rect x="{x0:.3f}" y="{y0:.3f}" '
-                f'width="{x1 - x0:.3f}" height="{y1 - y0:.3f}"/></clipPath>\n')
+        # In <defs>: Qt's SVG renderer draws a bare clipPath's rect (a black box on the sheet). Named per
+        # drawing: a sheet inlines several drawings, and the first id would clip them all.
+        clip_id = "kimbim-annotation-crop-" + re.sub(r"[^A-Za-z0-9]", "-", drawing.GlobalId)
+        clip = (f'<defs><clipPath id="{clip_id}"><rect x="{x0:.3f}" y="{y0:.3f}" '
+                f'width="{x1 - x0:.3f}" height="{y1 - y0:.3f}"/></clipPath></defs>\n')
         group = group.replace('<g class="kimbim-overlay"',
-                              '<g clip-path="url(#kimbim-annotation-crop)" class="kimbim-overlay"', 1)
+                              f'<g clip-path="url(#{clip_id})" class="kimbim-overlay"', 1)
         group = clip + group
     return svg.replace("</svg>", group + "</svg>", 1)
 
@@ -1563,6 +1673,11 @@ def generate(f, drawing, include=None, bounds=None, plan_symbols: bool = True,
             if b is not None and b[0] <= x1 and b[3] >= x0 and b[1] <= y1 and b[4] >= y0:
                 kept.append(product)
         products = kept
+    viewed = {}
+    if s is not None and s["kind"] in ("section", "elevation"):
+        # D426: objects with hand-drawn views are drawn from them (overlay), not by the hidden-line pass
+        viewed = view_objects(f, products)
+        products = [p for p in products if p.GlobalId not in viewed]
     gs = ifcopenshell.geom.settings(ELEMENT_HIERARCHY=True)
     # A detail or a drawing at another scale is drawn at that scale, so the page grows in mm.
     page = (f"{round(1189 * SCALE / scale)}x{round(841 * SCALE / scale)}"
@@ -1597,6 +1712,13 @@ def generate(f, drawing, include=None, bounds=None, plan_symbols: bool = True,
     svg = buffer.get_value()
     if s is not None:
         svg = overlay(f, drawing, s, svg, set(include) if include is not None else None, plan_symbols)
+        if viewed:
+            to_paper = paper_mapping(svg)
+            parts = object_views(f, s, viewed, to_paper) if to_paper is not None else []
+            if parts:
+                group = ('<g class="kimbim-overlay" fill="none" stroke="#000000" stroke-width="0.18">\n'
+                         + "\n".join(parts) + "\n</g>\n")
+                svg = svg.replace("</svg>", group + "</svg>", 1)
     svg = detail_frame(f, drawing, s, svg) if detail else crop(svg)
     if not detail and s is not None and s.get("crop"):
         svg = crop_to(svg, s["crop"])

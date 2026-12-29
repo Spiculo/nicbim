@@ -22,10 +22,14 @@ QString sheetFileName(const QString& number);
 
 // Headless export for CI and scripts: open the IFC, compose sheet `number`, write the PDF (or SVG
 // when `path` ends in .svg, a DXF layout when it ends in .dxf). Prints one JSON line; returns the exit code.
-int exportSheetCommand(const QString& ifcPath, const QString& number, const QString& path);
+// `settingsPath` (D419): a project's settings.json applied to the IFC first (pens, purposes, title blocks,
+// fonts); its font files are registered so the PDF embeds them.
+int exportSheetCommand(const QString& ifcPath, const QString& number, const QString& path,
+    const QString& settingsPath = QString());
 
 // Headless batch publishing: write every sheet, or only `numbers` when that list is not empty, as
 // `<number>.pdf` in `folder`. Opens the model once. Prints one JSON line; returns the exit code.
-int exportSheetsCommand(const QString& ifcPath, const QString& folder, const QStringList& numbers);
+int exportSheetsCommand(const QString& ifcPath, const QString& folder, const QStringList& numbers,
+    const QString& settingsPath = QString());
 
 } // namespace kimbim

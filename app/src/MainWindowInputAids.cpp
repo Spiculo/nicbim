@@ -87,6 +87,8 @@ bool MainWindow::trackerTool() const
     case Tool::Rectangle:
     case Tool::Fill:
     case Tool::Cloud:
+    case Tool::Area:
+    case Tool::RoomSeparator:
     case Tool::NorthArrow:
     case Tool::ScaleBar:
     case Tool::AngleDimension:

@@ -241,9 +241,10 @@ int runRealOpen(const SelfTestOptions& options, const QString& path)
         }
     result.insert(QStringLiteral("triggered"), triggered);
     if (!options.screenshot.isEmpty()) {
+        settle(1500); // what the triggered actions opened is drawn
         window.viewport()->fitAll();
-        settle(500);
-        result.insert(QStringLiteral("screenshot"), window.screen()->grabWindow(window.winId()).save(options.screenshot)
+        settle(1500);
+        result.insert(QStringLiteral("screenshot"), windowPicture(window).save(options.screenshot)
                 ? options.screenshot : QString());
         // The window grab cannot read the OpenGL view: the view's own image beside it.
         QString view = options.screenshot;

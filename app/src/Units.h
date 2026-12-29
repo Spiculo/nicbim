@@ -22,11 +22,23 @@ double metresPer(const QString& unit);
 void setProject(const QString& unit, int decimals);
 QString projectUnit();
 int projectDecimals();
+// The project's area unit ("m²", "cm²" or "mm²"), set with the unit above.
+void setProjectArea(const QString& unit);
+
+// A value of the model (metres, m², m³) as people read it in the project's units (D391). Areas and volumes
+// keep at least two decimals: a project in whole millimetres must not round them to whole metres.
+QString lengthText(double metres);
+QString areaText(double squareMetres);
+QString volumeText(double cubicMetres);
 
 // Typed text as a number in the default unit whose size is `metresPerUnit` (1 for metres, 0.001 for
 // millimetres...). A plain number is already in that unit; a number with a unit is converted to it.
 // Arithmetic: + - * / and parentheses; a comma is a decimal point. nullopt for anything else.
 std::optional<double> evaluate(const QString& text, double metresPerUnit = 1.0);
+
+// `text` without the locale's thousands separators: only those before exactly three digits. Where the
+// separator is a dot, "1.200" is 1200 and "3.5" stays 3.5.
+QString withoutGroups(const QString& text);
 
 // Sends `changed` when the project unit changes.
 class Notifier : public QObject {

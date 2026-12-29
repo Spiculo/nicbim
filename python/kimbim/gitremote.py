@@ -103,6 +103,10 @@ def _auth_args(url: str, username: str, token: str) -> tuple[list[str], dict[str
 
 def _friendly(stderr: str, url: str) -> str:
     text = (stderr or "").strip()
+    refused = [line.split("NicGit: ", 1)[1].strip() for line in text.splitlines()
+               if line.startswith("remote:") and "NicGit: " in line]
+    if refused:  # why the server refused a push (a protected option, an invalid record)
+        return "NicGit: " + "; ".join(refused)
     if any(s in text for s in ("Authentication failed", "could not read Username",
                                "HTTP Basic: Access denied", "The requested URL returned error: 401",
                                "The requested URL returned error: 403")):

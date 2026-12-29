@@ -11,7 +11,10 @@ import pytest
 
 from kimbim.testing import build_model  # noqa: F401  (re-exported for test modules)
 
-LIVE_BINARY = Path(__file__).resolve().parents[2] / "target" / "debug" / "kimbim-live"
+# Cargo writes kimbim-live.exe on Windows; without the suffix every relay test skipped.
+LIVE_BINARY = Path(__file__).resolve().parents[2] / "target" / "debug" / (
+    "kimbim-live.exe" if os.name == "nt" else "kimbim-live"
+)
 
 
 def free_port() -> int:
@@ -67,6 +70,9 @@ def pytest_configure(config):
     test_records round-trips IFC4X3 records itself. Unset, projects are IFC4 as the app makes them."""
     import os
 
+    # Messages are asserted in English: the user's app language (the real preferences file) must not leak in;
+    # a test that wants Spanish sets KIMBIM_LANG itself.
+    os.environ.setdefault("KIMBIM_LANG", "en")
     schema = os.environ.get("KIMBIM_TEST_SCHEMA", "")
     if not schema:
         return

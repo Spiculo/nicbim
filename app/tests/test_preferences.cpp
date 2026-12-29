@@ -290,6 +290,22 @@ private slots:
         QCOMPARE(q.workspaces().size(), 1);
     }
 
+    // D407: the left toolbar's tools; an empty one is a choice, not "back to the default".
+    void toolbarToolsRoundTrip()
+    {
+        QTemporaryDir dir;
+        const QString path = dir.filePath("preferences.json");
+        kimbim::Preferences p(path);
+        QCOMPARE(p.toolbarTools(), kimbim::Preferences::defaultToolbar());
+        for (const QStringList& tools : {QStringList{"actionWallTool", "actionSelectTool"}, QStringList{}}) {
+            p.setValue("toolbar_tools", QJsonArray::fromStringList(tools));
+            QVERIFY(p.save());
+            kimbim::Preferences again(path);
+            QVERIFY(again.load());
+            QCOMPARE(again.toolbarTools(), tools);
+        }
+    }
+
     void toolbarVisibilityRoundTrip()
     {
         QTemporaryDir tmp;

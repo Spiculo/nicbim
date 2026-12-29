@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include <QApplication>
 #include <QCommandLineParser>
+#include <QFile>
+#include <QTimer>
 #include <cstdio>
+#include <memory>
 
 #include "MainWindow.h"
 #include "Preferences.h"
@@ -110,6 +113,14 @@ int main(int argc, char* argv[])
     QCommandLineOption consoleOption(QStringLiteral("console"),
         QStringLiteral("Self-test: open the Python console and run this code."), QStringLiteral("code"));
     parser.addOption(consoleOption);
+    QCommandLineOption consoleCodeOption(QStringLiteral("console-code"),
+        QStringLiteral("Run this Python code after the project opens and keep the window open."),
+        QStringLiteral("code"));
+    parser.addOption(consoleCodeOption);
+    QCommandLineOption consoleFileOption(QStringLiteral("console-file"),
+        QStringLiteral("Run this Python file after the project opens and keep the window open."),
+        QStringLiteral("file"));
+    parser.addOption(consoleFileOption);
     QCommandLineOption selectThrough(QStringLiteral("select-through"), QStringLiteral("Self-test: box selection includes hidden elements."));
     parser.addOption(selectThrough);
     QCommandLineOption house(QStringLiteral("house"), QStringLiteral("Self-test: model a small house with the tools."));
@@ -153,6 +164,10 @@ int main(int argc, char* argv[])
         QStringLiteral("With --export-sheets: only these sheet numbers (comma-separated)."),
         QStringLiteral("numbers"));
     parser.addOption(sheetNumbers);
+    QCommandLineOption settingsFile(QStringLiteral("settings"),
+        QStringLiteral("With --export-sheet(s): the project's settings.json to apply to the IFC (pens, title blocks, fonts)."),
+        QStringLiteral("file"));
+    parser.addOption(settingsFile);
     QCommandLineOption snapshotServer(QStringLiteral("snapshot-server"),
         QStringLiteral("Agent tools (D102): render snapshots for JSON requests read from stdin, one per line, "
                        "without showing a window; exits at the end of input."));
@@ -176,7 +191,8 @@ int main(int argc, char* argv[])
             std::fprintf(stderr, "usage: kimbim-app --export-sheet NUMBER model.ifc out.pdf\n");
             return 2;
         }
-        return kimbim::exportSheetCommand(args.at(0), parser.value(exportSheet), args.at(1));
+        return kimbim::exportSheetCommand(args.at(0), parser.value(exportSheet), args.at(1),
+            parser.value(settingsFile));
     }
 
     if (parser.isSet(exportSheets)) {
@@ -186,7 +202,8 @@ int main(int argc, char* argv[])
             return 2;
         }
         const QStringList numbers = parser.value(sheetNumbers).split(QLatin1Char(','), Qt::SkipEmptyParts);
-        return kimbim::exportSheetsCommand(args.at(0), parser.value(exportSheets), numbers);
+        return kimbim::exportSheetsCommand(args.at(0), parser.value(exportSheets), numbers,
+            parser.value(settingsFile));
     }
 
     if (parser.isSet(snapshotServer))
@@ -238,6 +255,30 @@ int main(int argc, char* argv[])
 
     kimbim::MainWindow window;
     window.show();
+    QString consoleCode = parser.value(consoleCodeOption);
+    const QString consoleFile = parser.value(consoleFileOption);
+    if (!consoleFile.isEmpty()) {
+        QFile file(consoleFile);
+        if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+            std::fprintf(stderr, "cannot read --console-file %s\n", qPrintable(consoleFile));
+        } else {
+            consoleCode = QString::fromUtf8(file.readAll());
+        }
+    }
+    if (!consoleCode.isEmpty()) {
+        if (!parser.positionalArguments().isEmpty()) {
+            // Run once, after the project is fully loaded (the live bridge needs the model).
+            auto connection = std::make_shared<QMetaObject::Connection>();
+            *connection = QObject::connect(&window, &kimbim::MainWindow::loadFinished, &window,
+                [&window, consoleCode, connection](int, bool stopped) {
+                    QObject::disconnect(*connection);
+                    if (!stopped)
+                        window.runConsole(consoleCode);
+                }, Qt::QueuedConnection);
+        } else {
+            QTimer::singleShot(0, &window, [&window, consoleCode] { window.runConsole(consoleCode); });
+        }
+    }
     if (!parser.positionalArguments().isEmpty())
         window.openPath(parser.positionalArguments().first());
     else

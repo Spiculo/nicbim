@@ -57,6 +57,8 @@ derived cache  (.kimbim/cache, keyed by record hash + kernel version)
 
 ## Drawings (2D)
 
+**Project fonts (D419).** Every text in drawings and sheets prints with the project's `body` font, and titles (placed drawing titles, the title block's project name, sheet title and number, legend and table titles) with its `heading` font. Both are project settings; nothing set means the generic `sans-serif`. The font files themselves are kept with the project (`font_files`, stored like underlays), registered with Qt when the project opens, and embedded in exported PDFs. An annotation can use another role or family (its `Font` property). The SVG always carries one family name per text, because Qt's SVG renderer does not read CSS fallback lists.
+
 **Sections and elevations as paths (D110).** A drawing marker may be a straight line, a bent polyline
 or a curve:
 

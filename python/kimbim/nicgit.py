@@ -10,6 +10,7 @@ per host (`agent/credentials.py`). Nothing here writes a token to a file or prin
 """
 from __future__ import annotations
 
+import datetime
 import json
 import mimetypes
 import os
@@ -21,8 +22,8 @@ import urllib.parse
 import urllib.request
 import uuid
 
-from . import gitremote
-from .project import KimbimError, Project
+from . import _core, gitremote
+from .project import KimbimError, Project, UnknownRevision
 
 TIMEOUT = 60
 DEFAULT_REMOTE = "nicgit"
@@ -72,8 +73,20 @@ def token_for(base: str) -> str:
     return token
 
 
+class _TokenStaysHome(urllib.request.HTTPRedirectHandler):
+    """urllib repeats every header after a redirect: the token must not follow one to another server."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            old, to = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(newurl)
+            if gitremote.host_of(newurl) != gitremote.host_of(req.full_url) or (old.scheme, to.scheme) == ("https", "http"):
+                new.remove_header("Authorization")
+        return new
+
+
 def request(base: str, method: str, path: str, token: str = "", body: dict | None = None, raw: bytes | None = None,
-            content_type: str = "") -> tuple[int, bytes, dict]:
+            content_type: str = "", timeout: float = TIMEOUT) -> tuple[int, bytes, dict]:
     url = base + path
     data = raw
     headers = {"Accept": "application/json", "User-Agent": "nicbim-cli"}
@@ -86,7 +99,7 @@ def request(base: str, method: str, path: str, token: str = "", body: dict | Non
         headers["Content-Type"] = content_type
     req = urllib.request.Request(url, data=data, headers=headers, method=method)
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+        with urllib.request.build_opener(_TokenStaysHome).open(req, timeout=timeout) as r:
             return r.status, r.read(), dict(r.headers)
     except urllib.error.HTTPError as e:
         return e.code, e.read(), dict(e.headers or {})
@@ -561,6 +574,77 @@ def cmd_open(ns) -> int:
     return 0
 
 
+def cmd_policy(ns) -> int:
+    """The project's protected options and what this user may do (D399)."""
+    from . import policy, policyareas
+
+    proj = open_project(ns)
+    where = policy.remote_of(proj)
+    record = policy.update(where[1]) if where else None
+    if ns.g_json:
+        print(json.dumps(record or {"options": {}}, indent=1))
+        return 0
+    if not record or not record["options"]:
+        print("no policy: every design option is open")
+        return 0
+    when = datetime.datetime.fromtimestamp(record["time"]).strftime("%Y-%m-%d %H:%M")
+    print(f"your role: {record['role']} (read {when})")
+    for option, areas in sorted(record["options"].items()):
+        print(f"{option_label(option)}: protected, {'nobody can push' if record.get('leads') else 'only a lead can push'}")
+        for area, mode in areas.items():
+            print(f"  {policyareas.LABELS[area]}: {'every change' if mode == 'all' else 'a change or a deletion'} "
+                  "needs approval from a lead")
+    return 0
+
+
+def _version(proj: Project, name: str) -> str:
+    """The commit of a version, milestone or option as a person writes it ("Scheme B" is stored as "Scheme%20B")."""
+    try:
+        return proj._rev(name)
+    except UnknownRevision:
+        return proj._rev(option_ref(name))
+
+
+def cmd_policy_check(ns) -> int:
+    """The protected changes between two versions: exit code 0 for none, 1 for some, 2 for an error."""
+    from . import policy, policyareas
+
+    try:
+        proj = open_project(ns)
+        head = _version(proj, ns.to_rev)
+        where = policy.remote_of(proj)
+        record = (policy.update(where[1]) if where else None) or {"options": {}}
+        target = ns.option and option_ref(ns.option) or record.get("default_option") or "main"
+        if ns.from_rev:
+            base = _version(proj, ns.from_rev)
+        else:
+            tips = [t for ref in ([f"refs/remotes/{where[0]}/{target}"] if where else []) + [f"refs/heads/{target}"]
+                    if (t := gitremote.rev_parse(proj.path / ".git", ref))]
+            if not tips:
+                raise KimbimError(f"there is no design option {option_label(target)!r}: give --from or --option")
+            base = proj.repo.merge_base(tips[0], head)
+        # Without a policy (another Git host, CI) every area counts, with its usual mode.
+        rule = record["options"].get(target, {}) if record["options"] else policyareas.DEFAULT_MODES
+        areas = policyareas.needs_approval(policyareas.compare_revs(proj, base, head), rule)
+    except (KimbimError, NicGitError, ValueError, OSError, _core.RepoError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    if ns.g_json:
+        print(json.dumps({"from": base, "to": head, "option": option_label(target), "areas": areas}, indent=1, ensure_ascii=False))
+        return 1 if areas else 0
+    for area in areas:
+        print(f"{area['label']}: {area['added']} added, {area['modified']} modified, {area['removed']} removed")
+        for item in area["items"][:20]:
+            change = f": {item['field']} {item['old']} -> {item['new']}" if item.get("old") or item.get("new") else \
+                f": {item['field']}" if item.get("field") else ""
+            print(f"  {item['kind']} {item['name']}{change}")
+        if len(area["items"]) > 20:
+            print(f"  and {area['added'] + area['modified'] + area['removed'] - 20} more")
+    if not areas:
+        print("no protected changes")
+    return 1 if areas else 0
+
+
 # ---------------------------------------------------------------- parser
 
 def add_commands(top, add_globals) -> None:
@@ -620,6 +704,16 @@ def add_commands(top, add_globals) -> None:
     p.add_argument("--names", default="schema,ids,clash,model")
     p.add_argument("--wait", action="store_true", help="follow the job until it finishes")
     p.add_argument("--repo", default="")
+    leaf("policy", cmd_policy, help="show the protected options and areas, and your role")
+    checks = top.add_parser("policy", help="the changes in protected areas")
+    p = checks.add_subparsers(dest="policy_cmd", required=True).add_parser(
+        "check", help="the protected changes between two versions; exit code 0 for none, 1 for some, 2 for an error")
+    add_globals(p, False)
+    p.add_argument("--from", dest="from_rev", default="", metavar="REV",
+                   help="a version, milestone or option (default: the common version with the protected option)")
+    p.add_argument("--to", dest="to_rev", default="HEAD", metavar="REV", help="default: the latest version")
+    p.add_argument("--option", default="", help="the design option the change goes into (default: the project's)")
+    p.set_defaults(handler=cmd_policy_check)
     p = leaf("release-create", cmd_release_create, help="tag a version and create a release")
     p.add_argument("tag")
     p.add_argument("--title", default="")

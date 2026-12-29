@@ -273,11 +273,15 @@ def test_circular_mullion_profile(project):
     assert r["ok"], r
     assert r["mullion_profile"] == "circle"
     assert call("curtain_wall_info", r["guid"])["mullion_profile"] == "circle"
-    mullion = next(m for m in members(r["guid"]) if m.Name == "Curtain wall mullion")
-    items = [item for rep in (mullion.Representation.Representations if mullion.Representation else ())
-             for item in (rep.Items or ())]
-    assert any(item.is_a("IfcExtrudedAreaSolid") and item.SweptArea.is_a("IfcCircleProfileDef")
-               for item in items)
+    mullions = [m for m in members(r["guid"]) if m.Name == "Curtain wall mullion"]
+    assert len(mullions) == 5
+    for mullion in mullions:  # every one, the last of the wall too
+        items = [item for rep in mullion.Representation.Representations for item in rep.Items]
+        assert [item.SweptArea.is_a() for item in items] == ["IfcCircleProfileDef"]
+    # In the frame like the rectangular ones: 50 mm wide, from one end of the wall to the other.
+    boxes = sorted((v.min(axis=0)[0], v.max(axis=0)[0], v.min(axis=0)[1], v.max(axis=0)[1])
+                   for v in (shape(m.GlobalId) for m in mullions))
+    assert np.allclose(boxes, [(x, x + 0.05, 0.0, 0.05) for x in (0.0, 1.5, 3.0, 4.5, 5.95)], atol=2e-3)
     assert call("update_curtain_wall", r["guid"], json.dumps({"mullion_profile": "rectangle"}))["ok"]
     assert call("curtain_wall_info", r["guid"])["mullion_profile"] == "rectangle"
     assert not call("create_curtain_wall", project["level"], 0, 0, 6, 0, 3.0, 1.5, 0.04,

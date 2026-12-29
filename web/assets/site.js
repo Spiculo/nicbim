@@ -28,6 +28,24 @@
     });
   }
 
+  const docNav = document.querySelector("[data-doc-nav]");
+  const docNavToggle = document.querySelector("[data-doc-nav-toggle]");
+
+  if (docNav && docNavToggle) {
+    // Without this script the list stays open on narrow screens.
+    docNav.classList.add("is-collapsible");
+    docNavToggle.addEventListener("click", () => {
+      const open = docNav.classList.toggle("is-open");
+      docNavToggle.setAttribute("aria-expanded", String(open));
+    });
+
+    // Bring the current page into view inside the sidebar, without scrolling the document.
+    const current = docNav.querySelector('[aria-current="page"]');
+    if (current && docNav.scrollHeight > docNav.clientHeight) {
+      docNav.scrollTop = current.offsetTop - docNav.clientHeight / 2;
+    }
+  }
+
   document.querySelectorAll("[data-year]").forEach((element) => {
     element.textContent = String(new Date().getFullYear());
   });

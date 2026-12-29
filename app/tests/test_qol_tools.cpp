@@ -16,10 +16,13 @@
 #include <QPrinter>
 #include <QStandardPaths>
 #include <QTemporaryDir>
+#include <QToolButton>
 #include <QtTest>
 
 #include "LevelsBar.h"
 #include "MainWindow.h"
+#include "ToolPalette.h"
+#include "PythonEngine.h"
 #include "NodeGraph.h"
 #include "QolTools.h"
 #include "SheetExport.h"
@@ -334,8 +337,11 @@ private slots:
         w.runCommand(action(w, "actionPlaceMepTerminal"));
         QVERIFY(w.pickingPoints());
         w.pickPointAt(QPointF(2, 3), 0.01);
-        QVERIFY(!w.pickingPoints());
         QCOMPARE(int(w.viewport()->guids().size()), before + 1);
+        // D394: the next one is ready to place until Esc
+        QVERIFY(w.pickingPoints());
+        emit w.viewport()->drawingEnded();
+        QVERIFY(!w.pickingPoints());
         // a drain run of three points: two pipes and an elbow
         w.runCommand(action(w, "actionDrainRun"));
         w.pickPointAt(QPointF(0, 0), 0.01);
@@ -343,6 +349,36 @@ private slots:
         w.pickPointAt(QPointF(4, 3), 0.01);
         emit w.viewport()->drawingConfirmed();
         QCOMPARE(int(w.viewport()->guids().size()), before + 4);
+        // D394: sprinklers and flexible runs are clicked too; the toolbar can show them (D407)
+        QCOMPARE(w.toolPalette()->actions(QStringLiteral("mep")).size(), 7);
+        w.runCommand(action(w, "actionSprinklerHead"));
+        w.pickPointAt(QPointF(1, 1), 0.01);
+        w.pickPointAt(QPointF(1, 5), 0.01);
+        QCOMPARE(int(w.viewport()->guids().size()), before + 6);
+        w.runCommand(action(w, "actionFlexRun")); // another command ends the placing
+        w.pickPointAt(QPointF(8, 0), 0.01);
+        w.pickPointAt(QPointF(8, 2), 0.01);
+        QVERIFY(!w.pickingPoints());
+        QCOMPARE(int(w.viewport()->guids().size()), before + 7);
+        // D396: a diagram without a frame says so; with one it stands over the 3D view until the next edit
+        action(w, "actionDiagramMy")->trigger();
+        QVERIFY(!w.modelView()->hasDiagramOverlay() && action(w, "actionDiagramNone")->isChecked());
+        auto& py = kimbim::PythonEngine::instance();
+        const QString level = w.levelsBar()->activeStorey();
+        const auto type = [&py](const char* fn) {
+            return py.callJson(fn, {}, nullptr).object().value("types").toArray().first().toObject().value("guid").toString();
+        };
+        const QString column = type("column_types"), beam = type("beam_types");
+        for (const char* x : {"0", "4"})
+            QVERIFY(py.callJson("create_column", {level, column, x, "20", "3"}, nullptr).object().value("ok").toBool());
+        QVERIFY(py.callJson("create_beam", {level, beam, "0", "20", "4", "20", "3"}, nullptr).object().value("ok").toBool());
+        action(w, "actionDiagramMy")->trigger();
+        QVERIFY(w.modelView()->hasDiagramOverlay() && action(w, "actionDiagramMy")->isChecked());
+        w.runCommand(action(w, "actionSprinklerHead"));
+        w.pickPointAt(QPointF(2, 2), 0.01);
+        QVERIFY(!w.modelView()->hasDiagramOverlay() && action(w, "actionDiagramNone")->isChecked());
+        emit w.viewport()->drawingEnded();
+        QVERIFY(action(w, "actionNaturalVentilation"));
         // utilisation colours toggle on an unanalysed model without trouble
         action(w, "actionShowUtilisation")->trigger();
         action(w, "actionShowUtilisation")->trigger();

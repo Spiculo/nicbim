@@ -12,6 +12,7 @@ import ifcopenshell.validate
 import pytest
 
 from kimbim import app_bridge as b
+from kimbim import sheets
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import make_house  # noqa: E402
@@ -173,7 +174,7 @@ def test_section_shows_cut_walls_and_slabs_filled_and_the_rest_in_projection(hou
     assert 'class="projection' in svg
     assert "IfcOpeningElement" not in svg  # openings are voids, not cut fill
     w, h = (float(v) for v in re.search(r'width="([\d.]+)mm" height="([\d.]+)mm"', svg).groups())
-    assert 100 < w < 140 and 60 < h < 110  # 1:100, cropped to the 10 m x ~7 m house section
+    assert 100 < w < 175 and 60 < h < 110  # 1:100, cropped to the 10 m x ~7 m house section and its level marks beside it
     assert not drawing(guid)["stale"]
     again = call("generate_drawing", guid, "")
     assert again["cached"] and again["svg"] == svg
@@ -206,7 +207,7 @@ def test_template_elevations_follow_the_model_and_show_the_facade():
     projection = r["svg"].split('class="projection IfcWall"', 1)[1]  # D73: projection grouped per element
     assert projection.count("<path") >= 1  # the wall's face
     w = float(re.search(r'width="([\d.]+)mm"', r["svg"]).group(1))
-    assert 95 < w < 125  # the 10 m wall at 1:100, cropped
+    assert 95 < w < 160  # the 10 m wall at 1:100, cropped, with the level marks beside it (D426)
 
 
 def test_depth_and_delete(house):
@@ -484,9 +485,30 @@ def test_annotation_crop_clips_only_the_overlay(house):
     assert "kimbim-annotation-crop" not in svg
     assert call("set_annotation_crop", plan["guid"], 10, 20, 210, 120)["ok"]
     svg = call("generate_drawing", plan["guid"], "")["svg"]
-    assert 'clip-path="url(#kimbim-annotation-crop)"' in svg
-    assert 'id="kimbim-annotation-crop"' in svg
+    clip = re.search(r'<defs><clipPath id="(kimbim-annotation-crop-[A-Za-z0-9-]+)"', svg)
+    # In <defs> (Qt draws a bare clipPath's rect as a black box) and named per drawing (a sheet holds several)
+    assert clip, svg[:400]
+    assert f'clip-path="url(#{clip.group(1)})"' in svg
+    assert plan["guid"].replace("$", "-").replace("_", "-") in clip.group(1)
     assert call("set_annotation_crop", plan["guid"], 210, 120, 10, 20)["ok"]
     assert call("set_annotation_crop", plan["guid"], 10, 10, 10, 20)["ok"] is False
     assert call("set_annotation_crop", plan["guid"], 0, 0, 0, 0)["ok"]
     assert "kimbim-annotation-crop" not in call("generate_drawing", plan["guid"], "")["svg"]
+
+
+def test_the_hand_crop_reaches_generated_drawings_and_sheets(house):
+    """D190: generate_drawing (exports) and sheets use the hand crop (found by the POC projects: a
+    cropped plan printed whole, uncut, on its sheet)."""
+    assert call("create_drawings")["ok"]
+    plan = drawings()["Level 1 Floor Plan"]
+    whole = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'viewBox="10.000 20.000' not in whole
+    assert call("set_drawing_crop", plan["guid"], 10, 20, 110, 90)["ok"]
+    svg = call("generate_drawing", plan["guid"], "")["svg"]
+    assert 'viewBox="10.000 20.000 100.000 70.000"' in svg
+    sheet = call("add_sheet", "A3", "Plan")["number"]
+    assert call("place_drawing", sheet, plan["guid"], 30, 30, 100)["ok"]
+    page = json.loads(sheets.sheet_svg(sheet))["svg"]
+    # the sheet places the cropped view at its cropped size (the hand crop reached raw_drawing)
+    assert 'class="kimbim-view" transform="translate(30.000 30.000) scale(1) translate(-10.000 -20.000)"' in page
+    assert call("set_drawing_crop", plan["guid"], 0, 0, 0, 0)["ok"]

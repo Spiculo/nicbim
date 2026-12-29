@@ -137,6 +137,9 @@ def touched(f, operations) -> tuple[list[str], list[str]] | None:
     return list(dict.fromkeys(changed)), list(dict.fromkeys(removed))
 
 
+_last_geometry: dict = {}
+
+
 def _finish_step() -> bool:
     """Close the open step as one undo step, or drop it when it changed nothing (D92). Returns whether a
     step was kept."""
@@ -153,8 +156,14 @@ def _finish_step() -> bool:
         B._end_step_without_change()  # nothing happened: no empty undo step
         return False
     result = B._follow_ups(len(changed), changed, removed)
-    B._commit(*result)
+    _last_geometry.update(B._commit(*result)["geometry"])
     return True
+
+
+def step_geometry() -> dict:
+    """{changed, removed}: the shapes the last stand-alone edit() step touched, its follow-ups too (a bridge
+    function that makes its edit with edit() returns them, so the app redraws them)."""
+    return {"changed": list(_last_geometry.get("changed", ())), "removed": list(_last_geometry.get("removed", ()))}
 
 
 @contextlib.contextmanager

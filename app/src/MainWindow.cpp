@@ -4,6 +4,7 @@
 #include "QolTools.h"
 #include "Tracker.h"
 #include "Units.h"
+#include "ConstructionPanel.h"
 #include "DockLayout.h"
 #include "ShortcutsDialog.h"
 #include <DockManager.h>
@@ -14,9 +15,11 @@
 #include "LibraryPanel.h"
 #include "ToolOptionsBar.h"
 #include "ToolPalette.h"
+#include "ToolbarDialog.h"
 #include "ProposalBar.h"
 #include "ProposalDialog.h"
 #include "AssistantPanel.h"
+#include "StudioPanel.h"
 #include "ViewCube.h"
 #include "TitleBar.h"
 #include "ViewHost.h"
@@ -52,6 +55,8 @@
 #include <QVBoxLayout>
 #include <QListWidget>
 #include <QDir>
+#include <QFontComboBox>
+#include <QHash>
 #include <QFormLayout>
 #include <QDateTimeEdit>
 #include <QDialogButtonBox>
@@ -141,6 +146,7 @@
 #include "PreferencesDialog.h"
 #include "GitDialog.h"
 #include "Theme.h"
+#include "ProjectFonts.h"
 #include "ProjectSettingsDialog.h"
 #include "PropertiesPanel.h"
 #include "PythonEngine.h"
@@ -290,6 +296,7 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
         }
     });
     connect(m_status, &StatusStrip::agentDisconnectRequested, this, &MainWindow::stopAgentLive);
+    connect(m_status, &StatusStrip::liveIssuesRequested, this, &MainWindow::showLiveIssues); // D413
     m_agentPoll = new QTimer(this);
     m_agentPoll->setInterval(150);
     connect(m_agentPoll, &QTimer::timeout, this, &MainWindow::pollAgentLive);
@@ -550,7 +557,7 @@ MainWindow::MainWindow(QWidget* parent, bool quiet, int chunkSize)
     restartRecoveryTimer();
     // The window layout of the last session (D71); tests and the self-test start from the default,
     // where the model view gets most of the width.
-    m_dock->setSideWidths(216, 280); // D90: two columns of tools on the left; icon tabs need less on the right
+    m_dock->setSideWidths(40, 280); // D407: one column of tools on the left; D90: icon tabs need less on the right
     m_dock->captureDefault();
     if (!m_quiet) {
         QByteArray state = m_prefs.layout();
@@ -653,13 +660,16 @@ void MainWindow::resizeEvent(QResizeEvent* event)
         const bool small = width() < 1100;
         if (small != m_panelsShrunk) {
             m_panelsShrunk = small;
-            m_dock->setSideWidths(small ? 168 : 216, small ? 220 : 280);
+            m_dock->setSideWidths(40, small ? 220 : 280);
         }
     }
 }
 
 MainWindow::~MainWindow()
 {
+    stopConstruction();
+    if (m_construction)
+        m_construction->disconnect(this); // hidden with the window, after its 3D view has gone
     stopAgentLive(); // the live discovery entry must go with the window
     bridge("discard_journal"); // D235: an orderly end is no crash: the operation log goes (a timed copy stays)
     for (QThread* t : std::as_const(m_drawingThreads))
@@ -714,6 +724,10 @@ void MainWindow::buildMenus()
     exportIfc->setObjectName(QStringLiteral("actionExportIfc"));
     exportIfc->setToolTip(tr("Export the model, a selection, a level or some classes to an IFC file"));
     connect(exportIfc, &QAction::triggered, this, &MainWindow::exportIfcDialog);
+    QAction* reviewIfc = file->addAction(tr("Merge a returned &IFC...")); // D414
+    reviewIfc->setObjectName(QStringLiteral("actionReviewIfc"));
+    reviewIfc->setToolTip(tr("Review the changes that Revit, Archicad or another program made in an exported IFC"));
+    connect(reviewIfc, &QAction::triggered, this, &MainWindow::reviewReturnedDialog);
     QAction* changeSchema = file->addAction(tr("Change IFC &schema...")); // D241: IFC2X3 / IFC4 / IFC4X3
     changeSchema->setObjectName(QStringLiteral("actionChangeSchema"));
     changeSchema->setToolTip(tr("Convert the model to IFC4 or IFC4X3 (in a project, as a version of its own)"));
@@ -930,6 +944,10 @@ void MainWindow::buildMenus()
     schedules->setObjectName(QStringLiteral("actionSchedules"));
     schedules->setToolTip(tr("Doors, windows, walls, slabs, columns, beams, rooms or your own schedules, with quantities"));
     connect(schedules, &QAction::triggered, this, [this] { openSchedules(); });
+    QAction* quantitySheets = file->addAction(tr("&Quantity sheets...")); // D395
+    quantitySheets->setObjectName(QStringLiteral("actionQuantitySheets"));
+    quantitySheets->setToolTip(tr("The bill of quantities on sheets: counts, lengths, surfaces and volumes, materials and rooms"));
+    connect(quantitySheets, &QAction::triggered, this, &MainWindow::quantitySheetsCommand);
     QAction* keySchedules = file->addAction(tr("&Key schedules...")); // W5.4
     keySchedules->setObjectName(QStringLiteral("actionKeySchedules"));
     keySchedules->setToolTip(tr("Named keys that assign shared property values to selected elements"));
@@ -1635,6 +1653,11 @@ void MainWindow::buildMenus()
         connect(toolbars, &QMenu::aboutToShow, this, [this, toolbars] {
             while (!toolbars->actions().isEmpty())
                 toolbars->removeAction(toolbars->actions().first());
+            if (ads::CDockWidget* tools = m_dock->manager()->findDockWidget(QStringLiteral("tools"))) { // D407
+                toolbars->addAction(tools->toggleViewAction());
+                toolbars->addAction(m_customizeTools);
+                toolbars->addSeparator();
+            }
             bool any = false;
             for (QToolBar* bar : findChildren<QToolBar*>()) {
                 const QString name = bar->objectName();
@@ -1793,6 +1816,7 @@ void MainWindow::buildMenus()
         a->setObjectName(QLatin1String(name));
         connect(a, &QAction::triggered, this, [this, make] {
             std::unique_ptr<GraphicsDialog> dialog(make(bridge("graphics_tables")));
+            lockProtected(*dialog, QStringLiteral("graphics"));
             if (dialog->exec() != QDialog::Accepted)
                 return;
             if (const QJsonObject c = dialog->changes(); !c.isEmpty())
@@ -1807,6 +1831,10 @@ void MainWindow::buildMenus()
     attributes->setObjectName(QStringLiteral("actionAttributeManager"));
     attributes->setToolTip(tr("Export or import pens, line types, styles, layers and materials"));
     connect(attributes, &QAction::triggered, this, &MainWindow::attributesDialog);
+    QAction* fontsAction = graphics->addAction(tr("&Fonts...")); // D419
+    fontsAction->setObjectName(QStringLiteral("actionFonts"));
+    fontsAction->setToolTip(tr("The fonts drawings and sheets print with"));
+    connect(fontsAction, &QAction::triggered, this, &MainWindow::fontsDialog);
     graphics->addSeparator();
     // D96: Archicad's element attributes (Surfaces, Building Materials, Composites), one dialog.
     auto materials = [this, graphics](const char* name, const QString& text, MaterialsEdits::Kind kind) {
@@ -1936,6 +1964,32 @@ void MainWindow::buildMenus()
     help->addSeparator();
     QAction* about = help->addAction(tr("&About NicBim"));
     connect(about, &QAction::triggered, this, &MainWindow::showAbout);
+
+    QMenu* live = view->addMenu(tr("&Live session"));
+    live->setObjectName(QStringLiteral("liveSessionMenu"));
+    QAction* liveStart = live->addAction(tr("&Start live session..."));
+    liveStart->setObjectName(QStringLiteral("actionLiveStart"));
+    connect(liveStart, &QAction::triggered, this, &MainWindow::startLiveSessionDialog);
+    QAction* liveJoin = live->addAction(tr("&Join live session..."));
+    liveJoin->setObjectName(QStringLiteral("actionLiveJoin"));
+    connect(liveJoin, &QAction::triggered, this, &MainWindow::joinLiveSessionDialog);
+    live->addSeparator();
+    QAction* livePush = live->addAction(tr("&Push my changes"));
+    livePush->setObjectName(QStringLiteral("actionLivePush"));
+    connect(livePush, &QAction::triggered, this, &MainWindow::pushLiveChanges);
+    QAction* livePull = live->addAction(tr("P&ull their changes"));
+    livePull->setObjectName(QStringLiteral("actionLivePull"));
+    connect(livePull, &QAction::triggered, this, &MainWindow::pullLiveChanges);
+    QAction* liveStatus = live->addAction(tr("Live &status..."));
+    liveStatus->setObjectName(QStringLiteral("actionLiveStatus"));
+    connect(liveStatus, &QAction::triggered, this, &MainWindow::liveStatusDialog);
+    live->addSeparator();
+    QAction* liveCheckpoint = live->addAction(tr("Live &checkpoint..."));
+    liveCheckpoint->setObjectName(QStringLiteral("actionLiveCheckpoint"));
+    connect(liveCheckpoint, &QAction::triggered, this, &MainWindow::liveCheckpointDialog);
+    QAction* liveStop = live->addAction(tr("S&top live session"));
+    liveStop->setObjectName(QStringLiteral("actionLiveStop"));
+    connect(liveStop, &QAction::triggered, this, &MainWindow::stopLiveSession);
 }
 
 void MainWindow::buildDocks()
@@ -1970,6 +2024,8 @@ void MainWindow::buildDocks()
     m_dock->addPanel(QStringLiteral("drawings"), tr("Drawings"), m_drawingsPanel);
     m_dock->addPanel(QStringLiteral("sheets"), tr("Sheets"), m_sheetsPanel);
     m_dock->addPanel(QStringLiteral("assistant"), tr("Assistant"), m_assistant);
+    m_studio = new StudioPanel(this); // D423: long-running studio agents
+    m_dock->addPanel(QStringLiteral("studio"), tr("Studio"), m_studio);
     m_undoPanel = new UndoHistoryPanel(this);
     m_dock->addPanel(QStringLiteral("undo"), tr("Undo history"), m_undoPanel);
     connect(m_undoPanel, &UndoHistoryPanel::jumpRequested, this, &MainWindow::jumpInHistory);
@@ -3310,7 +3366,8 @@ void MainWindow::setSelection(const QStringList& guids)
         if (m_assemblyOf.contains(g))
             continue;
         counted << g;
-        kinds.insert(m_assemblyType.value(g, m_viewport->typeOf(g)));
+        const QString type = m_assemblyType.value(g, m_viewport->typeOf(g));
+        kinds.insert(type.isEmpty() ? QStringLiteral("IfcAnnotation") : type); // D393: no plan or 3D view has it
     }
     if (counted.isEmpty())
         m_status->setSelection(QString());
@@ -3480,6 +3537,7 @@ bool MainWindow::newProject()
 
 void MainWindow::resetForNewModel()
 {
+    stopConstruction();
     stopAgentLive();
     closePlanTabs(); // the old model's levels
     m_viewport->clear();
@@ -3498,6 +3556,8 @@ void MainWindow::resetForNewModel()
     refreshAnnotations();
     refreshDrawings();
     refreshSheets();
+    refreshConstruction();
+    refreshCost(true);
     m_status->showMessage(tr("New project"));
 }
 
@@ -3556,6 +3616,7 @@ void MainWindow::addLevelDialog()
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
     form->addRow(buttons);
+    lockProtected(dialog, QStringLiteral("levels"));
     if (dialog.exec() != QDialog::Accepted || nameEdit->text().trimmed().isEmpty())
         return;
     addLevel(nameEdit->text().trimmed(), elev->value(), fit->isChecked());
@@ -3568,6 +3629,7 @@ void MainWindow::levelsDialog()
     const QString unit = m_settings.value("length_unit").toString(QStringLiteral("m"));
     const double factor = unitFactor(unit);
     LevelsDialog dialog(table.value("levels").toArray(), unit, factor, m_settings.value("length_decimals").toInt(2), this);
+    lockProtected(dialog, QStringLiteral("levels"));
     if (dialog.exec() != QDialog::Accepted || !dialog.table().modified())
         return;
     const QJsonObject r = bridge("edit_storeys",
@@ -3590,6 +3652,7 @@ void MainWindow::materialsDialog(MaterialsEdits::Kind kind)
     }
     MaterialsDialog dialog(state, m_viewport->graphics().pens(), this);
     dialog.showTab(kind);
+    lockProtected(dialog, QStringLiteral("types"));
     if (dialog.exec() != QDialog::Accepted || !dialog.edits().modified())
         return;
     const QJsonObject r = bridge("apply_materials",
@@ -3874,6 +3937,10 @@ void MainWindow::buildModelingToolbar()
             tr("Roof: draw its eaves outline like a slab; flat, shed, gable or hip with the pitch from the toolbar")},
         {Tool::Room, "actionRoomTool", tr("R&oom"), Qt::Key_Z,
             tr("Room: click inside walls; the room takes the shape they enclose and shows its name, number and area")},
+        {Tool::RoomSeparator, "actionRoomSeparatorTool", tr("Room se&parator"), QKeyCombination::fromCombined(0),
+            tr("Draw a line that bounds rooms where there is no wall: click points, Enter or double click to end it")},
+        {Tool::Area, "actionAreaTool", tr("&Area"), QKeyCombination::fromCombined(0),
+            tr("Draw an area with its tag: click its outline, or Alt+click inside walls")},
         {Tool::Section, "actionSectionTool", tr("Sect&ion"), Qt::Key_V,
             tr("Section: click the two ends of the section line, then the side it looks at")},
         {Tool::Elevation, "actionElevationTool", tr("&Elevation"), QKeyCombination(Qt::SHIFT, Qt::Key_V),
@@ -4039,6 +4106,10 @@ void MainWindow::buildModelingToolbar()
     toggleParts->setObjectName(QStringLiteral("actionToggleParts"));
     toggleParts->setToolTip(tr("Show the parts or the original body of the selected divided elements"));
     connect(toggleParts, &QAction::triggered, this, &MainWindow::togglePartsCommand);
+    QAction* generate = model->addAction(tr("&Generate building...")); // D415
+    generate->setObjectName(QStringLiteral("actionGenerateBuilding"));
+    generate->setToolTip(tr("Houses and apartment buildings from a room list and the limits of the plot"));
+    connect(generate, &QAction::triggered, this, &MainWindow::generateBuildingDialog);
     QAction* massingBox = model->addAction(tr("Massing &box...")); // D201
     massingBox->setObjectName(QStringLiteral("actionMassingBox"));
     massingBox->setToolTip(tr("A conceptual massing box on the active level, with floor-area totals"));
@@ -4223,168 +4294,14 @@ void MainWindow::buildModelingToolbar()
         setSelection(inserted);
         m_status->showMessage(tr("Corner window added"));
     });
-    QAction* costEstimate = model->addAction(tr("Cost &estimate...")); // D213
+    QAction* costEstimate = model->addAction(tr("Cost &estimate")); // D213, D412
     costEstimate->setObjectName(QStringLiteral("actionCostEstimate"));
-    costEstimate->setToolTip(tr("Set rates by type and see the bill of quantities and total"));
-    connect(costEstimate, &QAction::triggered, this, [this] {
-        const QJsonObject estimate = bridge("cost_estimate");
-        if (!estimate.value("ok").toBool()) {
-            showError(tr("Cost estimate"), estimate.value("error").toString());
-            return;
-        }
-        QDialog dialog(this);
-        dialog.setWindowTitle(tr("Cost estimate"));
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* table = new QTableWidget(&dialog);
-        table->setColumnCount(5);
-        table->setHorizontalHeaderLabels({tr("Type"), tr("Unit"), tr("Quantity"), tr("Rate"), tr("Cost")});
-        const QJsonArray rows = estimate.value("rows").toArray();
-        table->setRowCount(rows.size());
-        for (int i = 0; i < rows.size(); ++i) {
-            const QJsonObject r = rows.at(i).toObject();
-            auto* typeItem = new QTableWidgetItem(r.value("type").toString());
-            typeItem->setFlags(typeItem->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 0, typeItem);
-            auto* unitItem = new QTableWidgetItem(r.value("unit").toString());
-            unitItem->setFlags(unitItem->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 1, unitItem);
-            auto* qty = new QTableWidgetItem(QString::number(r.value("quantity").toDouble(), 'f', 3));
-            qty->setFlags(qty->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 2, qty);
-            table->setItem(i, 3, new QTableWidgetItem(QString::number(r.value("rate").toDouble(), 'f', 2)));
-            auto* costItem = new QTableWidgetItem(QString::number(r.value("cost").toDouble(), 'f', 2));
-            costItem->setFlags(costItem->flags() & ~Qt::ItemIsEditable);
-            table->setItem(i, 4, costItem);
-        }
-        table->resizeColumnsToContents();
-        layout->addWidget(table);
-        layout->addWidget(new QLabel(tr("Total: %1")
-            .arg(QString::number(estimate.value("total").toDouble(), 'f', 2)), &dialog));
-        auto* costButtons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-        layout->addWidget(costButtons);
-        connect(costButtons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-        connect(costButtons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        if (dialog.exec() != QDialog::Accepted)
-            return;
-        QJsonArray changes;
-        for (int i = 0; i < table->rowCount(); ++i) {
-            changes.append(QJsonObject{{"type", table->item(i, 0)->text()},
-                {"rate", table->item(i, 3)->text().toDouble()}, {"unit", table->item(i, 1)->text()}});
-        }
-        const QJsonObject r = bridge("set_cost_rates",
-            {QString::fromUtf8(QJsonDocument(changes).toJson(QJsonDocument::Compact))});
-        if (!r.value("ok").toBool()) {
-            showError(tr("Cost estimate"), r.value("error").toString());
-            return;
-        }
-        m_status->showMessage(tr("Cost rates saved"));
-    });
-    QAction* sequence = model->addAction(tr("Construction s&equence...")); // D214
+    costEstimate->setToolTip(tr("The bill of quantities, its prices and the cost over the schedule (5D)"));
+    connect(costEstimate, &QAction::triggered, this, [this] { costPanel(); });
+    QAction* sequence = model->addAction(tr("Construction s&equence")); // D411
     sequence->setObjectName(QStringLiteral("actionConstructionSequence"));
-    sequence->setToolTip(tr("Dated phases and the elements assigned to them (4D)"));
-    connect(sequence, &QAction::triggered, this, [this] {
-        QDialog dialog(this);
-        dialog.setWindowTitle(tr("Construction sequence"));
-        auto* layout = new QVBoxLayout(&dialog);
-        auto* table = new QTableWidget(&dialog);
-        table->setColumnCount(5);
-        table->setHorizontalHeaderLabels({tr("Phase"), tr("Start"), tr("End"), tr("Days"), tr("Elements")});
-        table->setSelectionBehavior(QAbstractItemView::SelectRows);
-        table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-        layout->addWidget(table);
-        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Close, &dialog);
-        auto* add = buttons->addButton(tr("Add..."), QDialogButtonBox::ActionRole);
-        auto* edit = buttons->addButton(tr("Edit..."), QDialogButtonBox::ActionRole);
-        auto* del = buttons->addButton(tr("Delete"), QDialogButtonBox::ActionRole);
-        auto* assign = buttons->addButton(tr("Assign selection"), QDialogButtonBox::ActionRole);
-        layout->addWidget(buttons);
-        QJsonArray phases;
-        auto show = [&] {
-            phases = bridge("phases").value("phases").toArray();
-            table->setRowCount(phases.size());
-            for (int i = 0; i < phases.size(); ++i) {
-                const QJsonObject p = phases.at(i).toObject();
-                table->setItem(i, 0, new QTableWidgetItem(p.value("name").toString()));
-                table->setItem(i, 1, new QTableWidgetItem(p.value("start").toString()));
-                table->setItem(i, 2, new QTableWidgetItem(p.value("end").toString()));
-                const QDate start = QDate::fromString(p.value("start").toString(), Qt::ISODate);
-                const QDate end = QDate::fromString(p.value("end").toString(), Qt::ISODate);
-                table->setItem(i, 3, new QTableWidgetItem(QString::number(start.daysTo(end) + 1)));
-                table->setItem(i, 4, new QTableWidgetItem(QString::number(p.value("count").toInt())));
-            }
-            table->resizeColumnsToContents();
-        };
-        auto editPhase = [&](bool isNew) {
-            const int row = table->currentRow();
-            if (!isNew && (row < 0 || row >= phases.size()))
-                return;
-            const QJsonObject current = isNew ? QJsonObject() : phases.at(row).toObject();
-            QDialog phaseDialog(&dialog);
-            phaseDialog.setWindowTitle(isNew ? tr("Add phase") : tr("Edit phase"));
-            auto* form = new QFormLayout(&phaseDialog);
-            auto* name = new QLineEdit(current.value("name").toString(), &phaseDialog);
-            auto* start = new QDateEdit(QDate::fromString(current.value("start").toString(), Qt::ISODate), &phaseDialog);
-            auto* end = new QDateEdit(QDate::fromString(current.value("end").toString(), Qt::ISODate), &phaseDialog);
-            if (isNew) {
-                start->setDate(QDate::currentDate());
-                end->setDate(QDate::currentDate().addDays(7));
-            }
-            for (QDateEdit* d : {start, end}) {
-                d->setCalendarPopup(true);
-                d->setDisplayFormat(QStringLiteral("yyyy-MM-dd"));
-            }
-            form->addRow(tr("Name:"), name);
-            form->addRow(tr("Start:"), start);
-            form->addRow(tr("End:"), end);
-            auto* okButtons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &phaseDialog);
-            form->addRow(okButtons);
-            connect(okButtons, &QDialogButtonBox::accepted, &phaseDialog, &QDialog::accept);
-            connect(okButtons, &QDialogButtonBox::rejected, &phaseDialog, &QDialog::reject);
-            if (phaseDialog.exec() != QDialog::Accepted)
-                return;
-            const QJsonObject r = bridge("save_phase", {name->text(), start->date().toString(Qt::ISODate),
-                end->date().toString(Qt::ISODate), QString(), current.value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Phase"), r.value("error").toString());
-                return;
-            }
-            show();
-        };
-        connect(add, &QPushButton::clicked, &dialog, [&] { editPhase(true); });
-        connect(edit, &QPushButton::clicked, &dialog, [&] { editPhase(false); });
-        connect(del, &QPushButton::clicked, &dialog, [&] {
-            const int row = table->currentRow();
-            if (row < 0 || row >= phases.size())
-                return;
-            const QJsonObject r = bridge("delete_phase", {phases.at(row).toObject().value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Delete phase"), r.value("error").toString());
-                return;
-            }
-            afterEdit(r);
-            show();
-        });
-        connect(assign, &QPushButton::clicked, &dialog, [&] {
-            const int row = table->currentRow();
-            if (row < 0 || row >= phases.size())
-                return;
-            if (m_selection.isEmpty()) {
-                m_status->showMessage(tr("Select the elements first"));
-                return;
-            }
-            const QJsonObject r = bridge("assign_phase", {jsonList(m_selection),
-                phases.at(row).toObject().value("id").toString()});
-            if (!r.value("ok").toBool()) {
-                showError(tr("Assign phase"), r.value("error").toString());
-                return;
-            }
-            afterEdit(r);
-            show();
-        });
-        connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-        show();
-        dialog.exec();
-    });
+    sequence->setToolTip(tr("Tasks, dates and links, and the building on each day (4D)"));
+    connect(sequence, &QAction::triggered, this, [this] { constructionPanel(); });
     model->addSeparator();
     QAction* tagAllAction = model->addAction(tr("Tag &all untagged")); // D87
     tagAllAction->setObjectName(QStringLiteral("actionTagAll"));
@@ -4836,6 +4753,7 @@ void MainWindow::buildModelingToolbar()
     connect(m_measureCopy, &QToolButton::clicked, this, [this] { m_measure->copyToClipboard(); });
     setupModifyTools(bar); // D80
     setupDraftTools(bar);  // D84
+    setupDrawingDraft();   // D393
     setupMarkupTools(bar); // D87
     setupLibrary(model);   // D86
     setupStairTools(bar);  // D88
@@ -4849,8 +4767,13 @@ void MainWindow::buildModelingToolbar()
         double value = parsed.value_or(0.0);
         bool typed = false;
         if (isDraftTool(m_tool)) { // D84: lengths, length<angle, radii, width;height
-            if (m_draftTool->typeInput(m_lengthInput->text()))
+            DrawingView* drawing = draftingView(); // D393
+            if ((drawing ? m_viewDraft : m_draftTool)->typeInput(m_lengthInput->text()))
                 m_lengthInput->clear();
+            if (drawing) {
+                drawing->setFocus();
+                return;
+            }
             m_viewport->setFocus();
             return;
         }
@@ -4972,6 +4895,8 @@ void MainWindow::buildModelingToolbar()
         case Tool::Rectangle:
         case Tool::Fill:
         case Tool::Cloud:
+        case Tool::Area:
+        case Tool::RoomSeparator:
             draftPointer(p, tolerance, mods, false);
             break;
         case Tool::Tag:
@@ -5105,6 +5030,8 @@ void MainWindow::buildModelingToolbar()
         case Tool::Rectangle:
         case Tool::Fill:
         case Tool::Cloud:
+        case Tool::Area:
+        case Tool::RoomSeparator:
             draftPointer(p, tolerance, mods, true);
             break;
         case Tool::Tag:
@@ -5294,6 +5221,8 @@ void MainWindow::refreshTypes()
     case Tool::RadialDimension:
     case Tool::LevelDimension:
     case Tool::Object:
+    case Tool::Area:
+    case Tool::RoomSeparator:
     case Tool::None:
         break;
     }
@@ -5467,6 +5396,8 @@ void MainWindow::updateToolPreview()
     case Tool::Rectangle:
     case Tool::Fill:
     case Tool::Cloud:
+    case Tool::Area:
+    case Tool::RoomSeparator:
         updateDraftPreview();
         return;
     case Tool::Tag:
@@ -5535,6 +5466,12 @@ void MainWindow::setTool(Tool tool)
     m_objectHover.reset();
     m_annotationPoints.clear();
     m_tool = tool;
+    m_viewDraft->cancel(); // D393
+    m_viewPoints.clear();
+    m_viewBoundary.reset(); // D401
+    m_viewOffset.clear();
+    for (DrawingView* view : std::as_const(m_drawingViews))
+        view->setDrawingMode(false);
     if (m_viewport)
         m_viewport->setRightClickMenu(tool == Tool::Object); // D100: the quick switcher, not the end
     m_measureCopy->setVisible(tool == Tool::Measure);
@@ -5603,6 +5540,10 @@ void MainWindow::setTool(Tool tool)
         m_status->clearMessage();
         return;
     }
+    if (startViewTool(tool)) { // D393: it draws on the section or elevation in the front tab
+        m_viewport->setDrawingMode(false);
+        return;
+    }
     { StepTimer _(m_timings, "tool:snap"); refreshSnapData(); }
     { StepTimer _(m_timings, "tool:drawingMode"); m_viewport->setDrawingMode(true, workPlaneZ()); }
     m_viewport->setFocus();
@@ -5645,7 +5586,11 @@ void MainWindow::setTool(Tool tool)
     case Tool::ArcCircle:
     case Tool::Rectangle:
     case Tool::Fill:
+    case Tool::RoomSeparator:
         m_status->showMessage(m_draftTool->hint());
+        break;
+    case Tool::Area:
+        m_status->showMessage(tr("Area: click its outline, or Alt+click inside walls"));
         break;
     case Tool::Cloud:
     case Tool::Tag:
@@ -6250,27 +6195,30 @@ void MainWindow::buildPalette()
     selectTool->setChecked(true); // selection is the starting mode
     m_toolActions.insert(int(Tool::None), selectTool);
     m_palette = new ToolPalette(this);
-    m_palette->addGroup(QStringLiteral("3d"), tr("3D"), {selectTool, tool(Tool::Wall), tool(Tool::Slab), tool(Tool::Column),
+    m_palette->addGroup(QStringLiteral("3d"), {selectTool, tool(Tool::Wall), tool(Tool::Slab), tool(Tool::Column),
         tool(Tool::Beam), tool(Tool::CurtainWall), tool(Tool::Door), tool(Tool::Window), tool(Tool::Stair), tool(Tool::Railing), tool(Tool::Roof), tool(Tool::Room),
+        tool(Tool::RoomSeparator), tool(Tool::Area),
         tool(Tool::SlabOpening), tool(Tool::PlaceModel), tool(Tool::Object)});
-    m_palette->addGroup(QStringLiteral("plane"), tr("Plane"), {tool(Tool::Text), tool(Tool::Dimension),
+    m_palette->addGroup(QStringLiteral("plane"), {tool(Tool::Text), tool(Tool::Dimension),
         tool(Tool::Leader), tool(Tool::Mark), tool(Tool::Grid), tool(Tool::Line), tool(Tool::Polyline),
         tool(Tool::ArcCircle), tool(Tool::Rectangle), tool(Tool::Fill), tool(Tool::Tag), tool(Tool::AngleDimension),
         tool(Tool::RadialDimension), tool(Tool::LevelDimension), tool(Tool::NorthArrow), tool(Tool::ScaleBar),
         tool(Tool::Cloud)});
-    m_palette->addGroup(QStringLiteral("view"), tr("View"), {tool(Tool::Section), tool(Tool::Elevation),
+    m_palette->addGroup(QStringLiteral("view"), {tool(Tool::Section), tool(Tool::Elevation),
         tool(Tool::Detail), newPlan, newSheet});
-    m_palette->addGroup(QStringLiteral("edit"), tr("Edit"), {tool(Tool::Move), tool(Tool::Rotate),
+    m_palette->addGroup(QStringLiteral("edit"), {tool(Tool::Move), tool(Tool::Rotate),
         tool(Tool::Stretch), tool(Tool::Split), tool(Tool::Trim), tool(Tool::Join), mirror, act("actionCopyToLevel"), tool(Tool::Measure)});
-    // D90: related tools share one flyout button (the last one used shows on it).
-    m_palette->addFlyout(QStringLiteral("plane"), {tool(Tool::Dimension), tool(Tool::AngleDimension),
-        tool(Tool::RadialDimension), tool(Tool::LevelDimension)});
-    m_palette->addFlyout(QStringLiteral("plane"), {tool(Tool::Line), tool(Tool::Polyline), tool(Tool::ArcCircle),
-        tool(Tool::Rectangle)});
-    m_palette->addFlyout(QStringLiteral("plane"), {tool(Tool::NorthArrow), tool(Tool::ScaleBar), tool(Tool::Cloud)});
-    m_palette->addFlyout(QStringLiteral("view"), {tool(Tool::Section), tool(Tool::Elevation), tool(Tool::Detail)});
-    m_palette->addFlyout(QStringLiteral("edit"), {tool(Tool::Split), tool(Tool::Trim), tool(Tool::Join)}); // D92
-    m_palette->addFlyout(QStringLiteral("3d"), {tool(Tool::Slab), tool(Tool::SlabOpening)});
+    // D407: the user's tools, in their order. MEP tools join later (buildEngineeringMenu).
+    m_palette->setTools(m_prefs.toolbarTools());
+    connect(m_palette, &ToolPalette::toolsChanged, this, [this](const QStringList& names) {
+        m_prefs.setValue(QStringLiteral("toolbar_tools"), QJsonArray::fromStringList(names));
+        if (!m_quiet)
+            m_prefs.save();
+    });
+    connect(m_palette, &ToolPalette::used, this, [this] {
+        if (m_palette->window() != this)
+            activateWindow(); // floating: the keyboard goes back to the drawing
+    });
     m_palette->setMode(ToolPalette::modeFromKey(m_prefs.value(QStringLiteral("palette_mode")).toString()));
     connect(m_palette, &ToolPalette::modeChanged, this, [this](ToolPalette::Mode mode) {
         m_prefs.setValue(QStringLiteral("palette_mode"), ToolPalette::modeKey(mode));
@@ -6278,13 +6226,28 @@ void MainWindow::buildPalette()
             m_prefs.save();
     });
     ads::CDockWidget* toolsDock = m_dock->addLeft(QStringLiteral("tools"), tr("Tools"), m_palette);
-    m_palette->contextMenu()->addSeparator();
-    QAction* floatTools = m_palette->contextMenu()->addAction(tr("&Float"));
+    QMenu* paletteMenu = m_palette->contextMenu();
+    paletteMenu->addSeparator();
+    m_customizeTools = new QAction(tr("&Customize tools..."), this);
+    m_customizeTools->setObjectName(QStringLiteral("actionCustomizeTools"));
+    connect(m_customizeTools, &QAction::triggered, this, [this] { ToolbarDialog(m_palette, this).exec(); });
+    paletteMenu->addAction(m_customizeTools);
+    paletteMenu->addSeparator();
+    QAction* floatTools = paletteMenu->addAction(tr("&Float"));
     floatTools->setObjectName(QStringLiteral("actionFloatTools"));
     connect(floatTools, &QAction::triggered, toolsDock, [toolsDock] { toolsDock->setFloating(); });
-    QAction* hideTools = m_palette->contextMenu()->addAction(tr("&Auto-hide"));
+    QAction* dockTools = paletteMenu->addAction(tr("&Dock on the left"));
+    dockTools->setObjectName(QStringLiteral("actionDockTools"));
+    connect(dockTools, &QAction::triggered, m_dock, &DockLayout::dockLeft);
+    QAction* hideTools = paletteMenu->addAction(tr("&Auto-hide"));
     hideTools->setObjectName(QStringLiteral("actionAutoHideTools"));
-    connect(hideTools, &QAction::triggered, toolsDock, [toolsDock] { toolsDock->setAutoHide(!toolsDock->isAutoHide()); });
+    hideTools->setCheckable(true);
+    connect(hideTools, &QAction::triggered, toolsDock, [toolsDock](bool on) { toolsDock->setAutoHide(on); });
+    connect(paletteMenu, &QMenu::aboutToShow, toolsDock, [toolsDock, floatTools, hideTools] {
+        floatTools->setEnabled(!toolsDock->isFloating());
+        hideTools->setEnabled(!toolsDock->isFloating());
+        hideTools->setChecked(toolsDock->isAutoHide());
+    });
     // View > Panels: a panel closed with its x comes back from here (D71); D92: pin any as a
     // permanent tab (no close button, always shown), remembered in the preferences.
     m_viewMenu->addSeparator();
@@ -6367,11 +6330,19 @@ void MainWindow::applyProjectState(const QJsonObject& s, const QJsonObject& hist
     m_optionActions.clear();
     QString option;
     if (!m_versioned) {
+        if (!m_projectFolder.isEmpty())
+            QTimer::singleShot(0, this, &MainWindow::notePolicy); // no policy: no locks
         m_projectFolder.clear();
         m_history->setVersions({});
         endCompare();
     } else {
-        m_projectFolder = s.value("folder").toString();
+        if (const QString folder = s.value("folder").toString(); folder != m_projectFolder) {
+            m_projectFolder = folder;
+            m_policyNoted.clear();
+            if (!m_quiet)
+                bridge("policy_refresh"); // D399: returns at once; the request runs on its own thread
+            QTimer::singleShot(0, this, &MainWindow::notePolicy);
+        }
         option = s.value("option").toString();
         for (const auto& o : s.value("options").toArray()) {
             const QString name = o.toString();
@@ -6401,6 +6372,8 @@ void MainWindow::applyProjectState(const QJsonObject& s, const QJsonObject& hist
     setWindowModified(isDirty());
     if (m_assistant)
         m_assistant->refreshSessions(); // D111: the picker follows the project that is open
+    if (m_studio)
+        m_studio->refreshSessions();
 }
 
 bool MainWindow::openPath(const QString& path)
@@ -6845,6 +6818,74 @@ void MainWindow::gitAutoFetch()
         m_status->showMessage(tr("Fetched %1").arg(remote));
 }
 
+namespace {
+
+// The protected areas of a policy_state answer (D399), by the name the user sees.
+QStringList policyAreas(const QJsonObject& state)
+{
+    static const QHash<QString, const char*> labels{
+        {QStringLiteral("levels"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Levels and grids")},
+        {QStringLiteral("project"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Project info and location")},
+        {QStringLiteral("graphics"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Graphic standards")},
+        {QStringLiteral("sheets"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Title blocks")},
+        {QStringLiteral("types"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Types and materials")},
+        {QStringLiteral("rules"), QT_TRANSLATE_NOOP("kimbim::MainWindow", "Rules")}};
+    QStringList names;
+    for (const auto& v : state.value("areas").toArray()) {
+        const QJsonObject area = v.toObject();
+        const char* label = labels.value(area.value("id").toString());
+        names << (label ? QCoreApplication::translate("kimbim::MainWindow", label) : area.value("label").toString());
+    }
+    return names;
+}
+
+} // namespace
+
+// D399: the first change to a protected area is named once. It never blocks: the server decides.
+void MainWindow::notePolicy()
+{
+    const QJsonObject state = m_versioned ? bridge("policy_state") : QJsonObject();
+    m_policyLocked.clear();
+    for (const auto& area : state.value("locked").toArray())
+        m_policyLocked.insert(area.toString());
+    m_levels->setLocked(m_policyLocked.contains(QStringLiteral("levels")));
+    if (state.value("reading").toBool() && !m_policyWaiting) { // the server or a large version still answers
+        m_policyWaiting = true;
+        QTimer::singleShot(500, this, [this] {
+            m_policyWaiting = false;
+            notePolicy();
+        });
+    }
+    QStringList fresh;
+    for (const QString& name : policyAreas(state)) {
+        if (!m_policyNoted.contains(name))
+            fresh << name;
+        m_policyNoted.insert(name);
+    }
+    if (!fresh.isEmpty()) // after the caller's own message
+        QTimer::singleShot(0, this, [this, fresh] {
+            m_status->showMessage(tr("Needs approval from a lead: %1").arg(fresh.join(QStringLiteral(", "))));
+        });
+}
+
+// D399: a lock in the dialogs that edit a protected area. The dialog works as usual.
+void MainWindow::lockProtected(QDialog& dialog, const QString& area)
+{
+    auto* buttons = dialog.findChild<QDialogButtonBox*>();
+    if (!buttons || !m_policyLocked.contains(area))
+        return;
+    const QString text = tr("A change needs approval from a lead");
+    auto* lock = new QPushButton(themedIcon(QStringLiteral("lock")), QString(), &dialog);
+    lock->setObjectName(QStringLiteral("policyLock"));
+    lock->setFlat(true);
+    lock->setAutoDefault(false);
+    lock->setToolTip(text);
+    lock->setAccessibleName(text);
+    buttons->addButton(lock, QDialogButtonBox::HelpRole);
+    connect(lock, &QPushButton::clicked, lock,
+        [lock, text] { QToolTip::showText(lock->mapToGlobal(QPoint(0, lock->height())), text, lock); });
+}
+
 void MainWindow::maybeFetchOnOpen()
 {
     if (m_prefs.gitFetchOnOpen())
@@ -6898,13 +6939,35 @@ void MainWindow::saveVersionDialog()
     layout->addWidget(list);
     layout->addWidget(new QLabel(tr("What changed (the version's message):"), &dialog));
     auto* message = new QLineEdit(&dialog);
+    message->setObjectName(QStringLiteral("versionMessage"));
     layout->addWidget(message);
+    // D399: the policy of the project's server. It informs; the server decides what enters an option.
+    const QJsonObject policy = bridge("policy_state", {QStringLiteral("1")});
+    if (const QStringList areas = policyAreas(policy); !areas.isEmpty()) {
+        auto* approval = new QLabel(tr("Needs approval from a lead: %1").arg(areas.join(QStringLiteral(", "))), &dialog);
+        approval->setObjectName(QStringLiteral("versionApproval"));
+        approval->setWordWrap(true);
+        layout->addWidget(approval);
+    }
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Save | QDialogButtonBox::Cancel, &dialog);
+    QLineEdit* option = nullptr;
+    if (policy.value("push_refused").toBool()) { // a version saved here could not be pushed
+        layout->addWidget(new QLabel(tr("%1 is protected. Save to design option:").arg(m_currentOption), &dialog));
+        option = new QLineEdit(policy.value("suggested").toString(), &dialog);
+        option->setObjectName(QStringLiteral("versionOption"));
+        layout->addWidget(option);
+        connect(option, &QLineEdit::textChanged, buttons, [buttons](const QString& name) {
+            buttons->button(QDialogButtonBox::Save)->setEnabled(!name.trimmed().isEmpty());
+        });
+    }
     layout->addWidget(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    if (dialog.exec() == QDialog::Accepted)
-        saveVersion(message->text());
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    if (option && option->text().trimmed() != m_currentOption && !createOption(option->text().trimmed()))
+        return;
+    saveVersion(message->text());
 }
 
 QJsonArray MainWindow::history()
@@ -6920,6 +6983,7 @@ bool MainWindow::compareWith(const QString& revA, const QString& revB)
         m_status->showMessage(tr("Could not compare: %1").arg(r.value("error").toString()));
         return false;
     }
+    stopConstruction(); // D411: it colours the elements too
     QHash<QString, QColor> colors;
     for (const auto& v : r.value("added").toArray())
         colors.insert(v.toObject().value("guid").toString(), HistoryPanel::addedColor());
@@ -7392,7 +7456,12 @@ void MainWindow::refreshLayerState()
             m_instanceMembers[it.key()] << g.toString();
         }
     hidden.unite(phaseHidden()); // D234: the phase filter hides like a layer (Show all keeps it)
-    m_viewport->setLayerState(hidden, locked);
+    m_layerHiddenNow = hidden;
+    m_layerLockedNow = locked;
+    if (m_constructionDate.isValid())
+        applyConstruction(); // D411: the day of the works the view shows
+    else
+        m_viewport->setLayerState(hidden, locked);
     m_layersPanel->setLayers(listing, state.value("active").toString(), m_hiddenLayers, m_lockedLayers);
     m_status->setLayers(members.keys(), state.value("active").toString(), m_hiddenLayers);
     QStringList names;
@@ -7652,6 +7721,7 @@ bool MainWindow::setGraphics(const QString& changesJson)
     refreshAnnotations();
     regenerateOpenDrawings();
     setWindowModified(isDirty());
+    notePolicy();
     return true;
 }
 
@@ -8162,6 +8232,11 @@ void MainWindow::refreshDrawings()
         }
         m_dock->setTitle(key, it->value("name").toString());
         view->setStale(it->value("stale").toBool());
+        // D393: sections and elevations can be drawn on, and show what was drawn as it is now.
+        const QString kind = it->value("kind").toString();
+        view->setDrawable(kind == QLatin1String("section") || kind == QLatin1String("elevation") || kind == QLatin1String("3d"));
+        if (const QString drawn = it->value("drawn").toString(); !view->isStale() && view->hasDrawing() && drawn != view->drawnKey())
+            redrawView(view, drawn);
     }
 }
 
@@ -8179,6 +8254,7 @@ bool MainWindow::openDrawing(const QString& guid)
         return false;
     auto* view = new DrawingView(guid);
     connect(view, &DrawingView::regenerateRequested, this, &MainWindow::regenerateDrawing);
+    connectDrawingDraft(view); // D393
     m_drawingViews.insert(guid, view);
     view->setStale(true);
     m_dock->addView(guid, name, view, true, newViewPlacement());
@@ -8210,7 +8286,7 @@ void MainWindow::activateView(const QString& key)
         if (m_viewport && m_viewport->isWalkMode())
             m_viewport->setWalkMode(false); // walk belongs to the view that started it
         m_status->setZoom(-1); // drawings show their own zoom
-        setTool(Tool::None); // the tools draw in model views
+        setTool(Tool::None); // a tool doesn't carry over to another view
         if (view->isStale() || !view->hasDrawing())
             regenerateDrawing(view->guid()); // a drawing brought to the front is brought up to date
         return;
@@ -8421,8 +8497,13 @@ void MainWindow::closeView(const QString& key)
 {
     if (key == QLatin1String("3d"))
         return; // the 3D tab stays
-    if (auto* view = qobject_cast<DrawingView*>(m_dock->view(key)))
+    if (auto* view = qobject_cast<DrawingView*>(m_dock->view(key))) {
+        if (view->isAncestorOf(m_toolOptions)) { // D393: the strip outlives the drawing that shows it
+            setTool(Tool::None);
+            m_hosts.value(QStringLiteral("3d"))->adoptChrome(m_toolOptions, nullptr);
+        }
         m_drawingViews.remove(view->guid());
+    }
     if (ViewHost* host = m_hosts.value(key)) { // a plan tab
         if (host->viewport() == m_viewport)
             m_dock->raise(QStringLiteral("3d")); // the 3D tab takes over (and the tool stops)
@@ -8732,6 +8813,7 @@ void MainWindow::onDrawingGenerated(const QString& guid, const QJsonObject& resu
         return;
     }
     view->setSvg(result.value("svg").toString().toUtf8());
+    view->setDrawnKey(QString()); // D393: refreshDrawings puts on it what was drawn meanwhile
     if (guid.startsWith(QLatin1String("sheet:"))) {
         refreshSheets(false); // the drawings' places, for dragging
         view->setStale(false);
@@ -10391,6 +10473,100 @@ void MainWindow::attributesDialog()
     dialog.exec();
 }
 
+void MainWindow::fontsDialog()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle(tr("Fonts"));
+    dialog.resize(560, 380);
+    auto* layout = new QVBoxLayout(&dialog);
+    auto* form = new QFormLayout;
+    QHash<QString, QFontComboBox*> boxes;
+    const QStringList roles = {QStringLiteral("body"), QStringLiteral("heading")};
+    const QStringList labels = {tr("Body:"), tr("Heading:")};
+    for (int i = 0; i < roles.size(); ++i) {
+        auto* combo = new QFontComboBox(&dialog);
+        combo->setEditable(true);
+        boxes.insert(roles.at(i), combo);
+        form->addRow(labels.at(i), combo);
+    }
+    layout->addLayout(form);
+    auto* files = new QListWidget(&dialog);
+    layout->addWidget(files, 1);
+    auto* fileButtons = new QHBoxLayout;
+    auto* add = new QPushButton(tr("Add font file..."), &dialog);
+    auto* remove = new QPushButton(tr("Remove"), &dialog);
+    fileButtons->addWidget(add);
+    fileButtons->addWidget(remove);
+    fileButtons->addStretch(1);
+    layout->addLayout(fileButtons);
+    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
+    layout->addWidget(buttons);
+    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
+    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    auto load = [&](bool withRoles) {
+        const QJsonObject r = bridge("fonts");
+        files->clear();
+        for (const auto& value : r.value("files").toArray()) {
+            const QJsonObject f = value.toObject();
+            auto* item = new QListWidgetItem(f.value("available").toBool()
+                    ? QStringLiteral("%1 %2").arg(f.value("family").toString(), f.value("style").toString())
+                    : tr("%1 (missing)").arg(f.value("file").toString()), files);
+            item->setData(Qt::UserRole, f.value("file").toString());
+        }
+        if (!withRoles)
+            return;
+        const QJsonObject set = r.value("roles").toObject();
+        for (auto it = boxes.begin(); it != boxes.end(); ++it) {
+            const QString family = set.value(it.key()).toString();
+            if (family.isEmpty())
+                it.value()->setEditText(QString());
+            else
+                it.value()->setCurrentFont(QFont(family));
+        }
+    };
+    load(true);
+    connect(add, &QPushButton::clicked, &dialog, [&] {
+        const QString path = QFileDialog::getOpenFileName(&dialog, tr("Add font file"), QString(),
+            tr("Fonts (*.ttf *.otf)"));
+        if (path.isEmpty())
+            return;
+        const QJsonObject r = bridge("add_font_file", {path});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Fonts"), r.value("error").toString());
+            return;
+        }
+        registerProjectFonts();
+        load(false);
+    });
+    connect(remove, &QPushButton::clicked, &dialog, [&] {
+        const QListWidgetItem* item = files->currentItem();
+        if (!item)
+            return;
+        const QJsonObject r = bridge("remove_font_file", {item->data(Qt::UserRole).toString()});
+        if (!r.value("ok").toBool()) {
+            showError(tr("Fonts"), r.value("error").toString());
+            return;
+        }
+        load(false);
+    });
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+    QJsonObject values;
+    for (auto it = boxes.begin(); it != boxes.end(); ++it)
+        values.insert(it.key(), it.value()->currentText().trimmed());
+    const QJsonObject r = bridge("set_fonts", {QString::fromUtf8(QJsonDocument(values).toJson(QJsonDocument::Compact))});
+    if (!r.value("ok").toBool()) {
+        showError(tr("Fonts"), r.value("error").toString());
+        return;
+    }
+    m_settings = bridge("project_settings").value("settings").toObject();
+    setWindowModified(isDirty());
+    regenerateOpenDrawings();
+    refreshSheets(false);
+    m_status->showMessage(tr("Fonts updated"));
+}
+
 void MainWindow::linkModelDialog()
 {
     const QString path = QFileDialog::getOpenFileName(this, tr("Link model"), QString(),
@@ -11119,6 +11295,8 @@ void MainWindow::exportIfcDialog()
         showError(tr("Export IFC"), r.value("error").toString());
         return;
     }
+    if (scope->currentData().toString() == QLatin1String("all"))
+        rememberSentFile(path->text().trimmed()); // D414
     m_status->showMessage(tr("IFC exported: %n product(s)", nullptr, r.value("products").toInt()));
 }
 
@@ -11189,6 +11367,7 @@ void MainWindow::curtainWallDialog()
         panelsTable->setItem(i, 0, bay);
         auto* kind = new QComboBox(panelsTable);
         kind->addItem(tr("Glass"), QStringLiteral("glass"));
+        kind->addItem(tr("Glass that opens"), QStringLiteral("vent")); // D406
         kind->addItem(tr("Solid panel"), QStringLiteral("solid"));
         kind->addItem(tr("Open"), QStringLiteral("open"));
         kind->setCurrentIndex(qMax(0, kind->findData(panel.value("kind").toString())));
@@ -12117,6 +12296,7 @@ void MainWindow::georefDialog()
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     auto* clear = new QPushButton(tr("Clear"), &dialog);
     buttons->addButton(clear, QDialogButtonBox::ResetRole);
+    lockProtected(dialog, QStringLiteral("project"));
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
@@ -12163,6 +12343,7 @@ void MainWindow::projectInfoDialog()
     form->addRow(buttons);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    lockProtected(dialog, QStringLiteral("project"));
     if (dialog.exec() != QDialog::Accepted)
         return;
     QJsonObject info;
@@ -12521,6 +12702,10 @@ void MainWindow::overallDimensionDialog()
 
 void MainWindow::offsetDialog()
 {
+    if (DrawingView* view = draftingView(); view && !view->selectedMark().isEmpty()) { // D401
+        startViewOffset(view, view->selectedMark());
+        return;
+    }
     if (m_selection.isEmpty()) {
         m_status->showMessage(tr("Select walls or slabs to offset first"));
         return;
@@ -12598,12 +12783,7 @@ void MainWindow::paintFaceCommand()
         showError(tr("Paint face"), state.value("error").toString());
         return;
     }
-    QStringList names;
-    for (const QJsonValue& v : state.value("materials").toArray()) {
-        const QString name = v.toObject().value("name").toString();
-        if (!name.isEmpty())
-            names << name;
-    }
+    const QStringList names = buildingMaterialNames();
     if (names.isEmpty()) {
         showError(tr("Paint face"), tr("Add a building material first (Graphics > Materials)."));
         return;
@@ -14206,6 +14386,8 @@ void MainWindow::applyGeometry(const QJsonObject& geometry)
 
 void MainWindow::afterEdit(const QJsonObject& result)
 {
+    if (m_diagramView) // D396: they belong to the model as it was
+        showDiagram(QString());
     { StepTimer _(m_timings, "applyGeometry"); applyGeometry(result.value("geometry").toObject()); }
     { StepTimer _(m_timings, "refreshLevels"); refreshLevels(); }
     if (!m_warnedInconsistent && bridge("state").value("inconsistent").toBool()) {
@@ -14229,9 +14411,13 @@ void MainWindow::afterEdit(const QJsonObject& result)
     QMetaObject::invokeMethod(this, &MainWindow::refreshProperties, Qt::QueuedConnection);
     if (m_schedules)
         m_schedules->modelChanged();
+    refreshConstruction(); // D411
+    refreshCost(); // D412
+    noteLiveEdit(result.value("geometry").toObject()); // D413
     if (!m_traceMode.isEmpty() && m_traceTimer) // D98: the traced plan follows the model, after a pause
         m_traceTimer->start();
     refreshUndoHistory(); // names a new step and lists the steps
+    notePolicy();
 }
 
 // ---------------------------------------------------------------- D102 phase 2: live agents and review
@@ -14291,6 +14477,11 @@ void MainWindow::pollAgentLive()
                 || tool == QLatin1String("task.finish");
             std::unique_ptr<QProgressDialog> busy;
             runningRequest = true;
+            if (request.value(QStringLiteral("app")).toBool()) { // D390: the app answers, after asking the user
+                const QJsonObject answer = agentAppRequest(tool, request.value(QStringLiteral("args")).toObject());
+                bridge("agent_live_app_answer", {request.value("id").toString(),
+                    QString::fromUtf8(QJsonDocument(answer).toJson(QJsonDocument::Compact))});
+            }
             if (heavy) { // a write or a render can take seconds: say what the app is doing
                 busy = std::make_unique<QProgressDialog>(tr("NicBim is working on the agent's request..."),
                     QString(), 0, 0, this);
@@ -14326,6 +14517,7 @@ void MainWindow::pollLiveCollab()
     if (running)
         return;
     running = true;
+    bridge("live_presence", {jsonList(m_selection)}); // only the runtime's change check sends it
     const QJsonObject result = bridge("live_collab_pending");
     running = false;
     if (!result.value("ok").toBool()) {
@@ -14334,7 +14526,19 @@ void MainWindow::pollLiveCollab()
             m_status->showMessage(tr("Live session: %1").arg(error));
         return;
     }
+    if (!result.value("active").toBool()) {
+        applyLivePeers(QJsonObject{}); // the session stopped: drop the peer colours
+        return;
+    }
     const QJsonObject ui = result.value("ui").toObject();
+    if (ui.contains("live_peers"))
+        applyLivePeers(ui.value("live_peers").toObject());
+    const QJsonObject liveEdit = ui.value("live_edit").toObject();
+    if (!liveEdit.isEmpty()) {
+        afterEdit(liveEdit); // in place: the camera, selection and undo stack stay
+        m_status->showMessage(tr("Live change applied"));
+        return;
+    }
     const QString reload = ui.value("reload").toString();
     if (reload.isEmpty())
         return;
@@ -15016,6 +15220,10 @@ void MainWindow::projectSettingsDialog()
     ProjectSettingsDialog dialog(m_settings, bridge("project_settings").value("kept").toBool(), this);
     const QJsonObject tables = bridge("graphics_tables").value("tables").toObject();
     dialog.setRenovationPresets(tables.value("renovation_styles").toObject().keys());
+    if (m_policyLocked.contains(QStringLiteral("project")))
+        dialog.lockFields({QStringLiteral("lengthUnit"), QStringLiteral("areaUnit"), QStringLiteral("seaLevel")});
+    if (m_policyLocked.contains(QStringLiteral("rules")))
+        dialog.lockFields({QStringLiteral("partialDuplicates")});
     if (dialog.exec() == QDialog::Accepted && !dialog.changes().isEmpty() && setProjectSettings(dialog.changes()))
         m_status->showMessage(tr("Project settings changed"));
 }
@@ -15023,12 +15231,17 @@ void MainWindow::projectSettingsDialog()
 void MainWindow::preferencesDialog()
 {
     PreferencesDialog dialog(m_prefs, this);
-    if (dialog.exec() != QDialog::Accepted)
-        return;
+    if (dialog.exec() == QDialog::Accepted)
+        applyPreferences();
+}
+
+void MainWindow::applyPreferences()
+{
     m_prefs.save();
     Viewport::setScrollMode(Viewport::scrollModeFrom(m_prefs.scrollNavigation())); // D89
     applyViewPreferences(); // D92: the field of view and the home view
     applyTitleBarPreferences(); // D92: which controls the title bar holds
+    m_palette->setTools(m_prefs.toolbarTools()); // D407
     bridge("set_author", {m_prefs.authorName(), m_prefs.authorEmail()});
     applyDrawingPrefs();
     applyThemePreference();
@@ -15089,6 +15302,7 @@ void MainWindow::offerRecovery()
 void MainWindow::loadProjectSettings()
 {
     m_settings = bridge("project_settings").value("settings").toObject();
+    registerProjectFonts(); // D419: drawings and sheets print with the project's font files
     m_hiddenLayers.clear();
     m_lockedLayers.clear();
     for (const auto& l : m_settings.value("hidden_layers").toArray())
@@ -15103,6 +15317,7 @@ void MainWindow::loadProjectSettings()
         refreshObjectLabels();
         loadObjectVersion();
     }
+    units::setProjectArea(m_settings.value("area_unit").toString(QStringLiteral("m²")));
     units::setProject(m_settings.value("length_unit").toString(QStringLiteral("m")),
         m_settings.value("length_decimals").toInt(2)); // every length field follows
     { // D232: typed absolute coordinates are measured from the user origin
@@ -15136,6 +15351,7 @@ bool MainWindow::setProjectSettings(const QJsonObject& changes)
     refreshGraphics();
     if (changes.contains("sun"))
         applySun();
+    notePolicy();
     return true;
 }
 

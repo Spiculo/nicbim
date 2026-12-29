@@ -10,7 +10,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import live
-from .project import Project
+from .project import NothingToCommit, Project
 from .records import compose, state_hash, unshare
 
 
@@ -56,11 +56,18 @@ class LiveProject:
         if branch not in self.project.repo.branches():
             self.project.create_branch(branch)
         self.project.switch(branch)
-        cid, _changes = self.project.commit(
-            self.project.path / ".kimbim" / "live.ifc",
-            message.strip(),
-            author=author,
-            records=self.records,
-            settings=self.settings,
-        )
+        try:
+            cid, _changes = self.project.commit(
+                self.project.path / ".kimbim" / "live.ifc",
+                message.strip(),
+                author=author,
+                records=self.records,
+                settings=self.settings,
+            )
+        except NothingToCommit:
+            # The branch already carries exactly these records (a second checkpoint of the same
+            # session state, or a run that reached the same result): the existing commit is it.
+            cid = self.project.repo.head()
+            if not cid:
+                raise
         return cid

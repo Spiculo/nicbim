@@ -114,14 +114,22 @@ static void showWindow(MainWindow& window, const SelfTestOptions& options)
     QApplication::processEvents();
 }
 
+QPixmap windowPicture(QWidget& window)
+{
+#ifdef Q_OS_MACOS
+    return window.grab();
+#else
+    return window.screen()->grabWindow(window.winId());
+#endif
+}
+
 // Drives the real MainWindow (background loader thread, progressive batches), then measures.
 static void takeScreenshots(MainWindow& window, const QString& path, QJsonObject* result)
 {
     window.viewport()->fitAll();
     for (int i = 0; i < 10; ++i)
         QApplication::processEvents();
-    // grabWindow captures the composited screen, including the OpenGL viewport.
-    const QPixmap shot = window.screen()->grabWindow(window.winId());
+    const QPixmap shot = windowPicture(window);
     result->insert(QStringLiteral("screenshot"), shot.save(path) ? path : QString());
     // The window grab needs a composited screen (blank when the screen is locked or off);
     // the OCCT dump renders the 3D view directly and always works.
@@ -837,7 +845,7 @@ int runSelfTest(const SelfTestOptions& options)
         if (!options.screenshot.isEmpty()) { // before the general screenshots, which fit all
             QString path = options.screenshot;
             path.replace(QStringLiteral(".png"), QStringLiteral("-checks.png"));
-            result.insert(QStringLiteral("checks_screenshot"), window.screen()->grabWindow(window.winId()).save(path) ? path : QString());
+            result.insert(QStringLiteral("checks_screenshot"), windowPicture(window).save(path) ? path : QString());
             path.replace(QStringLiteral(".png"), QStringLiteral("-viewport.png")); // the 3D view zoomed to the issue
             result.insert(QStringLiteral("checks_viewport_screenshot"), window.viewport()->dumpImage(path) ? path : QString());
         }

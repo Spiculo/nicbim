@@ -26,7 +26,7 @@ import ifcopenshell.util.element
 KINDS = ("line", "polyline", "arc", "circle", "fill", "spline")  # spline: D98
 SPLINE_STEPS = 12  # points per span of a spline's drawn curve
 EXTRA = ("Closed", "LineType", "Pattern", "BackgroundPen", "ShowArea", "OutlinePen", "PatternScale",
-         "Rect", "Bulges")  # pset keys beside Kind/Points/...
+         "Rect", "Bulges", "Holes")  # pset keys beside Kind/Points/...
 CIRCLE_SEGMENTS = 72  # tessellation of a full circle on screen and in drawings
 MAX_HATCH_SEGMENTS = 40000  # a finer hatch is not drawn (the fill and its outline still are)
 
@@ -293,7 +293,7 @@ def _point_in_polygon(x: float, y: float, poly) -> bool:
     return inside
 
 
-def _loops_hatch(poly, pattern, metres_per_mm: float, limit: int):
+def _loops_hatch(poly, pattern, metres_per_mm: float, limit: int, holes=()):
     """A row of tangent loops (D93's insulation style), flattened to segments and clipped by their
     midpoints. [[]] when it would need more than `limit` segments."""
     radius = float(pattern.get("radius", 1.0)) * metres_per_mm
@@ -313,7 +313,8 @@ def _loops_hatch(poly, pattern, metres_per_mm: float, limit: int):
                 a0, a1 = 2 * math.pi * k / n, 2 * math.pi * (k + 1) / n
                 p0 = (x + radius * math.cos(a0), y + radius * math.sin(a0))
                 p1 = (x + radius * math.cos(a1), y + radius * math.sin(a1))
-                if _point_in_polygon((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, poly):
+                mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
+                if _point_in_polygon(*mid, poly) and not any(_point_in_polygon(*mid, h) for h in holes):
                     out.append([p0[0], p0[1], p1[0], p1[1]])
                     if len(out) > limit:
                         return []
@@ -323,16 +324,17 @@ def _loops_hatch(poly, pattern, metres_per_mm: float, limit: int):
     return out
 
 
-def hatch(polygon, pattern: dict, metres_per_mm: float, limit: int = MAX_HATCH_SEGMENTS):
+def hatch(polygon, pattern: dict, metres_per_mm: float, limit: int = MAX_HATCH_SEGMENTS, holes=()):
     """Hatch segments [[x1, y1, x2, y2], ...] (metres) of `pattern` clipped to `polygon`, anchored at
     the project origin so neighbouring fills line up. [] for solid or empty patterns, or when the
-    hatch would need more than `limit` segments."""
+    hatch would need more than `limit` segments. `holes`: rings the hatch leaves empty (D401)."""
     out = []
     poly = [tuple(p) for p in polygon]
     if len(poly) < 3:
         return out
     if (pattern or {}).get("loops"):
-        return [[round(v, 6) for v in s] for s in _loops_hatch(poly, pattern, metres_per_mm, limit)]
+        return [[round(v, 6) for v in s] for s in _loops_hatch(poly, pattern, metres_per_mm, limit, holes)]
+    rings = [poly, *([tuple(p) for p in h] for h in holes)]
     for family in (pattern or {}).get("lines", []) or []:
         spacing = float(family.get("spacing", 0)) * metres_per_mm
         if spacing <= 0:
@@ -354,7 +356,7 @@ def hatch(polygon, pattern: dict, metres_per_mm: float, limit: int = MAX_HATCH_S
                 continue  # along an edge or through a corner only
             base = (ox + n[0] * off, oy + n[1] * off)  # where line i crosses the family's normal
             ts = []
-            for (x0, y0), (x1, y1) in zip(poly, poly[1:] + poly[:1]):
+            for (x0, y0), (x1, y1) in (edge for ring in rings for edge in zip(ring, ring[1:] + ring[:1])):
                 s0 = (x0 - ox) * n[0] + (y0 - oy) * n[1] - off
                 s1 = (x1 - ox) * n[0] + (y1 - oy) * n[1] - off
                 if (s0 > 0) != (s1 > 0):
@@ -402,6 +404,15 @@ def area_text(square_metres: float) -> str:
     return f"{abs(square_metres):.{decimals}f} m²"
 
 
+def holes_of(data: dict | None) -> list:
+    """A fill's holes (D401): rings of points relative to its first point, [] when it has none."""
+    try:
+        rings = json.loads((data or {}).get("Holes") or "[]")
+        return [[(float(x), float(y)) for x, y in ring] for ring in rings if len(ring) >= 3]
+    except (TypeError, ValueError):
+        return []
+
+
 def shape_data(kind: str, world, data: dict, metres_per_mm: float, settings: dict | None = None) -> dict:
     """What a view or a drawing needs to draw a drafting shape (world metres): its polylines, line
     dash (mm on paper), and for fills the outline to fill, the hatch, whether solid, the background
@@ -416,12 +427,15 @@ def shape_data(kind: str, world, data: dict, metres_per_mm: float, settings: dic
         # D92: paper-scaled (default: the same printed spacing at every scale) or model-scaled.
         factor = 0.001 if data.get("PatternScale") == "model" else metres_per_mm
         poly = closed_polygon(kind, world, closed, bulges) or [list(p) for p in world]
-        out.update({"pattern": name, "solid": bool(pattern.get("solid")), "area": poly,
-                    "hatch": hatch(poly, pattern, factor), "background_pen": int(data.get("BackgroundPen") or 0),
+        x0, y0 = world[0]
+        holes = [[(x0 + x, y0 + y) for x, y in ring] for ring in holes_of(data)]
+        out["curves"] = out["curves"] + [[*ring, ring[0]] for ring in holes]
+        out.update({"pattern": name, "solid": bool(pattern.get("solid")), "area": poly, "holes": holes,
+                    "hatch": hatch(poly, pattern, factor, holes=holes), "background_pen": int(data.get("BackgroundPen") or 0),
                     "outline_pen": int(data["OutlinePen"]) if "OutlinePen" in data else -1,
                     "show_area": bool(data.get("ShowArea"))})
         if out["show_area"]:
-            out["area_text"] = area_text(area(poly))
+            out["area_text"] = area_text(abs(area(poly)) - sum(abs(area(ring)) for ring in holes))
             out["label_at"] = [round(v, 6) for v in centroid(poly)]
     return out
 
@@ -505,7 +519,8 @@ def ifc_items(f, kind: str, local, data: dict, pt, scale: float, metres_per_mm: 
     elif kind == "fill":
         poly = bulge_points(local, bulges, True) if curved else list(local) + [local[0]]
         boundary = f.createIfcPolyline([pt(p) for p in poly])
-        fill_area = f.createIfcAnnotationFillArea(boundary, None)
+        inner = [f.createIfcPolyline([pt(p) for p in [*ring, ring[0]]]) for ring in holes_of(data)]
+        fill_area = f.createIfcAnnotationFillArea(boundary, inner or None)
         name = data.get("Pattern") or "Solid"
         pattern = patterns().get(name) or {"solid": True}
         fg = graphics.pen(pens, data.get("Pen") or 23)
@@ -771,7 +786,8 @@ def set_drafting_style(guids_json: str, options_json: str) -> str:
             N._set(a, kind, text, local, size, o.get("pen", pen), extra=_extra(kind, o))
         return len(targets), [a.GlobalId for a, _ in targets], []
 
-    return B._dump(B._run(action))
+    # D393: what is drawn on a section or an elevation does not change the generated linework
+    return B._dump(B._run(action, affects_drawings=not all(N.extra_of(a).get("InView") for a, _ in targets)))
 
 
 def set_annotation_points(guid: str, points_json: str, bulges_json: str = "") -> str:
@@ -997,71 +1013,79 @@ def shown_on(annotation, drawing_guid: str | None) -> bool:
     return not owner or owner == drawing_guid
 
 
+def shape_svg(guid: str, kind: str, sd: dict, size: float, pen, paper) -> list:
+    """SVG (paper mm) of one drafting shape. `sd`: its shape_data; `paper(point)`: metres -> paper mm."""
+    def fmt(v):
+        return f"{v:.3f}"
+
+    out = []
+    attrs = f' data-pen="{int(pen)}"' if pen else ""
+    if sd["dash"]:
+        attrs += f' data-dash="{" ".join(f"{v:g}" for v in sd["dash"])}"'
+    out.append(f'<g data-kind="annotation" data-drafting="{kind}" ifc:guid="{guid}"{attrs}>')
+    if kind == "fill":
+        d = " ".join("M" + " L".join(f"{fmt(x)},{fmt(y)}" for x, y in map(paper, ring)) + " Z"
+                     for ring in [sd["area"], *sd.get("holes", ())])
+        if sd["solid"]:
+            out.append(f'<path d="{d}" data-fill="pen" fill-rule="evenodd" stroke="none"/>')
+        elif sd["background_pen"]:
+            out.append(f'<path d="{d}" data-fill-pen="{sd["background_pen"]}" fill-rule="evenodd" stroke="none"/>')
+        if sd["hatch"]:
+            parts = []
+            for x1, y1, x2, y2 in sd["hatch"]:
+                (px, py), (qx, qy) = paper((x1, y1)), paper((x2, y2))
+                parts.append(f"M{fmt(px)},{fmt(py)} L{fmt(qx)},{fmt(qy)}")
+            out.append(f'<path class="hatch" d="{" ".join(parts)}" stroke-dasharray="none"/>')
+        if sd.get("outline_pen", -1) != 0:  # D92: the fill's outline, in its own pen when one is set
+            if sd.get("outline_pen", -1) > 0:
+                out.append(f'<g data-kind="annotation" data-pen="{sd["outline_pen"]}"><path d="{d}"/></g>')
+            else:
+                out.append(f'<path d="{d}"/>')
+        else:  # no outline: the loop is still there for the DXF hatch
+            out.append(f'<path d="{d}" data-outline="none" stroke="none"/>')
+        if sd.get("show_area"):
+            x, y = paper(sd["label_at"])
+            out.append(f'<text x="{fmt(x)}" y="{fmt(y)}" font-size="{fmt(size)}" text-anchor="middle" '
+                       f'dominant-baseline="central">{_xml(sd["area_text"])}</text>')
+    else:
+        for curve in sd["curves"]:
+            pts = [paper(p) for p in curve]
+            out.append('<path d="M' + " L".join(f"{fmt(x)},{fmt(y)}" for x, y in pts) + '"/>')
+    out.append("</g>")
+    return out
+
+
 def drawing_parts(storey, to_paper, settings: dict | None = None, drawing_guid: str | None = None) -> list:
     """SVG (paper mm) of the level's drafting shapes. Each is a group graphics.style_svg styles like
     an annotation (data-pen: its pen; data-dash: its line type in mm on paper); a fill's area is
     `data-fill="pen"` (solid: the pen's colour) or `data-fill-pen` (its background pen)."""
     from . import annotations as N
     from . import drawgen as G
-
-    def fmt(v):
-        return f"{v:.3f}"
+    from . import rooms
 
     out = []
     z = G.storey_elevation(storey)
     for a in N.on_level(storey.GlobalId):
         data = N._read(a)
-        if data is None or data[0] not in KINDS or not shown_on(a, drawing_guid):
+        if data is None or data[0] not in KINDS or not shown_on(a, drawing_guid) or rooms.is_separator(a):
             continue
         kind, _text, _local, size, pen = data
-        world = N.world_points(a)
-        sd = shape_data(kind, world, N.extra_of(a), G.SCALE / 1000.0, settings)
-
-        def paper(p):
-            return to_paper(p[0], p[1], z)
-
-        attrs = f' data-pen="{int(pen)}"' if pen else ""
-        if sd["dash"]:
-            attrs += f' data-dash="{" ".join(f"{v:g}" for v in sd["dash"])}"'
-        out.append(f'<g data-kind="annotation" data-drafting="{kind}" ifc:guid="{a.GlobalId}"{attrs}>')
-        if kind == "fill":
-            ring = [paper(p) for p in sd["area"]]
-            d = "M" + " L".join(f"{fmt(x)},{fmt(y)}" for x, y in ring) + " Z"
-            if sd["solid"]:
-                out.append(f'<path d="{d}" data-fill="pen" stroke="none"/>')
-            elif sd["background_pen"]:
-                out.append(f'<path d="{d}" data-fill-pen="{sd["background_pen"]}" stroke="none"/>')
-            if sd["hatch"]:
-                parts = []
-                for x1, y1, x2, y2 in sd["hatch"]:
-                    (px, py), (qx, qy) = paper((x1, y1)), paper((x2, y2))
-                    parts.append(f"M{fmt(px)},{fmt(py)} L{fmt(qx)},{fmt(qy)}")
-                out.append(f'<path class="hatch" d="{" ".join(parts)}" stroke-dasharray="none"/>')
-            if sd.get("outline_pen", -1) != 0:  # D92: the fill's outline, in its own pen when one is set
-                if sd.get("outline_pen", -1) > 0:
-                    out.append(f'<g data-kind="annotation" data-pen="{sd["outline_pen"]}"><path d="{d}"/></g>')
-                else:
-                    out.append(f'<path d="{d}"/>')
-            else:  # no outline: the loop is still there for the DXF hatch
-                out.append(f'<path d="{d}" data-outline="none" stroke="none"/>')
-            if sd.get("show_area"):
-                x, y = paper(sd["label_at"])
-                out.append(f'<text x="{fmt(x)}" y="{fmt(y)}" font-size="{fmt(size)}" text-anchor="middle" '
-                           f'dominant-baseline="central">{_xml(sd["area_text"])}</text>')
-        else:
-            for curve in sd["curves"]:
-                pts = [paper(p) for p in curve]
-                out.append('<path d="M' + " L".join(f"{fmt(x)},{fmt(y)}" for x, y in pts) + '"/>')
-        out.append("</g>")
+        sd = shape_data(kind, N.world_points(a), N.extra_of(a), G.SCALE / 1000.0, settings)
+        out += shape_svg(a.GlobalId, kind, sd, size, pen, lambda p: to_paper(p[0], p[1], z))
     return out
 
 
 def add_to_drawing(svg: str, drawing, settings: dict | None = None) -> str:
     """A plan drawing's SVG with the level's drafting shapes, under the model's lines (as fills are in
-    Archicad's default stacking), the viewBox grown to include them. Other drawings are unchanged."""
+    Archicad's default stacking), the viewBox grown to include them. A section, elevation or 3D document
+    gets the 2D elements drawn on it (D393)."""
     from . import drawgen as G
 
     s = G.settings_of(drawing)
+    if s is not None and s.get("kind") in ("section", "elevation", "3d"):  # D393: what was drawn on the view
+        from . import viewdraft
+
+        return viewdraft.add_to_view(svg, drawing, s, settings)
     if s is None or s.get("kind") not in ("plan", "detail"):  # D236: details show their level's 2D too
         return svg
     storey = G._storey(drawing, s)

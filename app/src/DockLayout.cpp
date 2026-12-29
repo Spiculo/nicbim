@@ -20,6 +20,7 @@
 #include <QMenu>
 #include <QScreen>
 #include <QSplitter>
+#include <QTimer>
 #include <QAbstractButton>
 #include <QLabel>
 #include <QLayout>
@@ -32,7 +33,7 @@ namespace kimbim {
 namespace {
 
 // D90: every dock area's title bar gets a Panels button (all panels, the rarely used ones included)
-// where the area holds panels; and the tool palette's area hides its title bar.
+// where the area holds panels.
 class Factory : public ads::CDockComponentsFactory {
 public:
     ads::CDockAreaTitleBar* createDockAreaTitleBar(ads::CDockAreaWidget* area) const override
@@ -133,15 +134,8 @@ ads::CDockWidget* DockLayout::addView(const QString& key, const QString& title, 
     dock->setFeature(ads::CDockWidget::DockWidgetClosable, closable);
     // The center area can be recreated (the model tab closes and reopens on load), which left this
     // pointer null; recover it from an existing view so a new plan is a tab, not a new split.
-    if (!m_center) {
-        for (const QString& k : std::as_const(m_views)) {
-            ads::CDockWidget* d = m_manager->findDockWidget(k);
-            if (d && d->dockAreaWidget() && d->dockContainer() && !d->dockContainer()->isFloating()) {
-                m_center = d->dockAreaWidget();
-                break;
-            }
-        }
-    }
+    if (!m_center)
+        m_center = areaOf(m_views);
     if (!m_center) {
         m_center = m_manager->addDockWidget(ads::CenterDockWidgetArea, dock);
     } else if (placement == Placement::Floating) {
@@ -255,15 +249,8 @@ ads::CDockWidget* DockLayout::addPanel(const QString& key, const QString& title,
     dock->setTabToolTip(title);
     tightenTab(dock);
     m_panelKeys << key;
-    if (!m_panels) {
-        // the panel area of a restored layout: wherever the other panels are
-        for (const QString& other : std::as_const(m_panelKeys))
-            if (ads::CDockWidget* d = m_manager->findDockWidget(other); d && d != dock && d->dockAreaWidget()
-                && !d->isClosed() && !d->isAutoHide()) {
-                m_panels = d->dockAreaWidget();
-                break;
-            }
-    }
+    if (!m_panels) // the panel area of a restored layout: wherever the other panels are
+        m_panels = areaOf(m_panelKeys, dock);
     if (m_panels)
         m_manager->addDockWidgetTabToArea(dock, m_panels);
     else
@@ -272,17 +259,108 @@ ads::CDockWidget* DockLayout::addPanel(const QString& key, const QString& title,
     return dock;
 }
 
+ads::CDockWidget* DockLayout::addBottom(const QString& key, const QString& title, QWidget* widget)
+{
+    ads::CDockWidget* dock = makeDock(key, title, widget);
+    dock->setFeature(ads::CDockWidget::CustomCloseHandling, false);
+    if (QFile::exists(QStringLiteral(":/icons/panel-%1.svg").arg(key)))
+        dock->setIcon(themedIcon(QStringLiteral("panel-") + key));
+    m_bottomKeys << key;
+    ads::CDockAreaWidget* area = m_manager->addDockWidget(ads::BottomDockWidgetArea, dock, m_center);
+    const QList<int> sizes = m_manager->splitterSizes(area);
+    if (sizes.size() == 2)
+        m_manager->setSplitterSizes(area, {(sizes[0] + sizes[1]) * 62 / 100, (sizes[0] + sizes[1]) * 38 / 100});
+    styleArea(area);
+    return dock;
+}
+
 ads::CDockWidget* DockLayout::addLeft(const QString& key, const QString& title, QWidget* widget)
 {
     ads::CDockWidget* dock = makeDock(key, title, widget);
     dock->setFeature(ads::CDockWidget::CustomCloseHandling, false);
     dock->setFeature(ads::CDockWidget::DockWidgetClosable, false);
+    dock->setMinimumSizeHintMode(ads::CDockWidget::MinimumSizeHintFromContent); // one column of icons
     if (QFile::exists(QStringLiteral(":/icons/panel-%1.svg").arg(key)))
         dock->setIcon(themedIcon(QStringLiteral("panel-") + key));
+    dock->tabWidget()->setIcon(themedIcon(QStringLiteral("panel-grip"))); // D407: drag it here
     dock->setTabToolTip(title);
-    m_left = m_manager->addDockWidget(ads::LeftDockWidgetArea, dock);
-    styleArea(m_left);
+    tightenTab(dock);
+    m_leftDock = dock;
+    connect(dock, &ads::CDockWidget::topLevelChanged, this, [this](bool floating) {
+        if (!floating) // dropped back into the window; its splitter is settled after the drop
+            QTimer::singleShot(0, this, &DockLayout::fitTools);
+    });
+    dockLeft();
     return dock;
+}
+
+ads::CDockAreaWidget* DockLayout::areaOf(const QStringList& keys, const ads::CDockWidget* except) const
+{
+    for (const QString& key : keys) {
+        const ads::CDockWidget* d = m_manager->findDockWidget(key);
+        if (d && d != except && d->dockAreaWidget() && !d->isClosed() && !d->isAutoHide() && !d->isInFloatingContainer())
+            return d->dockAreaWidget();
+    }
+    return nullptr;
+}
+
+void DockLayout::dockLeft()
+{
+    if (!m_leftDock)
+        return;
+    if (m_leftDock->isAutoHide())
+        m_leftDock->setAutoHide(false);
+    ads::CDockAreaWidget* area = m_manager->addDockWidget(ads::LeftDockWidgetArea, m_leftDock);
+    m_leftDock->toggleView(true);
+    m_leftDock->tabWidget()->show(); // the grip: ADS leaves it hidden after a layout that doesn't know the dock
+    styleArea(area);
+    fitTools();
+    if (!m_manager->isVisible()) // a start: the sizes are real only once the window shows
+        QTimer::singleShot(0, this, &DockLayout::fitTools);
+}
+
+void DockLayout::fitTools()
+{
+    // One column at a side, one row above or below; the largest neighbour (the views) gives or takes the
+    // difference. ADS alone would give a dropped dock a third of the window.
+    ads::CDockAreaWidget* area = m_leftDock ? m_leftDock->dockAreaWidget() : nullptr;
+    auto* splitter = area && !m_leftDock->isAutoHide() ? qobject_cast<QSplitter*>(area->parentWidget()) : nullptr;
+    if (!splitter || splitter->count() < 2 || area->dockWidgetsCount() > 1)
+        return;
+    const int size = splitter->orientation() == Qt::Horizontal ? m_leftWidth
+                                                               : m_leftWidth + area->titleBar()->sizeHint().height();
+    QList<int> sizes = splitter->sizes();
+    const int at = splitter->indexOf(area);
+    int largest = at == 0 ? 1 : 0;
+    for (int i = 0; i < sizes.size(); ++i)
+        if (i != at && sizes.at(i) > sizes.at(largest))
+            largest = i;
+    const int change = sizes.at(at) - size;
+    if (sizes.at(largest) + change > 0) {
+        sizes[largest] += change;
+        sizes[at] = size;
+        splitter->setSizes(sizes);
+    }
+    keepSideWidths();
+}
+
+void DockLayout::keepSideWidths()
+{
+    // D90: when the window is resized the tools and the panels keep their width; the views take the change.
+    ads::CDockAreaWidget* area = m_leftDock ? m_leftDock->dockAreaWidget() : nullptr;
+    auto* splitter = area ? qobject_cast<QSplitter*>(area->parentWidget()) : nullptr;
+    if (!splitter)
+        return;
+    for (int i = 0; i < splitter->count(); ++i) {
+        const QWidget* w = splitter->widget(i);
+        bool views = false;
+        for (const QString& key : std::as_const(m_views)) {
+            const ads::CDockWidget* dock = m_manager->findDockWidget(key);
+            const QWidget* a = dock ? dock->dockAreaWidget() : nullptr;
+            views = views || (a && (a == w || w->isAncestorOf(a)));
+        }
+        splitter->setStretchFactor(i, views ? 1 : 0);
+    }
 }
 
 void DockLayout::tightenTab(ads::CDockWidget* dock)
@@ -316,7 +394,7 @@ void DockLayout::styleArea(ads::CDockAreaWidget* area)
     bool panels = false, tools = false;
     for (ads::CDockWidget* d : area->dockWidgets()) {
         panels = panels || self->m_panelKeys.contains(d->objectName());
-        tools = tools || d->objectName() == QLatin1String("tools");
+        tools = tools || d == self->m_leftDock;
     }
     if (auto* b = area->titleBar() ? area->titleBar()->findChild<QToolButton*>(QStringLiteral("panelsButton")) : nullptr) {
         b->setMenu(self->m_panelsMenu);
@@ -344,10 +422,17 @@ void DockLayout::styleArea(ads::CDockAreaWidget* area)
             currentTitle->setVisible(used + currentTitle->fontMetrics().horizontalAdvance(currentTitle->text()) + 4
                 <= area->width());
     }
-    // The tool palette alone in its area needs no title row: it floats and auto-hides from its own menu.
-    const bool hide = tools && area->dockWidgetsCount() == 1;
-    if (area->dockAreaFlags().testFlag(ads::CDockAreaWidget::HideSingleWidgetTitleBar) != hide)
-        area->setDockAreaFlag(ads::CDockAreaWidget::HideSingleWidgetTitleBar, hide);
+    // D407: the tool palette alone in its area has a slim title row with only a grip to drag it by.
+    if (tools && area->titleBar()) {
+        const bool alone = area->dockWidgetsCount() == 1;
+        if (QLabel* label = self->m_leftDock->tabWidget()->findChild<QLabel*>(QStringLiteral("dockWidgetTabLabel")))
+            label->setVisible(!alone);
+        if (QAbstractButton* pin = area->titleBar()->button(ads::TitleBarButtonAutoHide); pin && !area->isAutoHide())
+            pin->setVisible(!alone); // it hides from its own menu
+    }
+    // Layouts saved before D407 hide that row.
+    if (area->dockAreaFlags().testFlag(ads::CDockAreaWidget::HideSingleWidgetTitleBar))
+        area->setDockAreaFlag(ads::CDockAreaWidget::HideSingleWidgetTitleBar, false);
 }
 
 void DockLayout::raisePanel(const QString& key)
@@ -377,7 +462,7 @@ QList<int> DockLayout::splitterSizes() const
 void DockLayout::setPanelPinned(const QString& key, bool pinned)
 {
     auto* dock = m_manager->findDockWidget(key);
-    if (!dock || key == QLatin1String("tools") || key.startsWith(QLatin1String("plan:")))
+    if (!dock || dock == m_leftDock || key.startsWith(QLatin1String("plan:")))
         return;
     if (pinned)
         m_pinned.insert(key);
@@ -393,31 +478,39 @@ void DockLayout::setPanelPinned(const QString& key, bool pinned)
 
 void DockLayout::setSideWidths(int left, int right)
 {
+    m_leftWidth = left;
+    m_rightWidth = right;
     if (!m_center)
         return;
     emit sideWidthsChanged(left, right);
-    // The root splitter holds [left column,] the center [, right column], in that order.
-    const QList<int> now = m_manager->splitterSizes(m_center);
+    // The root splitter holds the center and, wherever the user docked them, the tools and the panels.
+    const QWidget* middle = m_center;
+    auto* splitter = qobject_cast<QSplitter*>(m_center->parentWidget());
+    if (splitter && splitter->orientation() == Qt::Vertical) { // a panel is under the views (D411): one splitter further out
+        middle = splitter;
+        splitter = qobject_cast<QSplitter*>(splitter->parentWidget());
+    }
+    if (!splitter || splitter->orientation() != Qt::Horizontal)
+        return;
+    const QWidget* tools = m_leftDock ? m_leftDock->dockAreaWidget() : nullptr;
+    QList<int> sizes = splitter->sizes();
     int total = 0;
-    for (int s : now)
+    for (int s : std::as_const(sizes))
         total += s;
     if (total <= 0) // not shown yet: the sizes act as proportions of a nominal 1600 px window
         total = std::max(1600, left + right + 400);
-    QList<int> sizes;
-    if (m_left)
-        sizes << left;
-    sizes << std::max(total - (m_left ? left : 0) - (m_panels ? right : 0), 200);
-    if (m_panels)
-        sizes << right;
-    if (sizes.size() == now.size())
-        m_manager->setSplitterSizes(m_center, sizes);
-    // D90: when the window is resized the tool palette keeps its width (Archicad's palettes; a small
-    // window doesn't squeeze it to one column), the panels too (the views take the change; a small screen can auto-hide the panels).
-    if (auto* splitter = qobject_cast<QSplitter*>(m_center->parentWidget()))
-        for (int i = 0; i < splitter->count(); ++i) {
-            QWidget* w = splitter->widget(i);
-            splitter->setStretchFactor(i, w == m_center.data() ? 1 : 0);
-        }
+    int others = 0, center = -1;
+    for (int i = 0; i < sizes.size(); ++i) {
+        const QWidget* w = splitter->widget(i);
+        if (w == middle)
+            center = i;
+        else
+            others += sizes[i] = w == tools ? left : w == m_panels.data() ? right : sizes.at(i);
+    }
+    sizes[center] = std::max(total - others, 200);
+    splitter->setSizes(sizes);
+    for (int i = 0; i < splitter->count(); ++i)
+        splitter->setStretchFactor(i, i == center ? 1 : 0); // D90: the views take a window's resize
 }
 
 QByteArray DockLayout::saveLayout() const
@@ -475,7 +568,8 @@ void DockLayout::dropStaleViews()
         if (!dock)
             continue;
         const QString key = dock->objectName();
-        if (key == QLatin1String("3d") || m_panelKeys.contains(key) || m_views.contains(key))
+        if (key == QLatin1String("3d") || dock == m_leftDock || m_panelKeys.contains(key) || m_bottomKeys.contains(key)
+            || m_views.contains(key))
             continue;
         m_manager->removeDockWidget(dock);
         dock->deleteLater();
@@ -486,17 +580,21 @@ bool DockLayout::restoreLayout(const QByteArray& state)
 {
     // ADS skips docks it no longer has (a drawing deleted since); a garbled state, a huge size or a
     // floating window left on an unplugged monitor falls back to the default layout.
-    if (state.isEmpty()) {
-        if (!m_default.isEmpty())
-            m_manager->restoreState(m_default);
-        return false;
-    }
-    const bool restored = m_manager->restoreState(state);
-    if (restored && onSomeScreen() && layoutIsSane())
-        return true;
-    if (!m_default.isEmpty())
+    const bool restored = !state.isEmpty() && m_manager->restoreState(state) && onSomeScreen() && layoutIsSane();
+    if (!restored && !m_default.isEmpty())
         m_manager->restoreState(m_default);
-    return false;
+    m_center = areaOf(m_views); // ADS made new areas
+    m_panels = areaOf(m_panelKeys);
+    if (restored) {
+        // A layout that doesn't know the tools (saved while they were missing) leaves them without an
+        // area; one saved with them hidden keeps them in theirs, closed.
+        if (m_leftDock && !m_leftDock->dockAreaWidget())
+            dockLeft();
+        keepSideWidths();
+    } else if (!m_default.isEmpty()) {
+        setSideWidths(m_leftWidth, m_rightWidth); // captured before the window had its size
+    }
+    return restored;
 }
 
 } // namespace kimbim

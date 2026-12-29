@@ -110,3 +110,15 @@ def test_annotation_tools(s):
     all_tags = run(s, "annotation.tag_all", level="Level 1")
     assert all_tags["ok"], all_tags
     assert len(B._model.by_type("IfcAnnotation")) >= 4
+
+
+def test_a_stair_over_several_storeys_returns_every_flight(s):
+    """create.stair with storeys builds one stair per level and lists them all (found by the POC projects)."""
+    assert run(s, "levels.add", name="Level 3", elevation=6.4)["ok"]
+    levels = run(s, "levels.list")["result"]["levels"]
+    first = levels[0]["name"]
+    stair = run(s, "create.stair", level=first, start=[60, 60], end=[64, 60], width="1.2m", storeys=2)
+    assert stair["ok"], stair
+    guids = stair["result"]["guids"]
+    assert len(guids) == 2
+    assert all(B._model.by_guid(g).is_a("IfcStair") for g in guids)

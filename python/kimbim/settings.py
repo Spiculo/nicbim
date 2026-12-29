@@ -28,6 +28,7 @@ DEFAULTS = {
     "sheet_paper": "A1",
     "length_unit": "m",
     "length_decimals": 2,
+    "document_language": "en",  # D400: the headings and totals of the tables on sheets: "en" or "es"
     "area_unit": "m²",  # D92: how areas are shown (project setting)
     "level_reference": "project",  # D92: level dimensions from project zero, the level or sea level
     "north_arrow_style": "circle",  # D92: the plan north arrow's symbol
@@ -64,10 +65,14 @@ DEFAULTS = {
     "selection_sets": {},
     "ids_files": {},  # IDS files by name: their XML, kept in the project so it is versioned (D81)
     "clash_sets": {},  # clash detection sets by name (D81)
+    "check_rules": {},  # D413: the project's rules by name (rules.py)
+    "live_checks": True,  # D413: rules and clash sets are checked after each edit
     "precommit_checks": [],  # M6: [{"check", "mode" ("warn"|"block"), "options"}] run on Save version
     "underlays": [],  # DXF, PDF and image underlays on levels: file, placement, display (D85)
     "sheet_files": [],  # D98: the picture files placed on sheets (so versions and .nic files keep them)
     "texture_files": [],  # D96: the surfaces' texture pictures (likewise)
+    "fonts": {},  # D419: role -> font family ("body", "heading", own roles); empty: sans-serif
+    "font_files": [],  # D419: the font files kept with the project (likewise)
     "tag_styles": {},  # tag styles by id: the project's own and its edited built-ins (D87)
     "title_block_templates": {},  # reusable title blocks / master layouts by id (D116)
     "keynotes": {},  # the keynote table: code -> {code, text, category}
@@ -102,7 +107,8 @@ DEFAULTS = {
     "sheet_sets": {},  # D172: named sheet subsets for batch publishing {name: [numbers]}
     "drafting_blocks": {},  # D196: reusable 2D blocks by name {shapes: [{kind, points, extra, pen}]}
     "guide_lines": [],  # D202: permanent construction guide lines {id, x1, y1, x2, y2}
-    "cost_rates": {},  # D213: cost estimate rates by type name {rate, unit}
+    "cost_rates": {},  # D213, D412: prices by type name {rate, unit, labour, material, equipment}
+    "currency": "",  # D400, D412: of the prices, an ISO 4217 code or a sign ("" = not chosen)
     "construction_phases": [],  # D214: 4D phases {id, name, start, end}
     "energy_settings": {"wall_u": 0.25, "roof_u": 0.20, "floor_u": 0.25, "window_u": 1.40,
                         "glazing_transmittance": 0.70, "air_changes": 0.50,
@@ -230,6 +236,10 @@ def _error(key: str, value) -> str | None:
         return f"unknown paper size {value}"
     if key == "length_unit" and value not in UNITS:
         return f"unknown length unit {value}"
+    if key == "document_language" and value not in ("en", "es"):
+        return f"unknown document language {value}"
+    if key == "currency" and not (isinstance(value, str) and len(value) <= 8):
+        return "the currency is a short text"
     if key == "area_unit" and value not in AREA_UNITS:
         return f"unknown area unit {value}"
     if key == "level_reference" and value not in ("project", "level", "sea"):
@@ -287,6 +297,14 @@ def _error(key: str, value) -> str | None:
         return underlays.validate(value)
     if key in ("sheet_files", "texture_files") and not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
         return f"{key} is a list of file names"
+    if key == "fonts":
+        from . import fonts
+
+        return fonts.validate_roles(value)
+    if key == "font_files":
+        from . import fonts
+
+        return fonts.validate_files(value)
     if key == "stair_rules":
         from . import stairs
 
@@ -616,6 +634,10 @@ def _error(key: str, value) -> str | None:
                     and isinstance(entry.get("rate"), (int, float)) and not isinstance(entry.get("rate"), bool)
                     and entry["rate"] >= 0 and entry.get("unit") in ("m3", "m2", "m", "pcs")):
                 return "a cost rate needs a type name, a non-negative rate and a unit"
+            for part in ("labour", "material", "equipment"):  # D412
+                v = entry.get(part, 0)
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0:
+                    return f"the {part} of a cost rate is a non-negative number"
     if key == "construction_phases":  # D214
         import datetime as _dt
 
@@ -659,6 +681,12 @@ def _error(key: str, value) -> str | None:
 
         if value not in configure.REFERENCES:
             return f"unknown wall reference line {value}"
+    if key == "check_rules":  # D413
+        from . import rules
+
+        return rules.validate(value)
+    if key == "live_checks" and not isinstance(value, bool):
+        return "live_checks must be true or false"
     if key in ("ids_files", "clash_sets", "precommit_checks"):
         from . import checks
 

@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QJsonValue>
 #include <QString>
@@ -19,6 +20,11 @@ public:
     QString path() const { return m_path; }
     QJsonValue value(const QString& key) const;  // falls back to defaults()
     void setValue(const QString& key, const QJsonValue& value);
+    // D390: the preferences an agent may change when the user confirms: {key, value, default, choices?,
+    // min?, max?, private?}. Private ones (the user's name, e-mail, proxy) are listed without their value.
+    QJsonArray listed() const;
+    static QString refusal(const QString& key, const QJsonValue& value); // why `value` can't be set; empty: it can
+    static bool isSensitive(const QString& key); // decides which code runs or where data is sent
     QString language() const;           // "auto", "en" or "es"
     QString theme() const;              // "system", "light" or "dark"
     QString templatesFolder() const;
@@ -41,6 +47,8 @@ public:
     QString typedLengthUnit() const;    // D92: typed lengths in metres ("metres") or the project unit
     bool tabAnnotations() const;        // D92: Tab cycling reaches annotations (on)
     QStringList pinnedPanels() const;   // D92: panels pinned as permanent tabs
+    static QStringList defaultToolbar(); // D407: the left toolbar's tools (action names), in order
+    QStringList toolbarTools() const;    // the user's; the default ones until they change them
     bool panelsShrinkFirst() const;     // D92: on a small screen the panels shrink before the views (off)
     double fieldOfView() const;         // D92: the perspective camera's vertical field of view, degrees (default 45)
     bool northArrowPlans() const;       // D92: show the plan north indicator (on once true north is set)

@@ -85,7 +85,7 @@ def set_mullion_family(guid: str, family: str = "L", thickness=0.01) -> str:
         return _fail(str(ex))
     info = json.loads(A.curtain_wall_info(guid))
     if not info.get("ok"):
-        return _dump(info)
+        return B._dump(info)
     width = float(info.get("mullion_width") or 0.05)
     depth = float(info.get("mullion_depth") or 0.05)
     height = float(info.get("height") or 3.0)

@@ -108,6 +108,12 @@ import kimbim.settings
 kimbim.settings.set_project_settings('{"agent_scripts": true}')
 ```
 
+### Shortcuts and preferences
+
+When an agent works on the open app, it can read and change your keyboard shortcuts and app preferences (D390).
+Each change opens a dialog in NicBim with the old and the new values. Nothing changes until you accept it. There
+is no setting that skips the dialog. API keys and tokens are never shown to agents.
+
 ## Snapshots
 
 `snapshot_take` returns a picture (PNG) to the agent, and the file's path. Over MCP the picture is part of the
@@ -127,6 +133,40 @@ answer, so the agent sees it right away. Every field is optional:
 come from the same drawing generator as the *Drawings* tab. The first 3D picture of a session takes a few seconds
 longer while the renderer starts. An SVG snapshot is returned as text, not as an image, because many MCP clients do
 not display `image/svg+xml`.
+
+`sequence_snapshot` gives a picture of the building on a date of the construction schedule, and `sequence_render` a
+video of the whole schedule (it needs `ffmpeg`).
+
+## Rules from a regulation
+
+NicBim has no building code in it (D413). An agent can read one and propose its rules:
+
+1. Give the agent the regulation: a PDF, text or HTML file (`rules_read` reads it, also in the Assistant), or a web page
+   if the agent can open pages. For example: *"Read ~/normativa.pdf, chapter 3, and propose its rules for bedrooms."*
+2. The agent proposes the rules (`rules_propose`). Each one has the article and its exact words.
+3. The *Rules* tab of the Checks panel lists them under the name of the regulation as *To approve*. Double-click one to
+   see the words and change the rule. A tick approves it; a tick on the regulation approves all of its rules. A rule that
+   is not approved is never checked.
+
+*File › Export...* saves approved rules as a file that other projects can load.
+
+A scanned PDF has no text, so `rules_read` cannot read it.
+
+The Montevideo rules for dwellings are ready as a file to load: [rules](rules/README.md).
+
+## A returned IFC file
+
+`exchange_review` compares an IFC file from Revit, Archicad or another program with the model and lists the changes, each
+with an id. Give it the file that was sent too (`sent`): then it knows who made a change. `exchange_apply` merges the
+changes with the given ids, or all that are safe to accept, as one undo step. See
+[03](03-versioning.md#a-returned-ifc-file-in-the-app).
+
+## A generated building
+
+`generator_options` makes options for a house or a small apartment building from a brief: a room list, the plot and its
+limits. NicBim calculates the plans; the agent only fills in the brief. `generator_limits` gives the plot of the site and the
+limits of the project's rules. Show the options to the user, then call `generator_create` with the same brief and the id of
+the chosen one. It is one undo step.
 
 ## The Assistant panel
 
@@ -159,8 +199,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 <!-- tools:start -->
 | Tool (MCP) | Command line | What it does | Changes the model |
 |---|---|---|---|
+| `project_get_info` | `kimbim project get-info` | The project information the title blocks show: number, name, client, address and the like. |  |
 | `project_info` | `kimbim project info` | Describe the open project: name, schema, levels, element counts per kind, the current option and whether there are unsaved changes. |  |
 | `project_open_partial` | `kimbim project open-partial` | Open an IFC with only selected levels, zones and disciplines. |  |
+| `project_set_info` | `kimbim project set-info` | Set the project information the title blocks show (number, name, client, address); empty strings clear. | yes |
 | `project_set_settings` | `kimbim project set-settings` | Change project settings (units, decimals, display options...) as one undo step. | yes |
 | `project_settings` | `kimbim project settings` | Read the project settings (units, decimals, display options...), all or just the named keys. |  |
 | `versions_create_option` | `kimbim versions create-option` | Create a design option from the current version and switch to it. | yes |
@@ -216,7 +258,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `create_ceiling` | `kimbim create ceiling` | Create an IfcCovering CEILING over an outline at a height above a level. | yes |
 | `create_ceiling_from_selection` | `kimbim create ceiling-from-selection` | Create a ceiling over a selected slab's outline or a closed loop of selected walls. | yes |
 | `create_column` | `kimbim create column` | Create a column standing on a level. | yes |
-| `create_curtain_panel` | `kimbim create curtain-panel` | Change one bay of a curtain wall: make it glass, an opaque solid panel, or open. | yes |
+| `create_curtain_panel` | `kimbim create curtain-panel` | Change one bay of a curtain wall: make it glass, glass that opens (vent), an opaque solid panel, or open. | yes |
 | `create_curtain_panel_copy` | `kimbim create curtain-panel-copy` | Copy one bay's kind and thickness to other bays. | yes |
 | `create_curtain_panel_move` | `kimbim create curtain-panel-move` | Swap two bays' kind and thickness. | yes |
 | `create_curtain_wall` | `kimbim create curtain-wall` | Create an IfcCurtainWall on a level, with its glazed panel and mullion spacing. | yes |
@@ -283,6 +325,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `sheets_place_schedule` | `kimbim sheets place-schedule` | Place a schedule table on a sheet; it prints with the sheet and updates with the model. | yes |
 | `sheets_place_symbol` | `kimbim sheets place-symbol` | Place a north arrow, scale bar, revision cloud or a text on a sheet. | yes |
 | `sheets_place_table` | `kimbim sheets place-table` | Place a fixed table on a sheet. | yes |
+| `sheets_quantities` | `kimbim sheets quantities` | Make or update the bill-of-quantities sheets: counts, lengths, surfaces and volumes by type, materials, rooms. | yes |
 | `sheets_remove_drawing` | `kimbim sheets remove-drawing` | Take a drawing off a sheet; the drawing itself is kept. | yes |
 | `sheets_remove_item` | `kimbim sheets remove-item` | Take a legend, symbol or schedule table off a sheet. | yes |
 | `sheets_set_drawing` | `kimbim sheets set-drawing` | Move a drawing already on a sheet, change its scale there, or retitle it. | yes |
@@ -297,12 +340,46 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `schedules_get` | `kimbim schedules get` | Compute a schedule: its columns, rows (with the GlobalIds each row stands for), totals and count. |  |
 | `schedules_list` | `kimbim schedules list` | List the schedules (door, window, wall... tables) with the classes and fields of each. |  |
 | `schedules_save` | `kimbim schedules save` | Create or change a schedule definition (stored in the project settings). | yes |
+| `sequence_add` | `kimbim sequence add` | Add a task to the construction schedule. | yes |
+| `sequence_assign` | `kimbim sequence assign` | Give elements to a task. | yes |
+| `sequence_calendar` | `kimbim sequence calendar` | Set the weekdays people work and the holidays. | yes |
+| `sequence_delete` | `kimbim sequence delete` | Delete tasks and the tasks inside them. | yes |
+| `sequence_generate` | `kimbim sequence generate` | Make a schedule from the model: a task for each trade on each level, linked in building order, with its elements. | yes |
+| `sequence_import` | `kimbim sequence import` | Import a schedule from Microsoft Project (XML) or Primavera P6 (XER). | yes |
+| `sequence_list` | `kimbim sequence list` | List the construction schedule: every task with its number, dates, working days, links, slack, whether it is on the critical path and its elements, and the work calendar. |  |
+| `sequence_render` | `kimbim sequence render` | Render the construction schedule into a video, from its first day to the finished building. |  |
+| `sequence_snapshot` | `kimbim sequence snapshot` | A 3D picture of the building as it stands on a date: what is not built yet is hidden, and what is being built, demolished, up for a while or worked on has a colour. |  |
+| `sequence_unassign` | `kimbim sequence unassign` | Take elements out of a task, or out of every task. | yes |
+| `sequence_unscheduled` | `kimbim sequence unscheduled` | The new elements that no task builds. |  |
+| `sequence_update` | `kimbim sequence update` | Change a task of the construction schedule; the tasks that wait for it follow. | yes |
+| `cost_estimate` | `kimbim cost estimate` | The bill of quantities: a row for each type with its quantity, price for one unit (labour, material, equipment, other) and cost, and the totals. |  |
+| `cost_export` | `kimbim cost export` | Write a copy of the model with the bill in it as an IfcCostSchedule: an item for each type with its quantity, price and elements. |  |
+| `cost_over_time` | `kimbim cost over-time` | The cost of the works in each period of the construction schedule, and the sum up to it. |  |
+| `cost_set_prices` | `kimbim cost set-prices` | Set the prices of types and the project's currency. | yes |
 | `checks_ids_report` | `kimbim checks ids-report` | Write the report of the last IDS check as a file. |  |
-| `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions) and model (duplicates, rooms, zero-length walls...). |  |
+| `checks_run` | `kimbim checks run` | Run model checks: schema (IFC validation), ids (information requirements), clash (collisions), model (duplicates, rooms, zero-length walls...) and rules (the project's own limits, see rules.list). |  |
+| `rules_delete` | `kimbim rules delete` | Delete rules of the project. | yes |
+| `rules_export` | `kimbim rules export` | Write the project's rules as a JSON file, for another project. |  |
+| `rules_fields` | `kimbim rules fields` | What a rule can ask of each subject (rooms, doors, stairs, building...): its fields, with their kind (length in m, area in m2, percent, count or text). |  |
+| `rules_import` | `kimbim rules import` | Add the rules of a file made with rules.export. | yes |
+| `rules_list` | `kimbim rules list` | The project's rules by name. |  |
+| `rules_propose` | `kimbim rules propose` | Propose the rules of a regulation you read (rules.read, or a page the user pointed to). | yes |
+| `rules_read` | `kimbim rules read` | Read the text of a regulation the user points to, some pages at a time, to propose its rules (rules.propose). |  |
+| `rules_set` | `kimbim rules set` | Add or replace a rule: every element of the subject (that meets `when`) must have field op value. | yes |
+| `exchange_apply` | `kimbim exchange apply` | Merge changes of a returned IFC file into the model, as one undo step. | yes |
+| `exchange_review` | `kimbim exchange review` | Compare an IFC file that comes back from another program with the model: moved, other shape, properties, new and missing elements. |  |
+| `generator_create` | `kimbim generator create` | Build an option as normal, editable elements in one undo step: walls, slabs, stairs, rooms, doors, windows, a roof. | yes |
+| `generator_limits` | `kimbim generator limits` | What a building generated here must follow: the plot of the site and the limits of the project's rules, with the defaults of a brief and the wall and slab types. |  |
+| `generator_options` | `kimbim generator options` | Make options for a house or a small apartment building from a room list and the plot: size, room areas, coverage, height, cost and rule issues of each. |  |
 | `levels_add` | `kimbim levels add` | Add a level at an elevation. | yes |
 | `levels_delete` | `kimbim levels delete` | Delete a level. | yes |
 | `levels_edit` | `kimbim levels edit` | Rename a level or move it to a new elevation. | yes |
 | `levels_list` | `kimbim levels list` | List the levels from the lowest: GlobalId, name, elevation, height to the next level and element count. |  |
+| `fonts_add` | `kimbim fonts add` | Keep a font file with the project, so every version, .nic file and PDF export carries it. | yes |
+| `fonts_annotation` | `kimbim fonts annotation` | Set the font of one text, mark, leader or dimension annotation. | yes |
+| `fonts_list` | `kimbim fonts list` | The project's font roles (body, heading and its own), the family each one prints with, and the font files kept with the project with their family and style. |  |
+| `fonts_remove` | `kimbim fonts remove` | Stop keeping a font file with the project (older versions keep it). | yes |
+| `fonts_set` | `kimbim fonts set` | Choose the families the project prints with: body (notes, dimensions, tags, tables, title block), heading (drawing titles, the project name, sheet titles, legend and table titles) and any own role. | yes |
 | `selection_get` | `kimbim selection get` | Read the app's current selection. |  |
 | `selection_set` | `kimbim selection set` | Select elements in the app's window. |  |
 | `script_run` | `kimbim script run` | Run a Python script in the project's console (the model is `ifc`, NicBim commands are in `bridge`). | yes |
@@ -314,8 +391,13 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `annotation_symbol` | `kimbim annotation symbol` | Place a tag, north arrow, scale bar, revision cloud, angle/radius/diameter, level or spot symbol. | yes |
 | `annotation_tag` | `kimbim annotation tag` | Tag an element with its Mark/size (or a chosen style and template). | yes |
 | `annotation_tag_all` | `kimbim annotation tag-all` | Tag every untagged door, window and wall on a level (or the given elements). | yes |
+| `app_preferences` | `kimbim app preferences` | List the user's preferences: the key, the value, the default, and the choices or range. |  |
+| `app_set_preferences` | `kimbim app set-preferences` | Change the user's preferences, only when the user asks for it. |  |
+| `app_set_shortcuts` | `kimbim app set-shortcuts` | Change keyboard shortcuts, only when the user asks for it. |  |
+| `app_shortcuts` | `kimbim app shortcuts` | List the app's commands with their keyboard shortcuts: the command id, its name, its group, the keys now and the built-in keys. |  |
 | `areas_boundaries` | `kimbim areas boundaries` | Every area boundary on a level with its scheme, name and area. |  |
 | `areas_colors` | `kimbim areas colors` | The area colour scheme: value field, colours and every boundary's value and colour. |  |
+| `areas_create` | `kimbim areas create` | Create an area with its tag (its name, or its scheme, and its area). | yes |
 | `areas_create_boundary` | `kimbim areas create-boundary` | Create a closed area boundary on a level. | yes |
 | `areas_delete_boundary` | `kimbim areas delete-boundary` | Remove an area boundary. | yes |
 | `areas_mark_boundary` | `kimbim areas mark-boundary` | Mark an existing closed polyline or fill as an area boundary. | yes |
@@ -349,10 +431,17 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `curtain_mullion_family_info` | `kimbim curtain mullion-family-info` | The mullion family and profile wall thickness of a curtain wall. |  |
 | `curtain_pattern` | `kimbim curtain pattern` | Apply a repeating panel pattern to a curtain wall. | yes |
 | `curtain_patterns` | `kimbim curtain patterns` | The available panel patterns and their options. |  |
+| `deliver_package` | `kimbim deliver package` | Write the delivery package: the drawing set as one PDF and per sheet, DXF sheets, the IFC model (georeferenced when the project is on the map), schedules as CSV and a transmittal listing the contents, the version it describes and open issues; optionally zipped. |  |
 | `draft_add` | `kimbim draft add` | Draw a line, polyline, arc, circle, rectangle, fill or spline on a level. | yes |
+| `draft_apply_fill` | `kimbim draft apply-fill` | Put a building material on the walls behind a fill of an elevation, so the 3D model and the quantities have it. | yes |
 | `draft_convert` | `kimbim draft convert` | Convert selected 2D lines to walls, or selected closed loops to a slab or a flat roof. | yes |
+| `draft_edit_on_drawing` | `kimbim draft edit-on-drawing` | Move the points of a 2D element on a section or an elevation, trim or extend it, or make a parallel copy. | yes |
 | `draft_fill_from_shape` | `kimbim draft fill-from-shape` | Fill a closed shape (a polyline, circle or fill) with a pattern, on the same level. | yes |
+| `draft_fill_on_drawing` | `kimbim draft fill-on-drawing` | Fill the space around a point that the lines of a section or an elevation enclose, e.g. | yes |
+| `draft_list_on_drawing` | `kimbim draft list-on-drawing` | The 2D elements drawn on a section, elevation or 3D document, with their points in metres on the drawing. |  |
+| `draft_on_drawing` | `kimbim draft on-drawing` | Draw 2D linework, fills, text or dimensions on a section, elevation or 3D document, e.g. | yes |
 | `draft_patterns` | `kimbim draft patterns` | List the fill patterns available to draft fills. |  |
+| `draft_tag_on_drawing` | `kimbim draft tag-on-drawing` | Tag an element on a section or an elevation. | yes |
 | `drainage_apply_sizes` | `kimbim drainage apply-sizes` | Write the drainage system's pipe sizes (one undo step). | yes |
 | `drainage_size` | `kimbim drainage size` | Sanitary or storm flows, pipe and stack sizes and slope checks for a drainage system. |  |
 | `electrical_apply_schedule` | `kimbim electrical apply-schedule` | Write the board's chosen breakers, cables and balanced phases to its circuits (one undo step). | yes |
@@ -385,6 +474,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `graphics_state` | `kimbim graphics state` | The current pen, purpose and graphics state of the model. |  |
 | `graphics_tables` | `kimbim graphics tables` | The project's pens, line types, fills, element styles, overrides, purposes and filters. |  |
 | `hvac_apply_sizes` | `kimbim hvac apply-sizes` | Write the air system's duct sizes and design flows (one undo step). | yes |
+| `hvac_natural_ventilation` | `kimbim hvac natural-ventilation` | Estimate each room's natural ventilation through its windows, doors and curtain wall vents, and through other rooms, against the fresh air it needs. |  |
 | `hvac_size` | `kimbim hvac size` | Room airflows, duct sizes (equal friction, velocity limits), pressure drop and fan duty for an air system. |  |
 | `import_formats` | `kimbim import formats` | List the mesh file formats the importer reads (OBJ, STL, PLY, COLLADA, glTF/GLB and FBX). |  |
 | `import_gbxml` | `kimbim import gbxml` | Create rooms from a gbXML file's spaces. | yes |
@@ -435,8 +525,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `links_update` | `kimbim links update` | Re-read a linked model's file and rebuild its geometry (same GlobalId). | yes |
 | `live_checkpoint` | `kimbim live checkpoint` | Commit the current live records on a session branch and announce the checkpoint to peers. |  |
 | `live_join` | `kimbim live join` | Join an existing live session at the same base version. |  |
+| `live_pull` | `kimbim live pull` | Manual mode: apply the held remote edits after your own edits are pushed. |  |
+| `live_push` | `kimbim live push` | Manual mode: send the held local edits and release their object locks. |  |
 | `live_start` | `kimbim live start` | Create a live session from the current version and join it. |  |
-| `live_status` | `kimbim live status` | The active live session: peers, last sequence, checkpoint, conflicts and connection error. |  |
+| `live_status` | `kimbim live status` | The active live session: mode, peers, pending edits, locks, sequence, checkpoint and conflicts. |  |
 | `live_stop` | `kimbim live stop` | Stop the active live session. |  |
 | `matchline_create` | `kimbim matchline create` | A matchline with its label at the midpoint. | yes |
 | `matchline_delete` | `kimbim matchline delete` | Remove a matchline and its label. | yes |
@@ -546,6 +638,7 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `roof_opening` | `kimbim roof opening` | A polygonal opening cut through a roof. | yes |
 | `roof_openings` | `kimbim roof openings` | Every roof opening, or the openings of one roof. |  |
 | `rooms_color_scheme` | `kimbim rooms color-scheme` | The room colour scheme: the field, the colour per value, and every room's value and colour. |  |
+| `rooms_separator` | `kimbim rooms separator` | Draw a room separator: a line that bounds rooms where there is no wall. | yes |
 | `rooms_set_color_scheme` | `kimbim rooms set-color-scheme` | Change the room colour scheme; plans fill each room with its colour. | yes |
 | `scope_assign` | `kimbim scope assign` | Scope a drawing to a box, or clear it. | yes |
 | `scope_create` | `kimbim scope create` | Save a named 3D scope box from its min and max corners. | yes |
@@ -553,6 +646,8 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `scope_list` | `kimbim scope list` | Every scope box with its id, name and corners. |  |
 | `scope_selection_bounds` | `kimbim scope selection-bounds` | The world bounding box of selected elements, ready for scope.create. | yes |
 | `site_contours` | `kimbim site contours` | Contour polylines of a terrain at a fixed elevation interval. |  |
+| `site_get` | `kimbim site get` | Where the project is: the site's latitude, longitude, elevation and address, and its map conversion (CRS, eastings, northings, height, rotation) and true north. |  |
+| `site_locate` | `kimbim site locate` | Place the project on the map: sets the site's latitude/longitude/elevation and address, an IFC map conversion from the project origin to projected coordinates (eastings/northings computed for the CRS) and true north. | yes |
 | `site_plan` | `kimbim site plan` | A site-plan worksheet with contours, property lines and a north arrow. | yes |
 | `sketch_convert` | `kimbim sketch convert` | Convert a sketch's lines to walls, or its closed loops to a slab or a flat roof. | yes |
 | `sketch_create` | `kimbim sketch create` | Create a sketch worksheet at a height or on a plane: draw with the 2D tools, then convert. | yes |
@@ -574,9 +669,10 @@ would change and changes nothing. This table is the output of `kimbim help --mar
 | `steel_connection` | `kimbim steel connection` | A bolted or welded plate connection at a point. | yes |
 | `steel_connections` | `kimbim steel connections` | Every steel connection, or the connections on one level. |  |
 | `steel_delete_connection` | `kimbim steel delete-connection` | Remove a steel connection and its parts. | yes |
-| `structure_analyse` | `kimbim structure analyse` | Analyse the structure: loads from the model, a frame solve, member utilisation and deflection checks. |  |
+| `structure_analyse` | `kimbim structure analyse` | Analyse the structure after the project's design code: loads, wind, earthquake, second-order effects; checks of members, load-bearing walls, slabs and footings, with the concrete's reinforcement. |  |
+| `structure_diagrams` | `kimbim structure diagrams` | Each member's peak force, moment or deflection, with where it is (envelope of the ULS combinations; SLS for deflection). |  |
 | `structure_results` | `kimbim structure results` | The stored structural results on the members (from the last applied analysis). |  |
-| `structure_save_results` | `kimbim structure save-results` | Analyse and store the results on the members and the IFC analysis model (one undo step). | yes |
+| `structure_save_results` | `kimbim structure save-results` | Analyse and store the results on the elements and the IFC analysis model (one undo step). | yes |
 | `symbolic_create` | `kimbim symbolic create` | A view-only line attached to an element, shown in plans and details only. | yes |
 | `symbolic_delete` | `kimbim symbolic delete` | Remove a symbolic line. | yes |
 | `symbolic_from_shape` | `kimbim symbolic from-shape` | Turn a selected 2D shape into a symbolic line of an element. | yes |

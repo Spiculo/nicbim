@@ -148,8 +148,15 @@ def drawings() -> str:
     out = []
     if B._model is not None:
         key = _state_key()
+        from . import viewdraft
+
+        drawn = viewdraft.digests()  # D393: what was drawn on each view, for the open ones to follow
+        bounds = None
         for d in _drawings():
             s = G.settings_of(d)
+            if s.get("auto") and s.get("side"):  # the template elevations' markers follow the model
+                bounds = bounds if bounds is not None else _bounds_json()  # cached per model state
+                s = G.fitted(s, bounds)
             storey = G._storey(d, s) if s["kind"] == "plan" else None
             if s["kind"] == "plan" and storey is None:
                 continue  # its level was deleted
@@ -165,6 +172,7 @@ def drawings() -> str:
                             "view_depth": resolve_view_depth(s["storey"], s)} if storey else {}),
                         **({"direction": s.get("direction") or [], "up": s.get("up") or []}
                            if s["kind"] == "3d" else {}),
+                        "drawn": drawn.get(d.GlobalId, "") + drawn.get(s.get("parent") or "", ""),
                         "stale": not any(k[:2] == key for k in _cache.get(d.GlobalId, {}))})
         # Archicad's Project Map order: floor plans (by story height), sections, elevations, details/3D.
         order = {"plan": 0, "section": 1, "elevation": 2, "detail": 3, "3d": 4}
@@ -748,7 +756,9 @@ def rename_drawing(guid: str, name: str) -> str:
 def delete_drawing(guid: str) -> str:
     def change(d):
         from . import sheets  # late: sheets imports this module
+        from . import viewdraft
 
+        viewdraft.remove(viewdraft.drawn_on(guid))  # D393: what was drawn on it
         for child in json.loads(dependent_views(guid)).get("views", []):  # W5.6: dependents go too
             child_drawing = _drawing(child["guid"])
             if child_drawing is not None:
@@ -1285,7 +1295,7 @@ def _drafted(svg: str, drawing) -> str:
     fill patterns and line types are project settings, so they are drawn as they are now. D87: and
     their tags, room stamps and symbols (tag styles are settings too); sections their levels.
     W12.1: room colour-scheme fills go behind everything, from the project settings."""
-    from . import drafting, drawgen as G, tags
+    from . import drafting, drawgen as G, fonts, tags
 
     s = G.settings_of(drawing)
     if s is not None and s["kind"] in ("plan", "detail"):
@@ -1299,7 +1309,12 @@ def _drafted(svg: str, drawing) -> str:
                 if fills or legend or area_legend:
                     svg = G._under(svg, "\n".join(
                         fills + ([legend] if legend else []) + ([area_legend] if area_legend else [])))
-    return tags.add_to_drawing(drafting.add_to_drawing(svg, drawing), drawing)  # D87: tags, symbols, stamps
+    svg = tags.add_to_drawing(drafting.add_to_drawing(svg, drawing), drawing)  # D87: tags, symbols, stamps
+    s = G.settings_of(drawing)
+    crop = (s or {}).get("crop")
+    if crop and (s or {}).get("kind") != "detail":  # D190: the hand crop applies to every export too
+        svg = G.crop_to(svg, crop)
+    return fonts.apply(svg)  # D419: the project's fonts, as they are now
 
 
 def generate_drawing(guid: str, include_json: str = "", purpose: str = "") -> str:

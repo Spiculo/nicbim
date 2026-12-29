@@ -21,15 +21,34 @@ The transport must not change message semantics. A peer must not care whether an
 
 ### `POST /sessions`
 
-Development auth: `Authorization: Bearer $LIVE_DEV_TOKEN`.
+Auth: `Authorization: Bearer $LIVE_TOKEN`. The relay also accepts `LIVE_DEV_TOKEN` for the old
+development scripts. `LIVE_TOKEN_FILE` reads the token from a file instead of the environment (the
+file is trimmed); a token shorter than 16 characters is accepted with a warning. A CLI client can
+leave `--token` out and read `LIVE_TOKEN_FILE`/`LIVE_TOKEN` instead, so the secret is not in the
+process command line.
+
+TLS: set `LIVE_TLS_CERT` and `LIVE_TLS_KEY` to serve HTTPS and WSS. Clients use the system trust
+store; `LIVE_CA_FILE` points at a studio CA or a self-signed certificate, and `LIVE_INSECURE=1`
+skips verification for a local test only. The relay binds HTTP when neither TLS variable is set.
 
 ```json
 {
   "project": "studio/house",
   "option": "main",
-  "base_commit": "7d3e1a..."
+  "base_commit": "7d3e1a...",
+  "mode": "auto"
 }
 ```
+
+`mode` is `auto` (default) or `manual`:
+
+- `auto`: a client sends settled local edits and applies remote operations as they arrive.
+- `manual`: a client holds its edits until `live.push` (announcing locks on the edited objects) and holds
+  remote operations until `live.pull`. Remote objects locked by a peer must refuse edits in the UI,
+  the CLI and the agent.
+
+The mode is a property of the session. A joining client compares only `project`, `option` and
+`base_commit`; it adopts the mode the relay reports in `welcome.info`.
 
 Response:
 
@@ -120,6 +139,26 @@ Each change carries `base` (the sender's record before its edit) and `next` (the
 
 Presence is ephemeral. It is never written to Git.
 
+#### `lock`
+
+```json
+{
+  "v": 0,
+  "type": "lock",
+  "guids": ["2O2...", "1a3..."],
+  "locked": true
+}
+```
+
+Manual mode: announces that the sender is editing these object GlobalIds. `locked: false` releases
+them. The relay broadcasts the announcement to every other peer and keeps no durable state: locks
+are ephemeral, never sequenced and never written to Git. A peer leaving releases its locks.
+
+The lock is advisory on the wire and hard in the client: a receiving client refuses to edit, rename
+or change properties of a locked object, and its CLI/agent returns `locked` instead of writing.
+A lock is not an authorization boundary; the ordered session still resolves any race that reaches
+the relay.
+
 #### `ack`
 
 ```json
@@ -156,7 +195,8 @@ The server replies with `pong`.
   "info": {
     "project": "studio/house",
     "option": "main",
-    "base_commit": "7d3e1a..."
+    "base_commit": "7d3e1a...",
+    "mode": "manual"
   },
   "peer": "p_9f2c",
   "seq": 43,
@@ -212,12 +252,22 @@ Apply in `seq` order. Ignore an operation whose `author` is your own peer id.
 }
 ```
 
+#### `lock`
+
+```json
+{ "v": 0, "type": "lock", "peer": "p_1a7d", "guids": ["2O2..."], "locked": true }
+```
+
+The relay broadcast of a peer's ephemeral lock announcement. It carries no `seq` and is not replayed.
+
 #### `peer_joined` / `peer_left`
 
 ```json
 { "v": 0, "type": "peer_joined", "peer": "p_1a7d" }
 { "v": 0, "type": "peer_left", "peer": "p_1a7d" }
 ```
+
+A `peer_left` also releases that peer's locks on the receiving client.
 
 #### `checkpoint`
 
@@ -259,7 +309,8 @@ Error codes:
 2. `seq` starts at 1 and has no gaps.
 3. The server broadcasts an operation only after it is in the replay buffer.
 4. A duplicate `op_id` is rejected and does not consume a sequence number.
-5. Presence, checkpoint, peer join and peer leave do not consume sequence numbers.
+5. Presence, locks, checkpoint, peer join and peer leave do not consume sequence numbers and are not
+   replayed.
 6. An operation from a peer that has not completed `hello` is rejected.
 
 ## Replay rules
@@ -288,8 +339,14 @@ The limits are configuration, not protocol constants.
 - Apply remote operations on the model thread, between local transactions.
 - Never apply an operation twice.
 - Do not put remote operations in the local undo stack.
-- Do not write presence to Git.
-- Write a checkpoint commit after a batch of operations or a short idle period.
+- Do not write presence or locks to Git.
+- In a manual session, hold local edits until an explicit push and hold remote operations until an
+  explicit pull. Announce a lock for each edited object when the edit settles; use a pull only after
+  the local edits are pushed or discarded, so the two directions cannot interleave.
+- Refuse to edit an object locked by a peer. The lock check is hard in the Properties panel, the
+  tools, the CLI and the agent.
+- Write a checkpoint commit after a batch of operations or a short idle period. A manual session
+  requires both directions to be clear before a checkpoint.
 - On reconnect, send the last applied `seq` in `hello`.
 - On `resync_required`, fetch the checkpoint from Git before applying replay.
 - If two operations share the same base and touch the same attribute, the later `seq` wins. Notify the user when their local value was overwritten.
@@ -298,9 +355,18 @@ The limits are configuration, not protocol constants.
 
 `v` is part of every envelope. A server must reject an unknown major version with `bad_envelope`. Additive fields are allowed without a version bump; removing or changing a field requires a new version.
 
-## Production auth
+## Auth and transport
 
-v0 development auth uses a single `LIVE_DEV_TOKEN`. Production flow:
+The relay compares the bearer token in constant time and answers `401` with
+`WWW-Authenticate: Bearer` when it is missing or wrong. TLS is terminated by the relay when
+`LIVE_TLS_CERT`/`LIVE_TLS_KEY` are set; the client's `LIVE_CA_FILE` verifies a self-hosted CA.
+`LIVE_INSECURE=1` is a test escape hatch, never a deployment setting.
+
+The join token is random and scoped to one session; the relay never writes the bearer token to
+disk. A self-hosted studio keeps the token in `LIVE_TOKEN_FILE` (mode 0600) and puts a TLS
+certificate in front of the relay. This is the secure single-studio deployment.
+
+The next auth step replaces the shared token with NicGit introspection:
 
 1. Client sends a NicGit token to `POST /sessions`.
 2. `live-collab` calls NicGit `/api/me` and the project membership endpoint.

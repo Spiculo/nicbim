@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "LevelsBar.h"
 
+#include "Icons.h"
+
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QJsonObject>
@@ -120,10 +122,25 @@ void LevelsBar::setStoreys(const QJsonArray& storeys)
         if (s.value("guid").toString() == m_active)
             keep = m_combo->count() - 1;
     }
+    if (m_locked) {
+        m_locked = false;
+        setLocked(true);
+    }
     m_combo->setCurrentIndex(keep >= 0 ? keep : (m_combo->count() ? 0 : -1));
     m_filling = false;
     if (keep < 0) // the active level is new or gone: announce the replacement
         onIndexChanged(m_combo->currentIndex());
+}
+
+void LevelsBar::setLocked(bool locked)
+{
+    if (locked == m_locked)
+        return;
+    m_locked = locked;
+    for (int i = 0; i < m_combo->count(); ++i)
+        if (m_combo->itemData(i, GuidRole).isValid() && !m_combo->itemData(i, ModelRole).toBool()
+            && !m_combo->itemData(i, WorksheetRole).toBool())
+            m_combo->setItemIcon(i, locked ? themedIcon(QStringLiteral("lock")) : QIcon());
 }
 
 void LevelsBar::setActive(const QString& guid)

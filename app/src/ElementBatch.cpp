@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #define _USE_MATH_DEFINES
+#include <Graphic3d_PBRMaterial.hxx>
 #include "ElementBatch.h"
 #include <unordered_map>
 #include <cmath>
@@ -335,6 +336,8 @@ Handle(Graphic3d_ArrayOfTriangles) ElementBatch::elementTriangles(int i) const
 }
 
 Quantity_Color ElementBatch::s_background(0.97, 0.97, 0.98, Quantity_TOC_RGB);
+bool ElementBatch::s_photo = false;
+bool ElementBatch::s_pbr = false;
 
 namespace {
 
@@ -752,6 +755,23 @@ void ElementBatch::addTriangles(const Handle(Prs3d_Presentation)& prs, int mode)
             if (alpha > 0.0) {
                 material.SetTransparency(float(alpha));
                 aspect->SetAlphaMode(Graphic3d_AlphaMode_Blend);
+            }
+            if (s_photo && !s_pbr && mode == Shaded && alpha > 0.0) {
+                // D422: glass catches the sun: a strong, tight highlight (the raster path has no reflections)
+                material.SetSpecularColor(Quantity_Color(0.65, 0.68, 0.72, Quantity_TOC_RGB));
+                material.SetShininess(0.92f);
+            }
+            if (s_pbr && mode == Shaded) {
+                // D422: a physically based material lit by the sky: matte for walls, floors and planting,
+                // smooth for glass and other see-through surfaces so they reflect the sky. The palette
+                // colours stay per vertex (they multiply the base colour).
+                Graphic3d_PBRMaterial pbr;
+                pbr.SetColor(Quantity_ColorRGBA(1.0f, 1.0f, 1.0f, float(1.0 - alpha)));
+                pbr.SetMetallic(0.0f);
+                pbr.SetRoughness(alpha > 0.0 ? 0.06f : 0.62f);
+                pbr.SetIOR(1.5f);
+                material.SetPBRMaterial(pbr);
+                aspect->SetShadingModel(Graphic3d_TypeOfShadingModel_Pbr);
             }
             aspect->SetFrontMaterial(material);
             aspect->SetBackMaterial(material);

@@ -57,7 +57,7 @@ Summarized in [08-future.md](08-future.md).
 - Synchronization between repositories (push/pull to remotes).
 - Real-time (live) collaboration.
 - P2P discovery, relays, optional host/super-peer.
-- Security (identities, signing, encryption) and permissions. For now the only checks are local checks and push-time checks on a remote.
+- Security (identities, signing, encryption) and permissions. For now the only checks are local checks and push-time checks on a remote. Organization policy is designed in [33](33-organization-policy.md) (D399).
 - IDS validation pipelines / "BIM CI", BCF issue management.
 - AI assistance.
 - Federation of linked models, partial replication, large assets (point clouds, scans).

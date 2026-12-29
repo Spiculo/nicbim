@@ -602,7 +602,7 @@ class Writer:
         subpaths = parse_path(outline.get("d", "")) if outline is not None else []
         if not subpaths:
             return
-        loop = [(*self.map(x, y), 0.0) for x, y, _ in subpaths[0][0]]
+        loops = [[(*self.map(x, y), 0.0) for x, y, _ in sub[0]] for sub in subpaths]  # the outline, then its holes (D401)
         try:
             e = B._model.by_guid(group.get(IFC + "guid"))
         except (RuntimeError, AttributeError):
@@ -622,7 +622,9 @@ class Writer:
         for colour in solids:
             hatch = self.target.add_hatch(color=aci(colour), dxfattribs=layer)
             hatch.set_solid_fill(color=aci(colour), rgb=_rgb(colour))
-            hatch.paths.add_polyline_path(loop, is_closed=True)
+            hatch.dxf.hatch_style = 0  # odd parity: holes stay open
+            for loop in loops:
+                hatch.paths.add_polyline_path(loop, is_closed=True)
             self.count += 1
         k = factor if factor is not None else self.map.size  # model units per pattern mm
         definition = [] if pattern.get("solid") else _pattern_definition(pattern, k)
@@ -630,7 +632,9 @@ class Writer:
             hatch = self.target.add_hatch(color=aci(ctx["color"]), dxfattribs=layer)
             hatch.set_pattern_fill(layer_name(name).upper()[:31] or "NicBim", color=aci(ctx["color"]),
                                    definition=definition, scale=1.0)
-            hatch.paths.add_polyline_path(loop, is_closed=True)
+            hatch.dxf.hatch_style = 0
+            for loop in loops:
+                hatch.paths.add_polyline_path(loop, is_closed=True)
             self.count += 1
 
     def circle(self, element, ctx):
@@ -931,7 +935,8 @@ def sheet_document(number: str, opts: dict):
     for ref in S._views(sheet):
         guid = S._link(ref)
         p = S._placement(ref)
-        k = 100.0 / p["scale"]
+        # the drawing's SVG is at its own scale (a detail keeps its metre content, mapped by _write_drawing)
+        k = (100.0 if S._is_detail(guid) else S._native_scale(guid)) / p["scale"]
         name = S._name(ref)
         block = dxf.blocks.new(_block_name(dxf, name or guid))
         out = _write_drawing(doc, block, guid, resolved, opts, ltscale=1.0 / k)

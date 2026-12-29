@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
+#include <QDate>
 #include <QPointer>
 #include <QElapsedTimer>
 #include <QJsonArray>
@@ -71,8 +72,11 @@ class FindSelectPanel;
 class LibraryPanel;
 class ObjectSettingsDialog;
 class ChecksPanel;
+class ConstructionPanel;
+class CostPanel;
 class ConsolePanel;
 class AssistantPanel;
+class StudioPanel;
 class ProposalBar;
 class SheetsPanel;
 class SchedulesDialog;
@@ -117,6 +121,8 @@ public:
     void openFile(const QString& path);
     bool isLoading() const { return m_loading; }
     Preferences& preferences() { return m_prefs; }
+    // Tests answer the question a change by an agent asks (D390); (title, changes) -> allowed.
+    void setAgentConfirm(std::function<bool(const QString&, const QStringList&)> answer) { m_agentConfirm = std::move(answer); }
     DockLayout::Placement newViewPlacement() const
     {
         return m_prefs.newViews() == QLatin1String("window") ? DockLayout::Placement::Floating
@@ -192,7 +198,8 @@ public:
         Tag, NorthArrow, ScaleBar, Cloud, AngleDimension, RadialDimension, LevelDimension, // D87, MarkupTools.cpp
         Object, // D86: a library object (LibraryTools.cpp)
         Railing, CurtainWall, // D88, StairTools.cpp; D109 curtain wall
-        Detail }; // D116: an enlarged, cropped plan detail
+        Detail, // D116: an enlarged, cropped plan detail
+        Area, RoomSeparator }; // D392: an area with its tag; a line that bounds rooms (DraftTools.cpp)
     void setTool(Tool tool);
     Tool tool() const { return m_tool; }
     WallTool* wallTool() const { return m_wallTool; }
@@ -277,6 +284,16 @@ public:
     void applySun();
     void sunDialog();
     void sunAnimationDialog(); // D198: render frames as the sun moves over a time range
+    ConstructionPanel* constructionPanel(); // D411: Model > Construction sequence, created and docked on first use
+    bool generateConstruction(const QDate& start, bool replace); // a schedule from the model's elements
+    bool importConstruction(const QString& path); // Microsoft Project XML, Primavera XER
+    void showConstructionDate(const QDate& date); // the building as it stands that day
+    void playConstruction(bool on);
+    void stopConstruction(); // the whole model again
+    QDate constructionDate() const { return m_constructionDate; } // invalid: not simulating
+    bool renderConstruction(const QString& out, double seconds, int fps, const QSize& size); // a video
+    CostPanel* costPanel(); // D412: Model > Cost estimate, created and docked on first use
+    bool exportCost(const QString& path); // a copy of the model with the bill in it
     void walkthroughDialog(); // D249: camera path through the model, previewed and rendered to a video (Walkthrough.cpp)
     void showWalkthroughCamera(const QJsonObject& camera); // {eye, target, up, fov} in metres
     void setSectionBox(const Bnd_Box& bounds); // D217/D250: six cut planes around `bounds`; void removes the box
@@ -327,6 +344,8 @@ public:
     void restartGitFetchTimer();
     void gitAutoFetch();
     void maybeFetchOnOpen();
+    void notePolicy();
+    void lockProtected(QDialog& dialog, const QString& area);
     void pushQuiet();
     QJsonArray history();
     bool compareWith(const QString& revA, const QString& revB = QStringLiteral("WORKING"));
@@ -415,7 +434,7 @@ public:
     // Click points instead of typing them (QolTools.cpp): `done` gets the points and the wall under
     // the last one. pickPointAt/pickPointMoved are what the view's clicks call (and tests).
     void pickPoints(int count, bool rectangle, const QStringList& hints,
-        std::function<void(const QVector<QPointF>&, const QString&)> done);
+        std::function<void(const QVector<QPointF>&, const QString&)> done, bool repeat = false);
     bool pickingPoints() const { return bool(m_pick); }
     void pickPointAt(QPointF p, double tolerance = 0.05, Qt::KeyboardModifiers mods = {});
     void pickPointMoved(QPointF p, double tolerance, Qt::KeyboardModifiers mods);
@@ -496,6 +515,12 @@ public:
     DraftTool* draftTool() const { return m_draftTool; }
     static bool isDraftTool(Tool tool);
     bool addDrafting(const QString& kind, const QVector<QPointF>& points, bool closed = false);
+    // D393 (DrawingDraft.cpp): the 2D tools on a section or elevation; points in its view coordinates.
+    bool addViewAnnotation(const QString& drawing, const QString& kind, const QVector<QPointF>& points,
+        const QString& text = {}, const QJsonObject& options = {});
+    // D392: an area with its tag from an outline (or one point inside walls); a line that bounds rooms.
+    bool addArea(const QVector<QPointF>& points);
+    bool addRoomSeparator(const QVector<QPointF>& points);
     bool fillAt(QPointF p); // Alt+click with the Fill tool: fill the closed shape around p
     bool fillFromShape();   // D165: magic wand on the selected closed shape
     QJsonObject draftOptions(const QString& kind) const;
@@ -635,6 +660,18 @@ public:
     bool exportIdsReport(const QString& path);
     bool saveClashSet(const QString& name, const QJsonObject& set, const QString& replaces = QString());
     bool deleteClashSet(const QString& name);
+    // D415: the building generator (Generator.cpp)
+    void generateBuildingDialog();
+    bool createBuilding(const QJsonObject& brief, int option);
+    // D414: an IFC file comes back from another program: its changes, then the chosen ones (Exchange.cpp)
+    QJsonObject reviewReturned(const QString& path, const QString& sent = QString());
+    bool reviewReturnedFile(const QString& path); // with the dialog
+    bool applyReturned(const QJsonArray& ids);
+    void rememberSentFile(const QString& path); // the last whole export: what a returned file is compared with
+    // D413: project rules (rules.py), and the check of what an edit touched, a moment after it.
+    bool editRules(const char* fn, const QStringList& args); // "save_rule", "change_rules", "import_rules"
+    void checkLive();                                       // now, without the wait
+    int liveIssueCount() const { return int(m_liveIssues.size()); }
     void showIssue(const QStringList& guids);
     // M6: the pre-commit check results recorded with a version, in a dialog.
     void showVersionChecks(const QString& rev);
@@ -761,6 +798,7 @@ private:
     void importMeshDialog(QString path = {});      // a dropped file skips the file dialog
     void importPointCloudDialog(QString path = {});
     void attributesDialog();
+    void fontsDialog(); // D419: project font files and roles
     void keynotesDialog();
     void projectInfoDialog();
     void roomScheduleDialog();
@@ -799,6 +837,8 @@ private:
     bool commitVersion(const QString& message);
     void saveAsFolderDialog();
     void exportIfcDialog();
+    void reviewReturnedDialog(); // D414
+    QString sentFileKey();
     void newProjectDialog();
     void saveAsTemplateDialog();
     void changeSchemaDialog();
@@ -806,9 +846,17 @@ private:
     void loadProjectSettings();
     void resetForNewModel();
     void preferencesDialog();
+    void applyPreferences(); // save them and make the running window follow
     void restartRecoveryTimer();
     void saveLayerStates();
     void openProjectDialog();
+    void startLiveSessionDialog();
+    void joinLiveSessionDialog();
+    void pushLiveChanges();
+    void pullLiveChanges();
+    void liveStatusDialog();
+    void liveCheckpointDialog();
+    void stopLiveSession();
     void newOptionDialog();
     void milestoneDialog();
     void newRevisionDialog(); // D171: a revision record sheets can carry
@@ -920,6 +968,7 @@ private:
     ConsolePanel* m_console = nullptr;
     QJsonObject assistantConfig(); // D102 phase 3: provider and context for the Assistant panel
     AssistantPanel* m_assistant = nullptr;
+    StudioPanel* m_studio = nullptr;
 
     // D102 phase 2: the live agent session, the status indicator and the proposal review bar.
     void startAgentLive();
@@ -927,7 +976,15 @@ private:
     void stopAgentLive();
     void pollAgentLive();
     void pollLiveCollab();
+    void applyLivePeers(const QJsonObject& live);
+    bool m_liveColored = false; // the view has a live session's colours; other colours are not its to clear
+    bool m_liveNoted = false; // the status bar has its message
     void applyAgentResult(const QJsonObject& result);
+    // D390 (AgentAppSettings.cpp): shortcuts and preferences for the agent, each change confirmed by the user.
+    QJsonObject agentAppRequest(const QString& tool, const QJsonObject& args);
+    QJsonObject agentSetShortcuts(const QJsonArray& changes);
+    QJsonObject agentSetPreferences(const QJsonObject& changes);
+    bool confirmAgentChange(const QString& title, const QString& question, const QStringList& lines);
     void applyViewCommands(const QJsonArray& commands); // D240
     void reviewProposal(const QString& task);
     void acceptProposal(const QString& task, const QJsonObject& resolutions = {});
@@ -941,6 +998,7 @@ private:
     QTimer* m_livePoll = nullptr;
     bool m_agentLive = false;
     int m_agentPollTicks = 0;
+    std::function<bool(const QString&, const QStringList&)> m_agentConfirm; // tests answer the question
 
     void onOpened(const QJsonObject& info);
     void onChunk(const MeshChunk& chunk);
@@ -985,10 +1043,50 @@ private:
     QStringList m_selection;
     UndoHistoryPanel* m_undoPanel = nullptr;
     QPointer<QAction> m_lastCommand;
+    // D413: the check while drawing (Checks.cpp)
+    void noteLiveEdit(const QJsonObject& geometry);
+    void showLiveIssues();
+    void updateLiveIssues(const QString& newest);
+    QTimer* m_liveTimer = nullptr;
+    QSet<QString> m_liveChanged, m_liveRemoved;
+    QJsonArray m_liveIssues;
+    double m_liveSeconds = 0;
+    bool m_liveShown = false; // the panel's results are these
+    // D412: the cost estimate (CostEstimate.cpp)
+    void editCost(const char* fn, const QString& argument);
+    void refreshCost(bool now = false);
+    CostPanel* m_cost = nullptr;
+    double m_costSeconds = 0;
+    // D411: the construction schedule (ConstructionSequence.cpp)
+    QJsonObject editConstruction(const char* fn, const QStringList& args);
+    void refreshConstruction();
+    bool loadConstructionTimeline();
+    void applyConstruction();
+    void constructionTick();
+    void generateConstructionDialog();
+    void constructionCalendarDialog();
+    void constructionVideoDialog();
+    ConstructionPanel* m_construction = nullptr;
+    QTimer* m_constructionTimer = nullptr;
+    QElapsedTimer m_constructionClock;
+    QDate m_constructionDate, m_constructionPlayFrom, m_constructionStart, m_constructionFinish;
+    double m_constructionSpeed = 0;
+    QVector<QPair<QDate, QHash<QString, QString>>> m_constructionSteps; // what changes on each date
+    int m_constructionApplied = -1;
+    QHash<QString, QString> m_constructionState; // GlobalId -> its state on the day shown
+    QSet<QString> m_layerHiddenNow, m_layerLockedNow; // without the simulation
     QPointer<QDialog> m_walkthroughDialog; // D249: the one modeless Walkthrough dialog
     QAction* m_repeatLast = nullptr;
     QAction* m_objectSnaps = nullptr;
     QAction* m_orthoAction = nullptr;
+    void quantitySheetsCommand(); // D395
+    void showDiagram(const QString& quantity); // D396: N, Vz, My, Mz, deflection; empty: none
+    QActionGroup* m_diagramActions = nullptr;
+    QPointer<Viewport> m_diagramView;
+    void mepSpaceCommand(); // D394
+    void sprinklerCommand();
+    void flexRunCommand();
+    QJsonObject m_mepInputs; // the last values typed in the MEP dialogs of this session
     QString m_pendingLabel; // the command being run: its undo step's name
     QTimer* m_pendingTimer = nullptr; // drops the label once the command (and its dialog) is done
     int m_seenStepId = 0;   // the newest undo step already named
@@ -1029,6 +1127,29 @@ private:
     QComboBox* m_draftLineType = nullptr;
     QComboBox* m_draftArcMode = nullptr;
     QComboBox* m_draftPolyMode = nullptr; // D98: polyline or spline
+    static bool isViewTool(Tool tool); // D393
+    DrawingView* draftingView() const; // the drawing in the front tab, when it can be drawn on
+    void setupDrawingDraft();
+    void connectDrawingDraft(DrawingView* view);
+    bool startViewTool(Tool tool);
+    void showViewToolHint();
+    void refreshViewSnaps(DrawingView* view);
+    void viewToolPointer(DrawingView* view, QPointF p, double tolerance, Qt::KeyboardModifiers mods, bool click);
+    void redrawView(DrawingView* view, const QString& key);
+    // D401: trim, offset, tag, points and the finish of a wall, on a section or an elevation
+    bool editView(const char* fn, const QStringList& args, const QString& failed); // reports a refusal
+    void showMarkMenu(DrawingView* view, const QString& guid, QPoint global, int point);
+    void startViewOffset(DrawingView* view, const QString& guid);
+    void applyFillDialog(const QString& fill);
+    QStringList buildingMaterialNames();
+    std::optional<QLineF> m_viewBoundary; // Trim: what the lines are trimmed to
+    QString m_viewOffset;                 // the element a copy is being made of
+    QString m_fillMaterial;               // the last values of the Apply to wall dialog
+    double m_fillThickness = 4.0;         // mm
+    DraftTool* m_viewDraft = nullptr;
+    QVector<QPointF> m_viewPoints; // a dimension's or leader's points so far
+    QComboBox* m_areaScheme = nullptr; // D392
+    QLineEdit* m_areaName = nullptr;
     QComboBox* m_draftPattern = nullptr;
     QSpinBox* m_draftBackground = nullptr; // 0: no background
     QToolButton* m_draftShowArea = nullptr;
@@ -1119,6 +1240,7 @@ private:
     QWidget* m_cutColumn = nullptr;    // the plan-cut slider, in the active model view
     QVector<std::function<void(Viewport*)>> m_viewConnectors;
     ToolPalette* m_palette = nullptr;
+    QAction* m_customizeTools = nullptr; // D407
     QMenu* m_viewMenu = nullptr;
     QMenu* m_viewTemplatesMenu = nullptr; // D186: named layer/scale/purpose snapshots
     ToolOptionsBar* m_toolOptions = nullptr;
@@ -1168,6 +1290,9 @@ private:
     QTimer m_recoveryTimer;       // D72: the recovery copy
     QTimer* m_gitFetchTimer = nullptr; // R4: periodic fetch
     bool m_gitFetching = false;
+    QSet<QString> m_policyNoted; // D399: the protected areas already named for this project
+    QSet<QString> m_policyLocked; // the areas where this person's changes need approval
+    bool m_policyWaiting = false;
     bool m_proxySet = false; // the app put the proxy in the environment
     QLineEdit* m_lengthInput = nullptr;
     InputAidsController* m_inputAids = nullptr; // D89

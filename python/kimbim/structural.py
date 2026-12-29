@@ -99,10 +99,14 @@ def _curve_member(f, model, element, kind: str) -> object | None:
     member = ifcopenshell.api.root.create_entity(
         f, ifc_class="IfcStructuralCurveMember", name=f"{element.Name or kind} (analytical)")
     member.PredefinedType = "RIGID_JOINED_MEMBER"
+    if f.schema != "IFC2X3":  # the member's local z, as the analysis takes it: up, or X for an upright one
+        run = np.asarray(end, float) - np.asarray(start, float)
+        upright = float(np.linalg.norm(run[:2])) < 1e-6 * max(float(np.linalg.norm(run)), 1e-9)
+        member.Axis = f.createIfcDirection((1.0, 0.0, 0.0) if upright else (0.0, 0.0, 1.0))
     v1 = f.createIfcVertexPoint(f.createIfcCartesianPoint(tuple(float(v) for v in start)))
     v2 = f.createIfcVertexPoint(f.createIfcCartesianPoint(tuple(float(v) for v in end)))
     edge = f.createIfcEdge(v1, v2)
-    representation = f.createIfcShapeRepresentation(A._body_context(), "Reference", "Edge", [edge])
+    representation = f.createIfcTopologyRepresentation(A._body_context(), "Reference", "Edge", [edge])
     ifcopenshell.api.geometry.assign_representation(f, product=member, representation=representation)
     ifcopenshell.api.geometry.edit_object_placement(f, product=member)
     ifcopenshell.api.group.assign_group(f, products=[member], group=model)
@@ -122,7 +126,7 @@ def _surface_member(f, model, element, kind: str) -> object | None:
     loop = f.createIfcPolyLoop([f.createIfcCartesianPoint(tuple(float(v) for v in p)) for p in points])
     bound = f.createIfcFaceOuterBound(loop, True)
     face = f.createIfcFace([bound])
-    representation = f.createIfcShapeRepresentation(A._body_context(), "Reference", "Face", [face])
+    representation = f.createIfcTopologyRepresentation(A._body_context(), "Reference", "Face", [face])
     ifcopenshell.api.geometry.assign_representation(f, product=member, representation=representation)
     ifcopenshell.api.geometry.edit_object_placement(f, product=member)
     ifcopenshell.api.group.assign_group(f, products=[member], group=model)
@@ -178,8 +182,11 @@ def create_analysis_model(name: str = "Analytical model") -> str:
         if existing:
             model, _ = existing[0]
             for member in _members(model):
+                for rel in [*(getattr(member, "ConnectedBy", None) or ()),
+                            *(getattr(member, "AssignedStructuralActivity", None) or ())]:
+                    f.remove(rel)
                 ifcopenshell.api.group.unassign_group(f, products=[member], group=model)
-                f.remove(member)
+                ifcopenshell.api.root.remove_product(f, product=member)  # with its shape and property set
         else:
             model = ifcopenshell.api.root.create_entity(f, ifc_class="IfcStructuralAnalysisModel", name=name)
             model.PredefinedType = "LOADING_3D"

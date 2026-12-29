@@ -40,8 +40,9 @@ upload `web/`: it holds the Markdown sources and the unbuilt pages.
 web/
   docs/
     index.md                  # /docs/
-    getting-started.md
-    projects-and-versions.md
+    getting-started.md        # one file per page of the user manual
+    command-reference.md      # generated, see below
+    ...
     img/                      # images used by the docs
   blog/
     design-options-are-branches.md
@@ -71,6 +72,7 @@ for generated pages live in that script. The hand-written pages carry their own 
    ```markdown
    ---
    description: What the page covers, for search results and link previews.
+   section: Start
    order: 10
    ---
 
@@ -90,8 +92,38 @@ for generated pages live in that script. The hand-written pages carry their own 
    ![South elevation](img/south-elevation.png)
    ```
 
+   Use WebP for screenshots. Do not show personal data, notifications or client projects in them.
+
 The sidebar and the previous/next links come from `order`. Lower numbers come first. `index.md` is
-the overview and comes first.
+the overview and comes first. `section` is the sidebar heading. The pages of one section must be next
+to each other in this order, or the build fails.
+
+| Section | `order` |
+|---|---|
+| Start | 10 to 99 |
+| Model | 100 to 299 |
+| Document | 300 to 399 |
+| Coordinate | 400 to 499 |
+| Versions | 500 to 599 |
+| Automate | 600 to 699 |
+| Reference | 700 and up |
+
+Quote a `description` that contains a colon followed by a space. GitHub shows an error for the front
+matter if it is not quoted.
+
+The build checks that linked pages and images exist. It does not check `#anchors`.
+
+### Command reference
+
+`web/docs/command-reference.md` is generated from the command line. Do not edit it by hand. After you
+add or change a command, run this from the repository root and commit the result:
+
+```bash
+pixi run site-commands
+```
+
+The script stops if a new command group has no section, or if internal text is left in the page. Edit
+`SECTIONS` in `tools/build_cli_reference.py` to place a new group.
 
 ## Write a blog post
 
@@ -233,4 +265,5 @@ nicgit.com        Git hosting, proposals and checks
 - The product is pre-1.0. Say so.
 - Do not promise signed installers, live co-editing or packaged macOS/Linux builds until they exist.
 - Internal design docs in `../docs/` are not public documentation. Curate public pages separately.
+- Document only what the product does today. Leave out plans, reasons and comparisons with other programs.
 - Use the product name **NicBim**. Commands still use `kimbim` until the code rename lands.

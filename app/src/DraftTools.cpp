@@ -2,6 +2,7 @@
 // D84: the 2D drafting tools of the main window (doc 14 §12): Line, Polyline, Arc/circle, Rectangle
 // and Fill in the Plane group. The clicking is DraftTool's; the shapes are python/kimbim/drafting.py's
 // (IfcAnnotation on the level), one undo step each.
+#include <QLineEdit>
 #include <QComboBox>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -79,7 +80,8 @@ void readDrafting(const QJsonObject& o, Viewport::Annotation* a)
 bool MainWindow::isDraftTool(Tool tool)
 {
     return tool == Tool::Line || tool == Tool::Polyline || tool == Tool::ArcCircle || tool == Tool::Rectangle
-        || tool == Tool::Fill || tool == Tool::Cloud; // D87: a revision cloud is drawn like a fill
+        || tool == Tool::Fill || tool == Tool::Cloud // D87: a revision cloud is drawn like a fill
+        || tool == Tool::Area || tool == Tool::RoomSeparator; // D392
 }
 
 void MainWindow::setupDraftTools(ToolOptionsBar* bar)
@@ -131,6 +133,18 @@ void MainWindow::setupDraftTools(ToolOptionsBar* bar)
         w->setVisible(false);
         bar->addField(w);
     }
+    m_areaScheme = new QComboBox(bar); // D392
+    m_areaScheme->setObjectName(QStringLiteral("areaScheme"));
+    m_areaScheme->addItem(tr("Rentable"), QStringLiteral("rentable"));
+    m_areaScheme->addItem(tr("Gross"), QStringLiteral("gross"));
+    m_areaName = new QLineEdit(bar);
+    m_areaName->setObjectName(QStringLiteral("areaName"));
+    m_areaName->setPlaceholderText(tr("Name"));
+    m_areaName->setMaximumWidth(140);
+    for (QWidget* w : std::initializer_list<QWidget*>{m_areaScheme, m_areaName}) {
+        w->setVisible(false);
+        bar->addField(w);
+    }
     connect(m_draftArcMode, &QComboBox::currentIndexChanged, this, [this] {
         if (m_tool == Tool::ArcCircle && m_draftArcMode->currentIndex() >= 0) {
             m_draftTool->setMode(DraftTool::Mode(m_draftArcMode->currentData().toInt()));
@@ -149,6 +163,10 @@ void MainWindow::setupDraftTools(ToolOptionsBar* bar)
         [this](const QString& kind, const QVector<QPointF>& points, bool closed) {
             if (m_tool == Tool::Cloud)
                 addCloud(points); // D87 (MarkupTools.cpp)
+            else if (m_tool == Tool::Area)
+                addArea(points);
+            else if (m_tool == Tool::RoomSeparator)
+                addRoomSeparator(points);
             else
                 addDrafting(kind, points, closed);
         });
@@ -159,7 +177,10 @@ void MainWindow::startDraftTool(Tool tool)
     const bool draft = isDraftTool(tool);
     m_draftArcMode->setVisible(tool == Tool::ArcCircle);
     m_draftPolyMode->setVisible(tool == Tool::Polyline);
-    m_draftLineType->setVisible(draft && tool != Tool::Fill && tool != Tool::Cloud);
+    m_draftLineType->setVisible(draft && tool != Tool::Fill && tool != Tool::Cloud && tool != Tool::Area
+        && tool != Tool::RoomSeparator);
+    m_areaScheme->setVisible(tool == Tool::Area);
+    m_areaName->setVisible(tool == Tool::Area);
     for (QWidget* w : std::initializer_list<QWidget*>{m_draftPattern, m_draftBackground, m_draftShowArea,
                                                       m_draftOutline, m_draftPatternScale})
         w->setVisible(tool == Tool::Fill);
@@ -184,9 +205,11 @@ void MainWindow::startDraftTool(Tool tool)
     DraftTool::Mode mode = DraftTool::Mode::Line;
     if (tool == Tool::Polyline)
         mode = DraftTool::Mode(m_draftPolyMode->currentData().toInt());
+    else if (tool == Tool::RoomSeparator)
+        mode = DraftTool::Mode::Polyline;
     else if (tool == Tool::Rectangle)
         mode = DraftTool::Mode::Rectangle;
-    else if (tool == Tool::Fill || tool == Tool::Cloud)
+    else if (tool == Tool::Fill || tool == Tool::Cloud || tool == Tool::Area)
         mode = DraftTool::Mode::Fill;
     else if (tool == Tool::ArcCircle)
         mode = DraftTool::Mode(m_draftArcMode->currentData().toInt());
@@ -214,6 +237,10 @@ void MainWindow::draftPointer(QPointF p, double tolerance, Qt::KeyboardModifiers
     }
     if (m_tool == Tool::Fill && (mods & Qt::AltModifier) && !m_draftTool->isDrawing()) {
         fillAt(p); // Archicad's magic wand: the closed shape around the click
+        return;
+    }
+    if (m_tool == Tool::Area && (mods & Qt::AltModifier) && !m_draftTool->isDrawing()) {
+        addArea({p}); // the space the walls enclose around the click
         return;
     }
     m_draftTool->click(p);
@@ -252,6 +279,38 @@ bool MainWindow::addDrafting(const QString& kind, const QVector<QPointF>& points
     }
     afterEdit(r);
     refreshSnapData(); // its ends and middles snap from now on
+    m_status->showMessage(m_draftTool->hint());
+    return true;
+}
+
+bool MainWindow::addArea(const QVector<QPointF>& points)
+{
+    QJsonArray pts;
+    for (const QPointF& p : points)
+        pts.append(QJsonArray{p.x(), p.y()});
+    const QJsonObject r = bridge("create_area", {m_levels->activeStorey(), compact(pts), m_areaScheme->currentData().toString(),
+        m_areaName->text().trimmed()});
+    if (!r.value("ok").toBool()) {
+        m_status->showMessage(tr("Could not draw it: %1").arg(r.value("error").toString()));
+        return false;
+    }
+    afterEdit(r); // refreshes the snap points too
+    m_areaName->clear(); // the next area has its own name
+    m_status->showMessage(tr("Area: %1").arg(formatArea(r.value("area").toDouble())));
+    return true;
+}
+
+bool MainWindow::addRoomSeparator(const QVector<QPointF>& points)
+{
+    QJsonArray pts;
+    for (const QPointF& p : points)
+        pts.append(QJsonArray{p.x(), p.y()});
+    const QJsonObject r = bridge("create_room_separator", {m_levels->activeStorey(), compact(pts)});
+    if (!r.value("ok").toBool()) {
+        m_status->showMessage(tr("Could not draw it: %1").arg(r.value("error").toString()));
+        return false;
+    }
+    afterEdit(r); // refreshes the snap points too
     m_status->showMessage(m_draftTool->hint());
     return true;
 }

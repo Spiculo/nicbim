@@ -16,6 +16,7 @@ import time
 import urllib.parse
 
 from . import app_bridge as B
+from . import policy
 from . import settings as S
 from .layout import blob_oid, key_to_path
 from .project import KimbimError, NothingToCommit, NotAProject, Project
@@ -72,6 +73,11 @@ def _working_records() -> dict[str, bytes]:
         _working_cache["key"] = key
         _working_cache["records"] = _project._decompose_file(_write_working())
     return _working_cache["records"]
+
+
+def working_is_current() -> bool:
+    """The records of the open model are in memory: no need to decompose it again."""
+    return _project is not None and _working_cache["records"] is not None and _working_cache["key"] == _working_key()
 
 
 def _forget_working() -> None:
@@ -318,8 +324,11 @@ def save_version(message: str, author_json: str = "", schema_change: str = "") -
     mark_versioned()
     _history_changed()
     s = _summary(changes)
+    rules = json.loads(policy.policy_state("1"))  # D399: what the server will ask for, for people and agents
     return B._dump({"ok": True, "id": cid, "added": len(s["added"]), "modified": len(s["modified"]),
-                    "removed": len(s["removed"]), "other": s["other"], "checks": _checks_summary(report)})
+                    "removed": len(s["removed"]), "other": s["other"], "checks": _checks_summary(report),
+                    **({"needs_approval": [a["label"] for a in rules["areas"]]} if rules["areas"] else {}),
+                    **({"push_refused": True} if rules["push_refused"] else {})})
 
 
 def version_checks(rev: str = "HEAD") -> str:
@@ -485,6 +494,7 @@ def git_fetch(remote: str = "", username: str = "", token: str = "") -> str:
         if not remote:
             return _fail("there is no remote: add the NicGit project address first")
         out = _project.fetch(remote, username=username, token=token)
+        policy.policy_refresh()  # D399: the rules can change with the options
         return B._dump({"ok": True, **out})
     except KimbimError as ex:
         return _fail(str(ex))
@@ -500,8 +510,9 @@ def push(remote: str = "", branch: str = "", force: str = "", tags: str = "", us
             return _fail("there is no remote: add the NicGit project address first")
         force_flag = force if isinstance(force, bool) else str(force).lower() in ("1", "true", "yes")
         tags_flag = tags if isinstance(tags, bool) else str(tags).lower() in ("1", "true", "yes")
-        return B._dump({"ok": True, **_project.push(remote, branch, force=force_flag, tags=tags_flag,
-                                                    username=username, token=token)})
+        out = _project.push(remote, branch, force=force_flag, tags=tags_flag, username=username, token=token)
+        policy.forget_base()
+        return B._dump({"ok": True, **out})
     except KimbimError as ex:
         return _fail(str(ex))
 
@@ -617,6 +628,7 @@ def pull(remote: str = "origin", branch: str = "", merge: bool = False,
                             resolutions=resolutions, mode=mode or "refuse", username=username,
                             token=token)
         _forget_working()
+        policy.forget_base()
         _history_changed()
         return B._dump({"ok": True, **out})
     except (KimbimError, ValueError) as ex:
