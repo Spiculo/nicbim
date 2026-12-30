@@ -79,7 +79,7 @@ def _windows_delete(target: str) -> None:
 
 def _run(args: list[str], data: str | None = None) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(args, input=data, capture_output=True, text=True, timeout=20)
+        return subprocess.run(args, input=data, capture_output=True, text=True, encoding="utf-8", timeout=20)
     except (OSError, subprocess.SubprocessError) as ex:
         raise KeyStoreError(f"cannot reach the credential store: {ex}") from None
 

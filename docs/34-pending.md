@@ -7,7 +7,8 @@ What is not done, and who it waits for. Remove a row when it is done. Undecided 
 
 | Item | What is needed |
 |------|----------------|
-| Continuous integration | GitHub Actions is turned off for this repository since a payment limit stopped it in October. Until it is on again, the tests run only on the computer of the developer, on macOS: Windows and Linux are not tested |
+| Continuous integration | The owner turned the *CI* workflow off to save quota. The tests run on the computer of the developer, on macOS. Windows can be tested on the owner's Windows computer; Linux is not tested |
+| Studios that use Archicad | Archived. The decisions and the files that are needed are in [37](37-archicad-studios.md) |
 | Website | Set the AWS variables of the *Site* workflow (`web/README.md`). Without them it fails on each push to `main` that changes `web/` |
 | Studio agents (D423) | A long session with a real provider key. The tests use a scripted provider |
 | Live sessions (D428 to D431) | A session between two computers with the merged version |
@@ -31,3 +32,4 @@ No answer from the owner is needed to start these.
 | 6 | Work planes (D219, D268) | The cursor and sketches use a free or a named plane | Normal drawing commands on that plane |
 | 7 | 3DM import (W0.7) | OBJ, STL, PLY, COLLADA, glTF and FBX | Rhino files, with OpenNURBS |
 | 8 | AI model names | The Assistant starts with `claude-sonnet-4-5` and a studio agent with `claude-opus-5-5` | One default for both, with a current model |
+| 9 | Height of an imported wall | A wall that arrives as a fixed solid (Brep or mapped shape) reports a changed height, but its shape stays the same | Refuse the edit, or rebuild the wall |

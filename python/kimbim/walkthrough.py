@@ -339,7 +339,8 @@ def encode_video(folder: str, fps: int, out: str, timeout: float = 3600) -> str:
     cmd = [exe, "-y", "-loglevel", "error", "-framerate", str(int(fps)), "-start_number", str(int(first)),
            "-i", str(pathlib.Path(folder) / FRAME_PATTERN), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
            *args, str(out)]
-    done = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
+    done = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                          timeout=timeout,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if done.returncode != 0 or not pathlib.Path(out).is_file():
         raise RuntimeError(f"ffmpeg failed: {(done.stderr or '').strip()[-500:] or done.returncode}")

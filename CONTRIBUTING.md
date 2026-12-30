@@ -30,7 +30,10 @@ pixi run site              # render the Markdown site into build/site and previe
                            # (a push to main that touches web/ publishes it: .github/workflows/site.yml)
 LIVE_DEV_TOKEN=dev pixi run live   # live protocol v0 relay at localhost:8095
 pixi run live-test                 # build the relay and run the Python/WebSocket e2e test
+pixi run tool-docs                 # after a change to an agent tool: update its tables in docs/ and web/
 ```
+
+On Windows, install Git and the Visual Studio 2022 C++ build tools first: [docs/36](docs/36-windows.md).
 
 ## Rules
 
@@ -41,6 +44,7 @@ pixi run live-test                 # build the relay and run the Python/WebSocke
 - **Backwards compatibility is not a goal before the first release** (D432). Change formats, settings, commands, tool names and APIs
   directly. Do not add migrations, aliases, fallbacks for old files or deprecated options. Update every caller, test and document in
   the same change. This is about NicBim's own data: IFC files of other programs must still open and save correctly.
+- **Windows text**: give `encoding="utf-8"` to each text read, write and `subprocess` call. The default on Windows is a code page.
 - **New dependencies** must have a compatible license ([docs/06](docs/06-reuse-and-licensing.md#compatibility-rules-for-new-dependencies)) and be added to [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## Layout

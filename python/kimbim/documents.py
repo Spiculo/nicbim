@@ -362,7 +362,8 @@ def import_ifc(ifc_path: str, nic_path: str) -> str:
         project.commit(working, f"Imported from {ifc.name}", settings=S.to_bytes(defaults))
         (work / ".kimbim" / "settings.json").write_bytes(S.to_bytes(defaults))
         (work / ".kimbim" / "working.json").write_text(
-            json.dumps({"head": project.repo.head(), "option": project.current_branch(), "unversioned": False}))
+            json.dumps({"head": project.repo.head(), "option": project.current_branch(), "unversioned": False}),
+            encoding="utf-8")
         K.pack(work, nic)
     except (KimbimError, K.NicError, OSError) as ex:
         K.release(lock)
@@ -385,7 +386,7 @@ def _write_files(work: pathlib.Path) -> None:
     (work / ".kimbim" / "working.json").write_text(json.dumps({
         "head": project.repo.head() if project else None,
         "option": project.current_branch() if project else "",
-        "unversioned": V._unversioned()}))
+        "unversioned": V._unversioned()}), encoding="utf-8")
 
 
 def _saved() -> None:
@@ -588,7 +589,8 @@ def write_recovery() -> str:
         folder.mkdir(parents=True, exist_ok=True)
         B._model.write(str(folder / "model.ifc"))
         (folder / "settings.json").write_bytes(S.to_bytes())
-        (folder / "info.json").write_text(json.dumps({"source": source, "mode": _doc["mode"], "time": time.time()}))
+        (folder / "info.json").write_text(json.dumps({"source": source, "mode": _doc["mode"], "time": time.time()}),
+                                          encoding="utf-8")
     except OSError as ex:
         return _fail(str(ex))
     from . import oplog
@@ -603,7 +605,7 @@ def recoveries() -> str:
     own = _recovery_dir(_recovery_key()) if B._model is not None else None
     for folder in sorted(root.glob("*")) if root.exists() else ():
         try:
-            info = json.loads((folder / "info.json").read_text())
+            info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if own is not None and folder == own:
@@ -629,7 +631,7 @@ def recover(id: str) -> str:
     global _pending
     folder = recovery_root() / pathlib.Path(id).name
     try:
-        info = json.loads((folder / "info.json").read_text())
+        info = json.loads((folder / "info.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return _fail("that recovery copy is gone")
     source, mode = info.get("source", ""), info.get("mode", "plain")

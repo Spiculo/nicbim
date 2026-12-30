@@ -246,7 +246,8 @@ def _pdf(number: str, out: str) -> None:
         env = {**app_env(), "KIMBIM_DATA_DIR": str(data)}
         try:
             done = subprocess.run([str(app), "--export-sheet", number, "--settings", str(settings), ifc, out],
-                                  capture_output=True, text=True, timeout=300, env=env)
+                                  capture_output=True, text=True, encoding="utf-8", errors="replace",
+                                  timeout=300, env=env)
         except (OSError, subprocess.SubprocessError) as ex:
             raise AgentError("render_failed", hint=str(ex)) from None
     if done.returncode != 0 or not pathlib.Path(out).exists():

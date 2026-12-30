@@ -50,7 +50,7 @@ def _pdfs(numbers: list[str], outs: list[pathlib.Path]) -> list[str]:
         for number, out in zip(numbers, outs):
             try:
                 done = subprocess.run([str(app), "--export-sheet", number, ifc, str(out)], capture_output=True,
-                                      text=True, timeout=600, env=app_env())
+                                      text=True, encoding="utf-8", errors="replace", timeout=600, env=app_env())
             except (OSError, subprocess.SubprocessError) as ex:
                 problems.append(f"sheet {number}: {ex}")
                 continue

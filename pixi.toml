@@ -143,6 +143,8 @@ kimbim = { cmd = "python -m kimbim", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/py
 # result at http://localhost:8090/.
 site-build = "python tools/build_site.py"
 site = "python tools/build_site.py && python -m http.server 8090 --directory build/site"
+# After an agent tool or its description changed: the table and counts in docs/, and the command reference.
+tool-docs = "python tools/update_tool_docs.py"
 # web/docs/command-reference.md, from `kimbim help --markdown`.
 site-commands = { cmd = "python tools/build_cli_reference.py", env = { PYTHONPATH = "$PIXI_PROJECT_ROOT/python" } }
 # Live protocol v0 development relay. Set LIVE_DEV_TOKEN first; defaults to 127.0.0.1:8095.

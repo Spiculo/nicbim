@@ -132,7 +132,7 @@ def run(args: list[str], *, git_dir: str | pathlib.Path | None = None, url: str 
         for key in ("https_proxy", "http_proxy", "all_proxy"):
             env[key] = proxy.strip()
     try:
-        result = subprocess.run(cmd, capture_output=True, text=True, env=env,
+        result = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env,
                                 cwd=str(cwd) if cwd is not None else None)
     except OSError as ex:
         raise GitError(f"could not run git: {ex}") from None
