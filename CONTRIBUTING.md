@@ -31,10 +31,9 @@ pixi run site              # render the Markdown site into build/site and previe
 LIVE_DEV_TOKEN=dev pixi run live   # live protocol v0 relay at localhost:8095
 pixi run live-test                 # build the relay and run the Python/WebSocket e2e test
 pixi run tool-docs                 # after a change to an agent tool: update its tables in docs/ and web/
-pixi run archicad-probe            # facts about an open Archicad, read only (docs/36)
 ```
 
-On Windows, install Git and the Visual Studio 2022 C++ build tools first: [docs/36](docs/36-windows-and-archicad.md).
+On Windows, install Git and the Visual Studio 2022 C++ build tools first: [docs/36](docs/36-windows.md).
 
 ## Rules
 

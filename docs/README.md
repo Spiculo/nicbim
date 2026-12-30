@@ -39,7 +39,8 @@ These documents guide development. They come from the original spec (`../doc.md`
 | 33 | [Organization Policy](33-organization-policy.md) | Protected areas, one policy for each organization, approval on NicGit, warnings in the app, and no limits without a policy |
 | 34 | [Pending work](34-pending.md) | What is not done, and who it waits for |
 | 35 | [Studio Session Playbook](35-studio-session-playbook.md) | How an architect and a studio agent design, build, draw and deliver a project together; the five benchmark briefs in [briefs/](briefs/) |
-| 36 | [Work on Windows with Archicad](36-windows-and-archicad.md) | Prepare a Windows computer, test NicBim on it, run the Archicad probe, and the next steps of the connection |
+| 36 | [Work on Windows](36-windows.md) | Prepare a Windows computer, and build and test NicBim on it |
+| 37 | [Studios that use Archicad](37-archicad-studios.md) | Archived: work with linked IFC files, what arrives from Archicad today, and what is missing |
 | — | [Decision Log](decisions.md) | Every architectural decision and its status |
 | — | [Open Questions](open-questions.md) | What is still undecided |
 | — | [Rule files](rules/README.md) | Building rules to load in a project: Montevideo dwellings |
